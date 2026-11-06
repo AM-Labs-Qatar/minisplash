@@ -24,7 +24,7 @@ function saveWizardFields(form){
 }
 function itemStep(state,pkg,stock){
   if(!pkg) return '';
-  if(!packageAvailable(pkg,state.custom,stock)) return '<p class="notice warn">This package is unavailable on this date. Choose another package above or go back to pick a new date.</p>';
+  if(!packageAvailable(pkg,state.custom,stock)) return '<p class="notice warn">Choose another package or date.</p>';
   if(pkg.id==='custom') return WIZARD_GROUPS.map(group=>optionGroup({...group,options:state.custom[group.id]},stock)).join('');
   return `<p class="muted">Ages ${pkg.age}. Includes floor mat, artificial grass, fencing, small towels and a female supervisor.</p>
     <div class="line-items product-list">${pkg.fixed.map(item=>{const photo=productPhoto(item);return photo?`<figure>${photo}<figcaption>${clean(item)}</figcaption></figure>`:`<span class="pill">${clean(item)}</span>`;}).join('')}</div>
@@ -58,18 +58,18 @@ function addonStep(state,pkg,stock){
   const other=options.filter(item=>!picks.includes(item)&&!seatingItem(item.name));
   const games=Boolean(draft.games);
   const canGames=GAMES.filter(name=>openItem(stock,name)).length>=5;
-  return `<p class="muted">Optional extras available on ${prettyDate(selectedDate)}.</p>
-    ${picks.length?`<h3 class="wizard-subtitle">Recommended for ${clean(pkg.name)}</h3><div class="addon-grid">${picks.map(addonCard).join('')}</div>`:options.length?'':'<p class="notice">No additional items are available for this date.</p>'}
+  return `<p class="muted"></p>
+    ${picks.length?`<h3 class="wizard-subtitle">Recommended add-ons</h3><div class="addon-grid">${picks.map(addonCard).join('')}</div>`:options.length?'':'<p class="notice">No additional items are available for this date.</p>'}
     ${pkg.id==='custom'?`<fieldset class="choices"><legend>Games bundle · ${currency(state.custom.games)}</legend><label class="choice"><input type="checkbox" name="games" ${games&&canGames?'checked':''} ${canGames?'':'disabled'}> ${canGames?'Add the games bundle':'Fewer than five games available on this date'}</label>
       <div id="games-choices" ${games&&canGames?'':'hidden'}>${optionGroup({id:'games',name:'Games',min:5,max:9,options:GAMES},stock)}</div></fieldset>
       ${optionGroup({id:'seating',name:'Tables and chairs',min:0,max:1,options:state.custom.seating},stock)}
       <label class="field addon-field">Extra chairs · ${currency(state.custom.chair)} each<input type="number" name="chairs" min="0" max="100" step="1" value="${clean(draft.chairs?.[0]||0)}" ${openItem(stock,'Chair Only')?'':'disabled'}></label>`:
       seating.length?`<label class="field addon-field">Tables &amp; chairs set<select name="addon-seating-set"><option value="">No extra seating set</option>${seating.map(item=>`<option value="${clean(item.name)}" ${draft['addon-seating-set']?.[0]===item.name?'selected':''}>${clean(item.name)} · ${currency(item.price)}</option>`).join('')}</select></label>`:''}
-    ${other.length?`<details class="all-addons" ${other.some(item=>Number(draft[optionValue(item.name)]?.[0]))?'open':''}><summary>Browse all available add-ons (${other.length})</summary><div class="addon-grid">${other.map(addonCard).join('')}</div></details>`:''}`;
+    ${other.length?`<details class="all-addons" ${other.some(item=>Number(draft[optionValue(item.name)]?.[0]))?'open':''}><summary>All available add-ons (${other.length})</summary><div class="addon-grid">${other.map(addonCard).join('')}</div></details>`:''}`;
 }
 function detailStep(pkg,state){
   const detail=(label,name,type='text',required=true)=>`<label class="field">${label}<input name="${name}" type="${type}" maxlength="${name==='location'?180:100}" value="${clean(draft[name]?.[0]||'')}" ${required?'required':''} ${['name','tel','email'].includes(name)?'autocomplete="'+name+'"':''}></label>`;
-  return `<p class="muted">Use sample contact and venue details in this demo.</p><div class="field-grid">
+  return `<p class="muted"></p><div class="field-grid">
     ${detail('Full name','name')}${detail('Phone number','tel','tel')}${detail('Email (optional)','email','email',false)}${detail('Venue or neighbourhood','location')}
     ${pkg.id==='custom'?`<label class="field full">Delivery area<select name="area" required><option value="">Choose an area</option><option value="inside" ${draft.area?.[0]==='inside'?'selected':''}>Inside Doha · ${currency(state.custom.inside)}</option><option value="outside" ${draft.area?.[0]==='outside'?'selected':''}>Outside Doha · ${currency(state.custom.outside)}</option></select></label>`:''}
     <label class="field full">Party notes (optional)<textarea name="notes" maxlength="600">${clean(draft.notes?.[0]||'')}</textarea></label></div>`;
@@ -84,10 +84,10 @@ function addonImage(item){
 function checkoutStep(state,pkg,stock){
   const data=dataView(draft);
   const suggested=featuredAddons(pkg,availableAddons(pkg,data,stock,state.custom).filter(item=>!Number(data.get(optionValue(item.name)))&&!seatingItem(item.name)));
-  return `<p class="muted">Review your booking before opening the Sadad demo.</p><div class="review-details">
+  return `<p class="muted"></p><div class="review-details">
     <b>${clean(data.get('name'))}</b><span>${clean(data.get('tel'))}</span><span>${clean(data.get('location'))}</span></div>
-    ${suggested.length?`<div class="last-extras"><h3>One last splash?</h3><p>These add-ons are still available for your date.</p><div class="quick-extras">${suggested.map(item=>`<button class="quick-addon" type="button" data-quick-addon="${clean(item.name)}">${addonImage(item)}<strong>${clean(item.name)}</strong><span>${currency(item.price)}${item.name==='Face Painting'?' · 2 hours':item.unit?' · '+clean(item.unit):''}</span><small>Add to booking ＋</small></button>`).join('')}</div></div>`:''}
-    <p class="notice">Sadad demo checkout simulates a payment. Use the provided test method. No money moves.</p>`;
+    ${suggested.length?`<div class="last-extras"><h3>Optional add-ons</h3><div class="quick-extras">${suggested.map(item=>`<button class="quick-addon" type="button" data-quick-addon="${clean(item.name)}">${addonImage(item)}<strong>${clean(item.name)}</strong><span>${currency(item.price)}${item.name==='Face Painting'?' · 2 hours':item.unit?' · '+clean(item.unit):''}</span><small>Add to booking ＋</small></button>`).join('')}</div></div>`:''}
+    <p class="notice">Demo checkout · No charge</p>`;
 }
 function paymentPage(state,pkg){
   const result=bookingQuote(pkg,state,draft,selectedDate);
@@ -96,7 +96,7 @@ function paymentPage(state,pkg){
     <h1>Pay Mini Splash</h1><p>${clean(pkg.name)} · ${prettyDate(selectedDate)}</p>
     <div class="gateway-amount"><span>Total in Qatari riyals</span><strong>${currency(result.total)}</strong></div>
     <div class="gateway-method"><span aria-hidden="true">▰</span><div><strong>Sample card</strong><br><small>Demo method · •••• 4242</small></div></div>
-    <p class="muted">This is a Mini Splash simulation of the checkout. It does not connect to Sadad or accept card details.</p>
+    <p class="muted">Demo only. No payment will be collected.</p>
     <p id="booking-error" class="error" role="alert">${clean(wizardMessage)}</p>
     <button class="button dark wide" type="button" data-demo-payment="approve">Simulate payment · ${currency(result.total)}</button>
     <div class="gateway-actions"><button class="link-button" type="button" data-booking-back>Back to checkout</button><button class="link-button" type="button" data-demo-payment="decline">Simulate decline</button></div>
@@ -106,10 +106,10 @@ function bookingPage(state,pkg){
   if(!visibleMonth){const d=today().split('-').map(Number);visibleMonth=[d[0],d[1]-1];}
   const stock=dailyStock(state,selectedDate);
   if(gateway&&pkg) return paymentPage(state,pkg);
-  const labels=['When’s the party?','Choose your items','Add a little extra','Party details','Review and checkout'];
+  const labels=['Choose a date','Choose your items','Add-ons','Party details','Review booking'];
   let content='';
   if(wizardStep===0){
-    content=`<p class="muted">Pick your date to see which packages and items are available.</p><div id="calendar" class="calendar">${calendar(state)}</div>`;
+    content=`<div id="calendar" class="calendar">${calendar(state)}</div>`;
   } else if(wizardStep===1){
     content=`<div class="package-picker">${state.packages.filter(item=>!item.hidden).map(item=>{
       const open=packageAvailable(item,state.custom,stock);
@@ -120,14 +120,14 @@ function bookingPage(state,pkg){
   else content=checkoutStep(state,pkg,stock);
   const cta=['See available packages','Continue to add-ons','Continue to details','Review booking','Open Sadad demo'][wizardStep];
   return frame(`<main id="main-content" tabindex="-1" class="booking"><div class="wrap">
-  <a class="crumb" href="#${theme}/packages">← All packages</a><div class="booking-title"><span class="package-label">Plan a party</span><h1 id="wizard-heading" tabindex="-1">${labels[wizardStep]}</h1>${selectedDate&&wizardStep>0?`<p>${prettyDate(selectedDate)} · Qatar time</p>`:''}</div>
+  <a class="crumb" href="#${theme}/packages">← All packages</a><div class="booking-title"><h1 id="wizard-heading" tabindex="-1">${labels[wizardStep]}</h1>${selectedDate&&wizardStep>0?`<p>${prettyDate(selectedDate)} · Qatar time</p>`:''}</div>
   <ol class="wizard-progress" aria-label="Booking steps">${WIZARD_STEPS.map((step,i)=>`<li ${i===wizardStep?'aria-current="step"':''} class="${i<wizardStep?'complete':''}"><span>${i+1}</span>${step}</li>`).join('')}</ol>
   <form id="booking-form" class="booking-grid">
   <section class="panel wizard-panel">${content}<p id="booking-error" class="error" role="alert">${clean(wizardMessage)}</p>
   <div class="wizard-actions">${wizardStep?`<button class="button light" type="button" data-booking-back>← Back</button>`:''}<button class="button dark" type="submit" ${wizardStep===0&&!selectedDate?'disabled':''}>${cta} ↗</button></div></section>
-  <aside class="panel summary" aria-label="Booking summary"><h2>Your splash plan</h2><p class="muted">${selectedDate?prettyDate(selectedDate):'Choose a date to start'}</p>
+  <aside class="panel summary" aria-label="Booking summary"><h2>Booking summary</h2><p class="muted">${selectedDate?prettyDate(selectedDate):'Choose a date to start'}</p>
   ${pkg?`<div class="card-picture">${productPhoto(packageCovers[pkg.art])||cardArt(pkg.art)}</div><p><b>${clean(pkg.name)}</b></p>`:''}
-  <div id="quote" aria-live="polite"></div><p class="muted">Preview · sample bookings only</p></aside></form></div></main>`);
+  <div id="quote" aria-live="polite"></div></aside></form></div></main>`);
 }
 function bookingSummary(){
   const form=document.querySelector('#booking-form');
@@ -219,10 +219,10 @@ async function simulatePayment(outcome){
 function done(booking){
   if(!booking) return frame(`<main id="main-content" tabindex="-1" class="booking wrap"><div class="panel success"><h1>Booking unavailable</h1><p>Open the preview in the browser where you made this request.</p><a class="button dark" href="#club">Back to Mini Splash</a></div></main>`);
   return frame(`<main id="main-content" tabindex="-1" class="booking wrap"><div class="panel success">
-    <span class="badge">✦ ${booking.payment?'Demo payment successful':'Request received'}</span><h1>Splash on the calendar!</h1>
+    <span class="badge">✦ ${booking.payment?'Demo payment successful':'Request received'}</span><h1>Booking received</h1>
     <p><strong>${clean(booking.packageName)}</strong> · ${prettyDate(booking.date)}</p>
     <p>Booking reference <strong>${clean(booking.id)}</strong> · ${currency(booking.quote)}</p>
-    <p class="muted">${booking.payment?'No money was charged. ':''}${siteMode==='customer'?'Your request was sent to Mini Splash staff.':'Your request and item reservations are visible in the staff preview.'}${storageError?' They will last until this page closes.':''}</p>
+    <p class="muted">${booking.payment?'No money was charged. ':''}${siteMode==='customer'?'Mini Splash has received your booking.':'Your booking is visible in the staff preview.'}${storageError?' They will last until this page closes.':''}</p>
     <a class="button dark" href="#club">Back to Mini Splash ↗</a></div></main>`);
 }
 
@@ -276,22 +276,26 @@ function staffAvailability(state){
   const rows=inventory(state);
   const block=state.blocks.find(b=>b.date===date);
   const switchButton=(kind,id,name,blocked)=>`<button type="button" class="availability-toggle" ${date<today()?'disabled':''} data-stock-kind="${kind}" data-stock-id="${clean(id)}" aria-label="${blocked?'Allow':'Block'} ${clean(name)} on ${prettyDate(date)}" aria-pressed="${blocked}">${blocked?'Blocked · allow':'Allowing · block'}</button>`;
-  return `<div class="staff-calendar-layout">${staffCalendar(state,date)}<section class="panel daily-panel staff-day-summary"><h2>${prettyDate(date)}</h2><p>Pick a date and block an entire package, an individual item, or the whole day.</p>
+  const dayControls=`<section class="panel daily-panel staff-day-summary"><h2>${prettyDate(date)}</h2>
   <div class="daily-controls"><label class="field">Manage date<input id="staff-date" type="date" min="${today()}" value="${clean(date)}"></label>
     ${tracked.length?`<label class="field">Jump to an edited date<select id="staff-date-jump"><option value="">Choose a date</option>${tracked.map(day=>`<option value="${clean(day)}" ${date===day?'selected':''}>${prettyDate(day)}</option>`).join('')}</select></label>`:''}
-    <button class="button small ${block?'light':'dark'}" type="button" ${date<today()?'disabled':''} data-stock-kind="day" data-stock-id="day">${block?'Reopen this date':'Close the entire date'}</button>
+    <button class="button small ${block?'light':'dark'}" type="button" ${date<today()?'disabled':''} data-stock-kind="day" data-stock-id="day">${block?'Reopen this date':'Close date'}</button>
   </div>
-  <p class="notice ${stock.closed?'warn':''}">${stock.closed?'Closed to new bookings.':availability(state,date)==='Available'?'Open for at least one package.':'No packages can be booked.'} ${stock.bookings.length?stock.bookings.length+' active booking'+(stock.bookings.length===1?'':'s')+' on this date.':''}</p><p>${stock.packages.size} package blocks · ${stock.items.size} item blocks</p>
+  <p class="notice ${stock.closed?'warn':''}">${stock.closed?'Closed to new bookings.':availability(state,date)==='Available'?'Open for bookings.':'No packages available.'} ${stock.bookings.length?stock.bookings.length+' active booking'+(stock.bookings.length===1?'':'s')+' on this date.':''}</p><p>${stock.packages.size} package blocks · ${stock.items.size} item blocks</p>
   <div class="daily-controls"><button class="button small dark" type="button" data-save-availability ${availabilityChanges.size?'':'disabled'}>Save availability${availabilityChanges.size?' ('+availabilityChanges.size+')':''}</button>
-  ${availabilityChanges.size?'<button class="button small light" type="button" data-discard-availability>Discard unsaved changes</button>':''}</div>
-  ${availabilityChanges.size?'<p class="notice warn">Unsaved changes are visible here only.</p>':''}${online?'<button class="button small light" type="button" data-import-availability>Load previous browser changes</button>':''}</section></div>
-  <div class="admin-columns daily-columns">
-    <section class="panel daily-panel"><h2>Packages</h2><p>Allow a package here, then check that its required items are available.</p>
+  ${availabilityChanges.size?'<button class="button small light" type="button" data-discard-availability>Discard</button>':''}</div>
+  ${availabilityChanges.size?'<p class="notice warn">Changes pending</p>':''}${online?'<button class="button small light" type="button" data-import-availability>Import previous browser changes</button>':''}</section>`;
+  const packageControls=`<section class="panel daily-panel"><h2>Packages</h2>
       ${state.packages.map(pkg=>`<div class="stock-row"><span><b>${clean(pkg.name)}</b><small>${packageLabel(pkg.id)} · ${packageAvailable(pkg,state.custom,stock)?'Bookable':pkg.hidden?'Hidden from customers':stock.packages.has(pkg.id)?'Manually blocked':'Unavailable'}</small></span>${switchButton('packages',pkg.id,pkg.name,stock.packages.has(pkg.id))}</div>`).join('')}
-    </section>
-    <section class="panel daily-panel"><h2>Items &amp; add-ons</h2><p>One setting applies wherever an item is listed.</p>
+    </section>`;
+  const itemControls=`<section class="panel daily-panel"><h2>Items &amp; add-ons</h2>
     <label class="field stock-search">Find an item<input id="staff-item-search" type="search" placeholder="e.g. Candy Pool" value="${clean(adminSearch)}"></label>
-    <div class="stock-list">${rows.map(item=>`<div class="stock-row" data-stock-name="${clean(item.name.toLowerCase())}" ${item.name.toLowerCase().includes(adminSearch.toLowerCase())?'':'hidden'}><span><b>${clean(item.name)}</b><small>${stock.reserved.has(item.id)?'Reserved by a booking':stock.items.has(item.id)?'Manually blocked':stock.closed?'Date closed':'Available'}</small></span>${switchButton('items',item.id,item.name,stock.items.has(item.id))}</div>`).join('')}</div></section>
+    <div class="stock-list">${rows.map(item=>`<div class="stock-row" data-stock-name="${clean(item.name.toLowerCase())}" ${item.name.toLowerCase().includes(adminSearch.toLowerCase())?'':'hidden'}><span><b>${clean(item.name)}</b><small>${stock.reserved.has(item.id)?'Reserved by a booking':stock.items.has(item.id)?'Manually blocked':stock.closed?'Date closed':'Available'}</small></span>${switchButton('items',item.id,item.name,stock.items.has(item.id))}</div>`).join('')}</div></section>`;
+  return `<div class="staff-calendar-layout staff-availability">
+    <div class="availability-calendar">${staffCalendar(state,date)}</div>
+    <div class="availability-controls">${dayControls}</div>
+    <div class="availability-packages">${packageControls}</div>
+    <div class="availability-items">${itemControls}</div>
   </div>`;
 }
 function toggleDaily(kind,id){

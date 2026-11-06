@@ -148,12 +148,11 @@ function heroStage(){
   <figure class="hero-product" ${i?'hidden':''} data-hero-slide>${productPhoto(name,'',true)}<figcaption>${clean(name)}</figcaption></figure>`).join('')}</div>`:
   `<div class="product-stage product-illustration">${waveScene(true)}</div>`;
   return `<div class="party-stage">
-  <span class="stage-tag"><i></i> THE BACKYARD<br> PARTY CLUB</span>
   <svg class="stage-sun" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 6v26m0 136v26M6 100h26m136 0h26M34 34l19 19m94 94 19 19M34 166l19-19m94-94 19-19" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="100" cy="100" r="57" fill="currentColor"/><path d="M74 96q4 9 9 0m34 0q4 9 9 0m-40 13q14 24 28 0" stroke="#55342d" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
   <span class="stage-star" aria-hidden="true">✦</span><span class="stage-drop" aria-hidden="true">✷</span>
   ${stage}
   ${products.length>1?`<div class="stage-nav"><button type="button" data-slide-step="-1" aria-label="Previous product">←</button><span id="stage-count">01 / 0${products.length}</span><button type="button" data-slide-step="1" aria-label="Next product">→</button></div>`:''}
-  <button type="button" class="splash-button" data-splash aria-label="Make a splash"><span aria-hidden="true">✦</span> Make a<br>splash!</button>
+  <button type="button" class="splash-button" data-splash aria-label="Make a splash"><span aria-hidden="true">✦</span></button>
   </div>`;
 }
 function packageLabel(id){
@@ -170,16 +169,16 @@ function landing(state){
   </article>`).join('');
   return frame(`<main id="main-content" tabindex="-1">
     <section class="hero wrap" aria-labelledby="hero-heading"><div class="hero-layout">
-      <div class="hero-copy"><span class="party-kicker"><i></i> BIG FUN FOR LITTLE PEOPLE <span>✷</span></span>
-        <h1 id="hero-heading"><span>Small party?</span><strong>BIG <em>SPLASH!</em></strong></h1>
-        <p>Inflatable slides, sprinklers and giant games. We bring the backyard party to you in Qatar.</p>
-        <div class="hero-actions"><a href="#club/packages" class="button dark">Find my party <span aria-hidden="true">↗</span></a><a href="#club/how" class="party-link">How it works <span aria-hidden="true">↓</span></a></div>
+      <div class="hero-copy"><span class="party-kicker"><i></i> KIDS’ PARTIES IN QATAR</span>
+        <h1 id="hero-heading"><strong>Make a <em>splash.</em></strong></h1>
+        <p>Inflatables, sprinklers and games. We bring the setup to you.</p>
+        <div class="hero-actions"><a href="#club/book" class="button dark">Check availability <span aria-hidden="true">↗</span></a><a href="#club/packages" class="party-link">View packages <span aria-hidden="true">↓</span></a></div>
       </div>
       ${heroStage()}
     </div></section>
     <div class="party-ribbon"><div class="wrap"><span><i>✦</i> Ages vary by package</span><span><i>✿</i> Setup included</span><span><i>☀</i> 3 pm to midnight</span><span><i>✷</i> Female supervisor</span></div></div>
-    <section class="section wrap" id="packages"><div class="section-head"><div><span class="party-kicker"><i></i> THE PARTY MENU</span><h2>Pick your <em>kind of fun.</em></h2></div><p>Three ready-to-book packages and one you can build yourself.</p></div><div class="cards">${cards||'<p class="muted">Packages are temporarily unavailable.</p>'}</div></section>
-    <section class="how wrap" id="how" aria-label="How it works"><div><span class="eyebrow">01 · Date</span><b>Find your party date</b><p>See what’s available on the day you want.</p></div><div><span class="eyebrow">02 · Items</span><b>Build your splash</b><p>Pick your package, items, and optional extras.</p></div><div><span class="eyebrow">03 · Checkout</span><b>Review and check out</b><p>Enter your party details and try the payment demo.</p></div></section>
+    <section class="section wrap" id="packages"><div class="section-head"><h2>Party packages</h2></div><div class="cards">${cards||'<p class="muted">Packages are temporarily unavailable.</p>'}</div></section>
+    <section class="how wrap" id="how" aria-label="How it works"><div><span class="eyebrow">01</span><b>Choose a date</b></div><div><span class="eyebrow">02</span><b>Pick a package and extras</b></div><div><span class="eyebrow">03</span><b>Book your party</b></div></section>
   </main>`);
 }
 function optionGroup(config,stock){
@@ -211,10 +210,10 @@ const statuses=['Requested','Confirmed','Completed','Cancelled'];
 function staffBookings(state){
   const rows=state.bookings.filter(b=>adminFilter==='all'||adminFilter===b.status).sort((a,b)=>a.date.localeCompare(b.date));
   return `<div class="metrics"><div class="panel"><strong>${state.bookings.filter(b=>b.status==='Requested').length}</strong><small>New requests</small></div><div class="panel"><strong>${state.bookings.filter(b=>b.status==='Confirmed'&&b.date>=today()).length}</strong><small>Upcoming confirmed</small></div><div class="panel"><strong>${state.blocks.filter(b=>b.date>=today()).length}</strong><small>Upcoming blocks</small></div></div>
-  <section class="panel staff-bookings"><div class="section-head"><div><h2>Booking requests</h2><p>Review choices, contact details and booking status.</p></div><label class="field">Status filter<select id="booking-filter" class="filter"><option value="all">All statuses</option>${statuses.map(s=>`<option ${adminFilter===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
+  <section class="panel staff-bookings"><div class="section-head"><h2>Booking requests</h2><label class="field">Status filter<select id="booking-filter" class="filter"><option value="all">All statuses</option>${statuses.map(s=>`<option ${adminFilter===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
   ${rows.length?`<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Date &amp; reference</th><th scope="col">Package</th><th scope="col">Customer</th><th scope="col">Quote</th><th scope="col">Status</th></tr></thead><tbody>${rows.map(b=>`<tr>
   <td><b>${prettyDate(b.date)}</b><br><small>${clean(b.id)}</small></td><td><span class="package-label">${packageLabel(b.packageId)}</span><br><b>${clean(b.packageName)}</b><details><summary>Selections &amp; notes</summary><div>${b.chosen.map(item=>`<p>${clean(item)}</p>`).join('')}<p>Venue · ${clean(b.location)}</p>${b.notes?`<p>${clean(b.notes)}</p>`:''}</div></details></td>
-  <td><b>${clean(b.name)}</b><br>${clean(b.tel)}${b.email?`<br><small>${clean(b.email)}</small>`:''}</td><td>${currency(b.quote)}${b.payment?'<br><small>Demo payment</small>':''}</td><td><form data-admin="status" data-id="${clean(b.id)}"><select class="filter" name="status" aria-label="Status for ${clean(b.id)}">${statuses.map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="button small light">Save</button></form></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No matching requests. Try a booking from the customer preview.</p>'}</section>`;
+  <td><b>${clean(b.name)}</b><br>${clean(b.tel)}${b.email?`<br><small>${clean(b.email)}</small>`:''}</td><td>${currency(b.quote)}${b.payment?'<br><small>Demo payment</small>':''}</td><td><form data-admin="status" data-id="${clean(b.id)}"><select class="filter" name="status" aria-label="Status for ${clean(b.id)}">${statuses.map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="button small light">Save</button></form></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No booking requests match this filter.</p>'}</section>`;
 }
 function staffPackages(state){
   const number=(label,key,value)=>`<label class="field">${clean(label)}<input name="${key}" type="number" min="0" max="100000" step="1" required value="${value}"></label>`;
@@ -236,8 +235,8 @@ function dashboard(state,page){
   const tab=['packages','availability'].includes(page)?page:'bookings';
   const body={bookings:staffBookings,packages:staffPackages,availability:staffAvailability}[tab];
   return frame(`<main id="main-content" tabindex="-1" class="admin"><div class="wrap">
-  <div class="admin-title"><div><span class="eyebrow"><i class="dot"></i>Mini Splash operations</span><h1>Staff dashboard</h1><p>Manage bookings, the calendar and package prices.</p></div><span class="badge">Shared booking dashboard</span></div>
-  <nav class="tabs" aria-label="Staff dashboard navigation">${['bookings','packages','availability'].map(key=>`<a class="button small ${tab===key?'dark':'light'}" ${tab===key?'aria-current="page"':''} href="#staff/${key}">${key[0].toUpperCase()+key.slice(1)}</a>`).join('')}</nav>
+  <div class="admin-toolbar"><div class="admin-title"><h1>Staff dashboard</h1></div>
+  <nav class="tabs" aria-label="Staff dashboard navigation">${['bookings','packages','availability'].map(key=>`<a class="button small ${tab===key?'dark':'light'}" ${tab===key?'aria-current="page"':''} href="#staff/${key}">${key[0].toUpperCase()+key.slice(1)}</a>`).join('')}</nav></div>
   ${body(state)}</div></main>`,{staff:true});
 }
 async function handleAdmin(form){

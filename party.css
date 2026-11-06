@@ -217,3 +217,66 @@
 .staff-day small{font-size:.63rem;white-space:nowrap}.staff-day[data-day-status=closed]{background:#ffe9e7}.staff-day[data-day-status=limited]{background:#fff2c7}.staff-day[data-day-status=booked]{background:#e0f0ff}.staff-day[aria-pressed=true]{outline:2px solid #126254;outline-offset:-2px}
 .calendar-key{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:9px}.calendar-key span{border-radius:8px;padding:2px 6px;background:#f4fbf5}.calendar-key span:nth-child(2){background:#fff2c7}.calendar-key span:nth-child(3){background:#e0f0ff}.calendar-key span:nth-child(4){background:#ffe9e7}
 @media(max-width:760px){.staff-calendar-layout{grid-template-columns:1fr}.staff-day{padding:4px}.staff-day small{font-size:.55rem}}
+
+/* Compact customer and staff layouts */
+.club .top-inner{height:66px}
+.club .brand img{width:56px;height:56px}
+.club .hero{padding:20px 0}
+.club .hero-copy{padding:10px 0}
+.club .hero h1{margin:9px 0 10px}
+.club .hero h1 strong{font-size:clamp(2.7rem,6vw,5.25rem);line-height:1;letter-spacing:-.075em}
+.club .hero-actions{margin-top:15px}
+.party-stage{min-height:0;aspect-ratio:1.8;border-radius:23px 23px 48px 23px;box-shadow:3px 4px 0 var(--ink)}
+.product-stage{padding:3% 10% 10%}
+.hero-product img{aspect-ratio:2.3}
+.hero-product figcaption{bottom:-5px;font-size:.68rem;padding:4px 8px}
+.splash-button{width:42px;height:42px;padding:5px;bottom:7%;right:5%}
+.splash-button>span{margin:0;font-size:1.35rem}
+.stage-nav button{width:30px;height:30px}
+.party-ribbon span{padding:7px 4px}
+.club .section{padding:23px 0}
+.club .section-head{margin-bottom:12px;padding-bottom:8px}
+.club .section h2,.club .booking h1{font-size:clamp(1.75rem,3.7vw,2.65rem)}
+.club .party-card{border-radius:16px;box-shadow:2px 3px 0 var(--ink)}
+.club .party-card .card-picture{height:118px;border-radius:10px}
+.club .party-card .card-content{padding:10px}
+.club .how{padding:12px 15px;margin-bottom:24px}
+.club .how .eyebrow{margin-bottom:4px}
+.club .booking,.club .admin{padding:18px 0 32px}
+.club .booking-title{margin-bottom:13px}
+.wizard-progress{margin-bottom:11px}
+.wizard-actions{margin-top:13px}
+.wizard-panel .day{min-height:37px}
+.club .summary .card-picture{height:78px}
+.admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.admin-toolbar .admin-title,.admin-toolbar .tabs{margin:0}
+.admin-toolbar .admin-title h1{font-size:clamp(1.65rem,3.5vw,2.35rem);line-height:1.05;margin:0}
+.admin .tabs .button{min-height:32px}
+.admin .staff-bookings .section-head{flex-direction:row;justify-content:space-between;align-items:center;text-align:left}
+.staff-availability{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"calendar controls" "packages items";gap:12px}
+.availability-calendar{grid-area:calendar}
+.availability-controls{grid-area:controls}
+.availability-packages{grid-area:packages}
+.availability-items{grid-area:items}
+.staff-availability .daily-panel{text-align:left;padding:14px}
+.staff-availability .daily-controls{justify-content:flex-start;margin:8px 0;gap:8px}
+.staff-availability .daily-controls .field{min-width:0;flex:1 1 126px}
+.staff-availability .stock-search{margin:7px 0;max-width:none}
+.staff-availability .stock-list{max-height:310px}
+.staff-availability .stock-row{padding:6px 0}
+.staff-availability .staff-day{min-height:42px}
+.staff-availability .stock-row:first-of-type{margin-top:6px}
+@media(max-width:760px){
+  .staff-availability{grid-template-columns:1fr;grid-template-areas:"calendar" "controls" "packages" "items"}
+  .staff-availability .staff-day{min-height:36px}
+}
+@media(max-width:660px){
+  .club .hero{padding:12px 0 16px}
+  .club .hero-layout{gap:11px}
+  .club .top-inner{height:58px}
+  .club .brand img{width:48px;height:48px}
+  .club .party-card .card-picture{height:90px}
+  .club .how{gap:8px}
+  .admin-toolbar{align-items:flex-start}
+  .admin-toolbar .tabs{justify-content:flex-start}
+}
