@@ -280,3 +280,50 @@
   .admin-toolbar{align-items:flex-start}
   .admin-toolbar .tabs{justify-content:flex-start}
 }
+
+.ui-icon{width:1.1em;height:1.1em;flex:none;vertical-align:-.17em;display:inline-block}
+.party-stage{touch-action:pan-y pinch-zoom}
+.hero-product img{user-select:none;-webkit-user-drag:none}
+.party-ribbon .ui-icon{margin-right:3px;color:#92540b}
+.stage-nav button,.splash-button,.calendar-head button{display:inline-grid;place-items:center}
+.stage-star .ui-icon,.stage-drop .ui-icon{width:1em;height:1em}
+.quick-addon small .ui-icon{margin-left:2px}
+.gateway-method>.ui-icon{width:28px;height:28px;color:#08738c}
+@media(max-width:660px){
+  .club .wrap{width:calc(100% - 24px)}
+  .club .hero h1 strong{font-size:clamp(2.35rem,10vw,3.5rem)}
+  .club .hero-copy p{max-width:32ch}
+  .club .hero-actions{margin-top:10px;gap:6px}
+  .club .hero-actions .button,.club .hero-actions .party-link{min-height:44px;padding-inline:10px}
+  .party-stage{aspect-ratio:1.65}
+  .product-stage{padding:2% 9% 15%}
+  .stage-nav{left:4%;bottom:3%;gap:4px}
+  .stage-nav button,.splash-button{width:44px;height:44px}
+  .splash-button{bottom:3%}
+  .hero-product figcaption{bottom:0}
+  .party-ribbon .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .party-ribbon span{font-size:.72rem}
+  .party-ribbon span:nth-child(odd){border-left:0}
+  .party-ribbon span:nth-child(n+3){border-top:1px solid #a87720}
+  .club .cards{gap:8px}
+  .club .party-card .card-content{padding:8px}
+  .club .party-card .button{min-height:44px}
+  .club .booking-grid{gap:9px;grid-template-columns:minmax(0,1fr)}
+  .club .booking-grid .panel{padding:11px}
+  .club .wizard-progress li{font-size:.65rem;gap:3px;padding:5px 2px}
+  .wizard-panel .day{min-height:42px}
+  .club .booking .field input,.club .booking .field textarea,.club .booking .field select{font-size:16px}
+  .club .booking .field-grid{gap:9px}
+  .club .admin .tabs{gap:5px}
+}
+@media(max-width:360px){
+  .club .booking .field-grid{grid-template-columns:minmax(0,1fr)}
+  .club .party-card .card-content{padding:7px}
+}
+.pin-fields{min-width:0;margin:0;padding:10px;border:1px solid var(--line,#e7d9e1);border-radius:14px;text-align:left}
+.pin-fields legend{padding:0 5px;font-weight:800}
+.pin-actions{display:flex;flex-wrap:wrap;gap:6px}
+.pin-actions .button{min-height:44px}
+.pin-map{position:relative;z-index:0;height:clamp(190px,48vw,300px);margin-top:8px;border-radius:10px;background:#f2eee7}
+.pin-status{margin:8px 0;font-size:.85rem}
+.staff-pin{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}

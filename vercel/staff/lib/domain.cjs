@@ -66,6 +66,26 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const stampDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Qatar',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).reduce((parts, part) => ({...parts,[part.type]:part.value}),{});
 const today = () => { const d = stampDate(); return [d.year,d.month,d.day].join('-'); };
 const selection = (data,id) => data.getAll('opt-'+id).filter(Boolean);
+const DELIVERY_AREAS = {
+  inside: ['Al Bidda','Al Dafna','Al Hilal','Al Mamoura','Al Mansoura','Al Markhiya','Al Mirqab','Al Muntazah','Al Nasr','Al Sadd','Al Salata','Al Thumama','Bin Mahmoud','Bin Omran','Corniche','Duhail','Legtaifiya','Madinat Khalifa','Msheireb','Najma','Nuaija','Old Airport','Onaiza','Rawdat Al Khail','The Pearl','Umm Ghuwailina','West Bay','Other Doha area'],
+  outside: ['Abu Hamour','Abu Nakhla','Ain Khaled','Al Aziziyah','Al Gharrafa','Al Kharaitiyat','Al Khor','Al Rayyan','Al Ruwais','Al Sakhama','Al Shahaniya','Al Soudan','Al Waab','Al Wakrah','Al Wukair','Dukhan','Education City','Lusail','Mesaieed','Muaither','Rawdat Al Hamama','Simaisma','Umm Al Amad','Umm Qarn','Umm Salal Ali','Umm Salal Mohammed','Other area outside Doha']
+};
+const deliveryZoneLabel = zone => zone==='inside'?'Doha':'Outside Doha';
+function bookingDelivery(data,settings){
+  const area=data.get('area');
+  const zone=Object.keys(DELIVERY_AREAS).find(key=>DELIVERY_AREAS[key].includes(area));
+  return zone?{area,zone,fee:settings[zone]}:null;
+}
+function readLocationPin(value){
+  if(typeof value!=='string'||!/^\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*$/.test(value)) return null;
+  const [lat,lng]=value.split(',').map(Number);
+  if(lat<24.4||lat>26.3||lng<50.5||lng>52) return null;
+  return {lat:Number(lat.toFixed(6)),lng:Number(lng.toFixed(6))};
+}
+function bookingDetails(data,delivery){
+  const fields=Object.fromEntries(['name','tel','email','location','notes'].map(key=>[key,(data.get(key)||'').trim()]));
+  return {...fields,delivery,pin:readLocationPin(data.get('pin'))};
+}
 function quote(pkg, settings, data){
   const errors=[], lines=[], chosen=[];
   function group(config){
@@ -97,18 +117,14 @@ function quote(pkg, settings, data){
     if(!Number.isInteger(chairs)||chairs<0||chairs>100) errors.push('Enter between 0 and 100 extra chairs.');
     else if(chairs) {lines.push({name:chairs+' extra '+(chairs===1?'chair':'chairs'),amount:chairs*settings.chair});chosen.push('Extra chairs: '+chairs);}
     lines.push({name:'Service and staff',amount:settings.service});
-    const area=data.get('area');
-    if(!['inside','outside'].includes(area)) errors.push('Select a delivery area.');
-    else {
-      const label=area==='inside'?'Inside Doha':'Outside Doha';
-      lines.push({name:'Delivery · '+label,amount:settings[area]});chosen.push('Delivery: '+label);
-    }
   } else {
     lines.push({name:pkg.name,amount:pkg.price});
     pkg.groups.forEach(group);
   }
   lines.push({name:pkg.id==='custom'?'Refundable insurance':'Insurance',amount:pkg.insurance});
-  return {errors,lines,chosen,total:lines.reduce((sum,line)=>sum+line.amount,0)};
+  const delivery=bookingDelivery(data,settings);
+  if(delivery) lines.push({name:'Delivery · '+delivery.area,amount:delivery.fee});
+  return {errors,lines,chosen,delivery,total:lines.reduce((sum,line)=>sum+line.amount,0)};
 }
 const WIZARD_STEPS = ['Date','Items','Add-ons','Details','Checkout'];
 const WIZARD_GROUPS = [
@@ -117,7 +133,7 @@ const WIZARD_GROUPS = [
 ];
 const STEP_FIELDS = [
   [], ['opt-basics','opt-features','opt-pool','opt-ride','opt-machine','opt-inflatables'],
-  ['games','opt-games','opt-seating','chairs'], ['area','name','tel','email','location','notes']
+  ['games','opt-games','opt-seating','chairs'], ['area','name','tel','email','location','pin','notes']
 ];
 const seatingItem = name => /^\d+ kids$/i.test(name);
 function itemKey(name){
@@ -229,8 +245,10 @@ function validDetails(data){
   if(!data.get('name')?.trim()||!data.get('location')?.trim()) return 'Enter a name and a party location.';
   const tel=data.get('tel')||'';
   if(!/^\+?[\d ().-]+$/.test(tel)||tel.replace(/\D/g,'').length<8||tel.replace(/\D/g,'').length>15) return 'Enter a valid phone number.';
+  if(!Object.values(DELIVERY_AREAS).some(areas=>areas.includes(data.get('area')))) return 'Select a delivery area.';
+  if(!readLocationPin(data.get('pin'))) return 'Drop a map pin or enter valid coordinates in Qatar.';
   return '';
 }
 
 const freshState = () => ({packages:clone(CATALOG),custom:clone(CUSTOM),bookings:[],blocks:[],daily:{}});
-if(typeof module!=='undefined') module.exports={today,freshState,bookingQuote,dataView,validDetails,availability,inventory,canRestore};
+if(typeof module!=='undefined') module.exports={today,freshState,bookingQuote,bookingDetails,dataView,validDetails,availability,inventory,canRestore};

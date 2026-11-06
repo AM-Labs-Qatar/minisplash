@@ -62,6 +62,25 @@ function writeState(state){
   catch {storageError = true;}
 }
 const customMinimum = settings => [...settings.basics].sort((a,b)=>a.price-b.price).slice(0,2).reduce((a,b)=>a+b.price,0)+Math.min(...settings.features.map(item=>item.price))+settings.service+Math.min(settings.inside,settings.outside);
+const iconShapes={
+  arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  back:'<path d="M19 12H5m6-6-6 6 6 6"/>',
+  down:'<path d="M12 5v14m-6-6 6 6 6-6"/>',
+  previous:'<path d="m15 6-6 6 6 6"/>',
+  next:'<path d="m9 6 6 6-6 6"/>',
+  sparkle:'<path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z"/>',
+  drop:'<path d="M12 3c3 5 7 8 7 12a7 7 0 1 1-14 0c0-4 4-7 7-12Z"/>',
+  people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 4v2"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  shield:'<path d="m12 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/>'
+};
+function icon(name){
+  return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${iconShapes[name]}</svg>`;
+}
 function brand(extra=''){
   return `<a class="brand" href="#club" aria-label="Mini Splash home">${logo()}${extra?`<small>${extra}</small>`:''}</a>`;
 }
@@ -125,9 +144,9 @@ function toast(message){
 function frame(body,{staff=false}={}){
   return `<div class="shell club ${staff?'admin-shell':'customer-shell'}">
   <header class="top"><div class="wrap top-inner">${brand(staff?'TEAM WORKSPACE':'')}<nav class="navigation" aria-label="Main menu">${staff?
-  `${siteMode==='local'?'<a href="#club" class="button light small">Customer site ↗</a>':''}`:
-  `<a href="#${theme}/packages">Packages</a><a href="#${theme}/how">How it works</a>${siteMode==='local'?'<a class="staff-link" href="#staff">Staff preview</a>':''}<a class="button small dark" href="#${theme}/book">Plan a party <span aria-hidden="true">↗</span></a>`}</nav></div></header>
-  ${body}<footer class="foot"><div class="wrap">${brand()}<p>${staff?'Staff dashboard':'Big fun for little people · Qatar'}</p>${siteMode==='local'?`<a href="#${staff?theme:'staff'}">${staff?'Customer preview':'Staff dashboard'} ↗</a>`:''}</div></footer></div>`;
+  `${siteMode==='local'?`<a href="#club" class="button light small">Customer site ${icon('arrow')}</a>`:''}`:
+  `<a href="#${theme}/packages">Packages</a><a href="#${theme}/how">How it works</a>${siteMode==='local'?'<a class="staff-link" href="#staff">Staff preview</a>':''}<a class="button small dark" href="#${theme}/book">Plan a party ${icon('arrow')}</a>`}</nav></div></header>
+  ${body}<footer class="foot"><div class="wrap">${brand()}<p>${staff?'Staff dashboard':'Big fun for little people · Qatar'}</p>${siteMode==='local'?`<a href="#${staff?theme:'staff'}">${staff?'Customer preview':'Staff dashboard'} ${icon('arrow')}</a>`:''}</div></footer></div>`;
 }
 const heroProducts=['Turbo Slide','Dodge & Drench','Candy Pool','Castle Bounce','Big MiniSplash'];
 const packageCovers={mini:'Castle Bounce',lets:'Rainbow Sprinkler',max:'Double Water Slide',custom:'Big MiniSplash'};
@@ -149,10 +168,10 @@ function heroStage(){
   `<div class="product-stage product-illustration">${waveScene(true)}</div>`;
   return `<div class="party-stage">
   <svg class="stage-sun" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 6v26m0 136v26M6 100h26m136 0h26M34 34l19 19m94 94 19 19M34 166l19-19m94-94 19-19" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="100" cy="100" r="57" fill="currentColor"/><path d="M74 96q4 9 9 0m34 0q4 9 9 0m-40 13q14 24 28 0" stroke="#55342d" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
-  <span class="stage-star" aria-hidden="true">✦</span><span class="stage-drop" aria-hidden="true">✷</span>
+  <span class="stage-star">${icon('sparkle')}</span><span class="stage-drop">${icon('drop')}</span>
   ${stage}
-  ${products.length>1?`<div class="stage-nav"><button type="button" data-slide-step="-1" aria-label="Previous product">←</button><span id="stage-count">01 / 0${products.length}</span><button type="button" data-slide-step="1" aria-label="Next product">→</button></div>`:''}
-  <button type="button" class="splash-button" data-splash aria-label="Make a splash"><span aria-hidden="true">✦</span></button>
+  ${products.length>1?`<div class="stage-nav"><button type="button" data-slide-step="-1" aria-label="Previous product">${icon('previous')}</button><span id="stage-count" aria-live="polite">01 / 0${products.length}</span><button type="button" data-slide-step="1" aria-label="Next product">${icon('next')}</button></div>`:''}
+  <button type="button" class="splash-button" data-splash aria-label="Make a splash">${icon('sparkle')}</button>
   </div>`;
 }
 function packageLabel(id){
@@ -163,20 +182,20 @@ function landing(state){
   const cards=state.packages.filter(pkg=>!pkg.hidden).map(pkg=>`
   <article class="card party-card party-${pkg.art}">
     <div class="card-picture">${productPhoto(packageCovers[pkg.art])||cardArt(pkg.art)}<span class="package-label">${packageLabel(pkg.id)}</span></div>
-    <div class="card-content"><h3>${clean(pkg.name)}</h3><p>${clean(pkg.description)}</p><span class="feature"><span aria-hidden="true">✦</span> ${clean(pkg.highlight)}</span>
+    <div class="card-content"><h3>${clean(pkg.name)}</h3><p>${clean(pkg.description)}</p><span class="feature">${icon('sparkle')} ${clean(pkg.highlight)}</span>
     <div class="card-price">${pkg.id==='custom'?'From '+currency(customMinimum(state.custom)):currency(pkg.price)}<small>+ ${currency(pkg.insurance)} insurance</small></div>
-    <a href="#club/book/${pkg.id}" class="button">${pkg.id==='custom'?'Build my party':'View & book'}<span aria-hidden="true">↗</span></a></div>
+    <a href="#club/book/${pkg.id}" class="button">${pkg.id==='custom'?'Build my party':'View & book'}${icon('arrow')}</a></div>
   </article>`).join('');
   return frame(`<main id="main-content" tabindex="-1">
     <section class="hero wrap" aria-labelledby="hero-heading"><div class="hero-layout">
       <div class="hero-copy"><span class="party-kicker"><i></i> KIDS’ PARTIES IN QATAR</span>
         <h1 id="hero-heading"><strong>Make a <em>splash.</em></strong></h1>
         <p>Inflatables, sprinklers and games. We bring the setup to you.</p>
-        <div class="hero-actions"><a href="#club/book" class="button dark">Check availability <span aria-hidden="true">↗</span></a><a href="#club/packages" class="party-link">View packages <span aria-hidden="true">↓</span></a></div>
+        <div class="hero-actions"><a href="#club/book" class="button dark">Check availability ${icon('arrow')}</a><a href="#club/packages" class="party-link">View packages ${icon('down')}</a></div>
       </div>
       ${heroStage()}
     </div></section>
-    <div class="party-ribbon"><div class="wrap"><span><i>✦</i> Ages vary by package</span><span><i>✿</i> Setup included</span><span><i>☀</i> 3 pm to midnight</span><span><i>✷</i> Female supervisor</span></div></div>
+    <div class="party-ribbon"><div class="wrap"><span>${icon('people')} Ages vary by package</span><span>${icon('check')} Setup included</span><span>${icon('clock')} 3 pm to midnight</span><span>${icon('shield')} Female supervisor</span></div></div>
     <section class="section wrap" id="packages"><div class="section-head"><h2>Party packages</h2></div><div class="cards">${cards||'<p class="muted">Packages are temporarily unavailable.</p>'}</div></section>
     <section class="how wrap" id="how" aria-label="How it works"><div><span class="eyebrow">01</span><b>Choose a date</b></div><div><span class="eyebrow">02</span><b>Pick a package and extras</b></div><div><span class="eyebrow">03</span><b>Book your party</b></div></section>
   </main>`);
@@ -200,20 +219,27 @@ function calendar(state){
   const count=new Date(Date.UTC(y,m+1,0)).getUTCDate();
   const first=today().slice(0,7);
   const canPrev=iso(y,m,1).slice(0,7)>first;
-  return `<div class="calendar-head"><button type="button" data-month="-1" aria-label="Previous month" ${canPrev?'':'disabled'}>‹</button>
-  <strong>${new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(start)}</strong><button type="button" data-month="1" aria-label="Next month">›</button></div>
+  return `<div class="calendar-head"><button type="button" data-month="-1" aria-label="Previous month" ${canPrev?'':'disabled'}>${icon('previous')}</button>
+  <strong>${new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(start)}</strong><button type="button" data-month="1" aria-label="Next month">${icon('next')}</button></div>
   <div class="calendar-grid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day=>`<span class="day-name">${day}</span>`).join('')}${'<span></span>'.repeat(start.getUTCDay())}
   ${Array.from({length:count},(_,i)=>{const date=iso(y,m,i+1);const status=availability(state,date);return `<button type="button" data-date="${date}" class="day" aria-label="${prettyDate(date)} · ${status}" aria-pressed="${date===selectedDate}" ${status==='Available'?'':'disabled'}>${i+1}${status==='Available'?'<i class="day-dot" aria-hidden="true"></i>':''}</button>`;}).join('')}</div>
   <p class="muted" style="margin-top:10px">• Available &nbsp; · &nbsp; Crossed out dates are unavailable</p>`;
 }
 const statuses=['Requested','Confirmed','Completed','Cancelled'];
+function staffDelivery(booking){
+  const {delivery,pin}=booking;
+  const point=pin&&readLocationPin(`${pin.lat}, ${pin.lng}`);
+  const url=point?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(`${point.lat},${point.lng}`):'';
+  return `${delivery?`<br><b>${clean(delivery.area)}</b><br><small>Delivery · ${currency(delivery.fee)}</small>`:''}
+    ${url?`<br><a class="staff-pin" href="${url}" target="_blank" rel="noopener noreferrer">${icon('pin')} Open map pin</a>`:''}`;
+}
 function staffBookings(state){
   const rows=state.bookings.filter(b=>adminFilter==='all'||adminFilter===b.status).sort((a,b)=>a.date.localeCompare(b.date));
   return `<div class="metrics"><div class="panel"><strong>${state.bookings.filter(b=>b.status==='Requested').length}</strong><small>New requests</small></div><div class="panel"><strong>${state.bookings.filter(b=>b.status==='Confirmed'&&b.date>=today()).length}</strong><small>Upcoming confirmed</small></div><div class="panel"><strong>${state.blocks.filter(b=>b.date>=today()).length}</strong><small>Upcoming blocks</small></div></div>
   <section class="panel staff-bookings"><div class="section-head"><h2>Booking requests</h2><label class="field">Status filter<select id="booking-filter" class="filter"><option value="all">All statuses</option>${statuses.map(s=>`<option ${adminFilter===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
   ${rows.length?`<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Date &amp; reference</th><th scope="col">Package</th><th scope="col">Customer</th><th scope="col">Quote</th><th scope="col">Status</th></tr></thead><tbody>${rows.map(b=>`<tr>
   <td><b>${prettyDate(b.date)}</b><br><small>${clean(b.id)}</small></td><td><span class="package-label">${packageLabel(b.packageId)}</span><br><b>${clean(b.packageName)}</b><details><summary>Selections &amp; notes</summary><div>${b.chosen.map(item=>`<p>${clean(item)}</p>`).join('')}<p>Venue · ${clean(b.location)}</p>${b.notes?`<p>${clean(b.notes)}</p>`:''}</div></details></td>
-  <td><b>${clean(b.name)}</b><br>${clean(b.tel)}${b.email?`<br><small>${clean(b.email)}</small>`:''}</td><td>${currency(b.quote)}${b.payment?'<br><small>Demo payment</small>':''}</td><td><form data-admin="status" data-id="${clean(b.id)}"><select class="filter" name="status" aria-label="Status for ${clean(b.id)}">${statuses.map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="button small light">Save</button></form></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No booking requests match this filter.</p>'}</section>`;
+  <td><b>${clean(b.name)}</b><br>${clean(b.tel)}${b.email?`<br><small>${clean(b.email)}</small>`:''}${staffDelivery(b)}</td><td>${currency(b.quote)}${b.payment?'<br><small>Demo payment</small>':''}</td><td><form data-admin="status" data-id="${clean(b.id)}"><select class="filter" name="status" aria-label="Status for ${clean(b.id)}">${statuses.map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="button small light">Save</button></form></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No booking requests match this filter.</p>'}</section>`;
 }
 function staffPackages(state){
   const number=(label,key,value)=>`<label class="field">${clean(label)}<input name="${key}" type="number" min="0" max="100000" step="1" required value="${value}"></label>`;
@@ -228,7 +254,8 @@ function staffPackages(state){
     <button class="button small dark">Save package</button></form>`).join('')}
     <form class="panel admin-form custom-pricing" data-admin="custom"><h2>Build-your-own pricing</h2><p class="muted">Changes apply to new requests.</p><div class="field-grid">
     ${['basics','features','seating'].flatMap(key=>state.custom[key].map((item,i)=>number(item.name+' (QAR)',key+'-'+i,item.price))).join('')}
-    ${[['service','Service & staff'],['inside','Inside Doha'],['outside','Outside Doha'],['games','Games bundle'],['chair','Extra chair']].map(([key,label])=>number(label+' (QAR)',key,state.custom[key])).join('')}
+    ${[['service','Service & staff'],['games','Games bundle'],['chair','Extra chair']].map(([key,label])=>number(label+' (QAR)',key,state.custom[key])).join('')}
+    <h3 class="full">Delivery fees for all packages</h3>${number('Doha (QAR)','inside',state.custom.inside)}${number('Outside Doha (QAR)','outside',state.custom.outside)}
     </div><button class="button small dark">Save build-your-own prices</button></form></div>`;
 }
 function dashboard(state,page){
@@ -283,6 +310,7 @@ async function handleAdmin(form){
   render(false);toast(storageError?message+' Saved for this page session.':message);
 }
 function render(navigate=true){
+  clearDeliveryMap();
   const [requested,section,id]=getRoute();
   const route=siteMode==='staff'?'staff':siteMode==='customer'&&requested==='staff'?'':requested;
   const state=readState();
@@ -338,6 +366,29 @@ function makeSplash(button){
   button.append(burst);
   setTimeout(()=>burst.remove(),650);
 }
+let carouselTouch;
+function swipeStep(start,end){
+  const dx=end.clientX-start.clientX;
+  const dy=end.clientY-start.clientY;
+  return Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.3?(dx<0?1:-1):0;
+}
+app.addEventListener('touchstart',event=>{
+  carouselTouch=null;
+  if(event.touches.length!==1||!event.target.closest('.party-stage')||event.target.closest('button,a')) return;
+  const touch=event.touches[0];
+  carouselTouch={identifier:touch.identifier,clientX:touch.clientX,clientY:touch.clientY};
+},{passive:true});
+app.addEventListener('touchcancel',()=>{carouselTouch=null;},{passive:true});
+app.addEventListener('touchend',event=>{
+  const start=carouselTouch;
+  carouselTouch=null;
+  if(!start) return;
+  const end=Array.from(event.changedTouches).find(touch=>touch.identifier===start.identifier);
+  if(end){
+    const step=swipeStep(start,end);
+    if(step) stepHero(step);
+  }
+},{passive:true});
 app.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button) return;
@@ -368,6 +419,8 @@ app.addEventListener('click',event=>{
     currentPackage=button.dataset.wizardPackage;showWizardStep(1);return;
   }
   if(button.hasAttribute('data-booking-back')) return bookingBack();
+  if(button.hasAttribute('data-pin-map')) return openDeliveryMap(button);
+  if(button.hasAttribute('data-pin-gps')) return locateDelivery(button);
   if(button.dataset.demoPayment) return simulatePayment(button.dataset.demoPayment);
   if(button.dataset.quickAddon){
     const state=readState();
@@ -404,6 +457,7 @@ app.addEventListener('input',event=>{
   const form=event.target.closest('#booking-form');
   if(!form) return;
   saveWizardFields(form);
+  if(event.target.name==='pin') syncDeliveryPin(form,true);
   if(event.target.name==='games') document.querySelector('#games-choices').hidden=!event.target.checked;
   wizardMessage='';
   document.querySelector('#booking-error').textContent='';

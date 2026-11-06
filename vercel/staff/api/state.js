@@ -1,5 +1,5 @@
 const {staffAccess}=require('../lib/auth.cjs');
-const {today,freshState,bookingQuote,dataView,validDetails,availability,inventory,canRestore}=require('../lib/domain.cjs');
+const {today,freshState,bookingQuote,bookingDetails,dataView,validDetails,availability,inventory,canRestore}=require('../lib/domain.cjs');
 const filename='minisplash-state.json';
 const customer='https://minisplash-customer.vercel.app';
 const staff='https://minisplash-staff.vercel.app';
@@ -21,11 +21,12 @@ function order(state,input){
   if(duplicate) return {id:duplicate.id,packageName:duplicate.packageName,date:duplicate.date,quote:duplicate.quote,payment:duplicate.payment};
   const pkg=state.packages.find(p=>p.id===packageId);
   if(!pkg||availability(state,date)!=='Available') throw failure(409,'That date or package is no longer available.');
-  const issue=validDetails(dataView(draft));
+  const data=dataView(draft);
+  const issue=validDetails(data);
   const result=bookingQuote(pkg,state,draft,date);
   if(issue||result.errors.length) throw failure(409,issue||result.errors.join(' '));
   if(total!==result.total) throw failure(409,'The total changed. Go back to review your booking.');
-  const fields=Object.fromEntries(['name','tel','email','location','notes'].map(key=>[key,String(draft[key]?.[0]||'').trim()]));
+  const fields=bookingDetails(data,result.delivery);
   const receipt={id,packageName:pkg.name,date,quote:result.total,payment:'Simulated'};
   state.bookings.push({...receipt,packageId,status:'Requested',lines:result.lines,chosen:result.chosen,items:result.items,...fields});
   return receipt;

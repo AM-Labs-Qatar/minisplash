@@ -67,12 +67,94 @@ function addonStep(state,pkg,stock){
       seating.length?`<label class="field addon-field">Tables &amp; chairs set<select name="addon-seating-set"><option value="">No extra seating set</option>${seating.map(item=>`<option value="${clean(item.name)}" ${draft['addon-seating-set']?.[0]===item.name?'selected':''}>${clean(item.name)} · ${currency(item.price)}</option>`).join('')}</select></label>`:''}
     ${other.length?`<details class="all-addons" ${other.some(item=>Number(draft[optionValue(item.name)]?.[0]))?'open':''}><summary>All available add-ons (${other.length})</summary><div class="addon-grid">${other.map(addonCard).join('')}</div></details>`:''}`;
 }
-function detailStep(pkg,state){
+function detailStep(state){
   const detail=(label,name,type='text',required=true)=>`<label class="field">${label}<input name="${name}" type="${type}" maxlength="${name==='location'?180:100}" value="${clean(draft[name]?.[0]||'')}" ${required?'required':''} ${['name','tel','email'].includes(name)?'autocomplete="'+name+'"':''}></label>`;
-  return `<p class="muted"></p><div class="field-grid">
-    ${detail('Full name','name')}${detail('Phone number','tel','tel')}${detail('Email (optional)','email','email',false)}${detail('Venue or neighbourhood','location')}
-    ${pkg.id==='custom'?`<label class="field full">Delivery area<select name="area" required><option value="">Choose an area</option><option value="inside" ${draft.area?.[0]==='inside'?'selected':''}>Inside Doha · ${currency(state.custom.inside)}</option><option value="outside" ${draft.area?.[0]==='outside'?'selected':''}>Outside Doha · ${currency(state.custom.outside)}</option></select></label>`:''}
+  const areas=Object.entries(DELIVERY_AREAS).map(([zone,names])=>`<optgroup label="${deliveryZoneLabel(zone)} · ${currency(state.custom[zone])}">${names.map(name=>`<option ${draft.area?.[0]===name?'selected':''}>${clean(name)}</option>`).join('')}</optgroup>`).join('');
+  return `<div class="field-grid">
+    ${detail('Full name','name')}${detail('Phone number','tel','tel')}${detail('Email (optional)','email','email',false)}
+    <label class="field">Delivery area<select name="area" required><option value="">Choose an area</option>${areas}</select></label>
+    <div class="full">${detail('Venue or street address','location')}</div>
+    <fieldset class="pin-fields full"><legend>Delivery pin</legend>
+      <div class="pin-actions"><button type="button" class="button small light" data-pin-map>${icon('pin')} Open map</button><button type="button" class="button small light" data-pin-gps>Use my location</button></div>
+      <div class="pin-map" data-map-canvas hidden aria-label="Map for choosing the party location"></div>
+      <p class="muted pin-status" data-pin-status role="status">${readLocationPin(draft.pin?.[0])?'Delivery pin saved.':'Tap the map where the party will take place.'}</p>
+      <label class="field">Coordinates <input name="pin" maxlength="64" placeholder="25.2854, 51.5310" value="${clean(draft.pin?.[0]||'')}" autocomplete="off"></label>
+    </fieldset>
     <label class="field full">Party notes (optional)<textarea name="notes" maxlength="600">${clean(draft.notes?.[0]||'')}</textarea></label></div>`;
+}
+let mapLibrary;
+let deliveryMap;
+function loadMapLibrary(){
+  if(window.L) return Promise.resolve(window.L);
+  if(mapLibrary) return mapLibrary;
+  mapLibrary=Promise.all([
+    ['link',{rel:'stylesheet',href:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',integrity:'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='}],
+    ['script',{src:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',integrity:'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='}]
+  ].map(([tag,attrs])=>new Promise((resolve,reject)=>{
+    const node=Object.assign(document.createElement(tag),attrs,{crossOrigin:'anonymous',onload:resolve,onerror:reject});
+    document.head.append(node);
+  }))).then(()=>window.L).catch(()=>{mapLibrary=null;return null;});
+  return mapLibrary;
+}
+function clearDeliveryMap(){
+  deliveryMap?.map.remove();
+  deliveryMap=undefined;
+}
+function syncDeliveryPin(form,center=false){
+  const pin=readLocationPin(form.elements.pin.value);
+  const status=form.querySelector('[data-pin-status]');
+  status.textContent=pin?'Delivery pin saved.':form.elements.pin.value?'Enter latitude and longitude in Qatar.':'Tap the map where the party will take place.';
+  if(deliveryMap?.form!==form) return;
+  const {map,marker}=deliveryMap;
+  if(!pin){marker.remove();return;}
+  marker.setLatLng(pin).addTo(map);
+  if(center) map.setView(pin,Math.max(16,map.getZoom()));
+}
+function setDeliveryPin(form,lat,lng,center=false){
+  if(!form.isConnected) return;
+  const value=lat.toFixed(6)+', '+lng.toFixed(6);
+  if(!readLocationPin(value)){
+    form.querySelector('[data-pin-status]').textContent='Choose a delivery point in Qatar.';
+    return;
+  }
+  form.elements.pin.value=value;
+  saveWizardFields(form);
+  syncDeliveryPin(form,center);
+}
+async function openDeliveryMap(button){
+  const form=button.form;
+  const canvas=form.querySelector('[data-map-canvas]');
+  const status=form.querySelector('[data-pin-status]');
+  if(deliveryMap?.form===form){canvas.focus();return;}
+  button.disabled=true;
+  status.textContent='Loading map…';
+  const L=await loadMapLibrary();
+  if(!form.isConnected) return;
+  button.disabled=false;
+  if(!L){status.textContent='Map unavailable. Use your location or paste coordinates below.';return;}
+  const pin=readLocationPin(form.elements.pin.value);
+  canvas.hidden=false;
+  const map=L.map(canvas,{scrollWheelZoom:false}).setView(pin||[25.32,51.38],pin?16:10);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  const marker=L.circleMarker([0,0],{radius:9,color:'#fff',weight:3,fillColor:'#c72f68',fillOpacity:1,interactive:false});
+  deliveryMap={form,map,marker};
+  map.on('click',({latlng})=>setDeliveryPin(form,latlng.lat,latlng.lng));
+  syncDeliveryPin(form);
+  canvas.focus();
+}
+function locateDelivery(button){
+  const form=button.form;
+  const status=form.querySelector('[data-pin-status]');
+  const unavailable=()=>{button.disabled=false;status.textContent='Location unavailable. Tap the map or enter coordinates.';};
+  if(!navigator.geolocation) return unavailable();
+  button.disabled=true;
+  status.textContent='Finding your location…';
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+    button.disabled=false;
+    setDeliveryPin(form,coords.latitude,coords.longitude,true);
+  },unavailable,{enableHighAccuracy:true,timeout:12000});
 }
 function quoteMarkup(result){
   return result.lines.map(line=>`<div class="summary-row"><span>${clean(line.name)}</span><b>${currency(line.amount)}</b></div>`).join('')+
@@ -85,8 +167,8 @@ function checkoutStep(state,pkg,stock){
   const data=dataView(draft);
   const suggested=featuredAddons(pkg,availableAddons(pkg,data,stock,state.custom).filter(item=>!Number(data.get(optionValue(item.name)))&&!seatingItem(item.name)));
   return `<p class="muted"></p><div class="review-details">
-    <b>${clean(data.get('name'))}</b><span>${clean(data.get('tel'))}</span><span>${clean(data.get('location'))}</span></div>
-    ${suggested.length?`<div class="last-extras"><h3>Optional add-ons</h3><div class="quick-extras">${suggested.map(item=>`<button class="quick-addon" type="button" data-quick-addon="${clean(item.name)}">${addonImage(item)}<strong>${clean(item.name)}</strong><span>${currency(item.price)}${item.name==='Face Painting'?' · 2 hours':item.unit?' · '+clean(item.unit):''}</span><small>Add to booking ＋</small></button>`).join('')}</div></div>`:''}
+    <b>${clean(data.get('name'))}</b><span>${clean(data.get('tel'))}</span><span>${clean(data.get('location'))} · ${clean(data.get('area'))}</span></div>
+    ${suggested.length?`<div class="last-extras"><h3>Optional add-ons</h3><div class="quick-extras">${suggested.map(item=>`<button class="quick-addon" type="button" data-quick-addon="${clean(item.name)}">${addonImage(item)}<strong>${clean(item.name)}</strong><span>${currency(item.price)}${item.name==='Face Painting'?' · 2 hours':item.unit?' · '+clean(item.unit):''}</span><small>Add to booking ${icon('plus')}</small></button>`).join('')}</div></div>`:''}
     <p class="notice">Demo checkout · No charge</p>`;
 }
 function paymentPage(state,pkg){
@@ -95,7 +177,7 @@ function paymentPage(state,pkg){
     <div class="gateway-top"><div><b class="gateway-wordmark">SADAD</b><span>PAYMENT PORTAL DEMO</span></div><span class="badge">TEST MODE</span></div>
     <h1>Pay Mini Splash</h1><p>${clean(pkg.name)} · ${prettyDate(selectedDate)}</p>
     <div class="gateway-amount"><span>Total in Qatari riyals</span><strong>${currency(result.total)}</strong></div>
-    <div class="gateway-method"><span aria-hidden="true">▰</span><div><strong>Sample card</strong><br><small>Demo method · •••• 4242</small></div></div>
+    <div class="gateway-method">${icon('card')}<div><strong>Sample card</strong><br><small>Demo method · •••• 4242</small></div></div>
     <p class="muted">Demo only. No payment will be collected.</p>
     <p id="booking-error" class="error" role="alert">${clean(wizardMessage)}</p>
     <button class="button dark wide" type="button" data-demo-payment="approve">Simulate payment · ${currency(result.total)}</button>
@@ -116,15 +198,15 @@ function bookingPage(state,pkg){
       return `<button type="button" data-wizard-package="${item.id}" aria-pressed="${pkg?.id===item.id}" ${open?'':'disabled'}><small>${packageLabel(item.id)}</small><b>${clean(item.name)}</b><span>${open?(item.id==='custom'?'Build your own':currency(item.price)):'Unavailable on this date'}</span></button>`;
     }).join('')}</div>${itemStep(state,pkg,stock)}`;
   } else if(wizardStep===2) content=addonStep(state,pkg,stock);
-  else if(wizardStep===3) content=detailStep(pkg,state);
+  else if(wizardStep===3) content=detailStep(state);
   else content=checkoutStep(state,pkg,stock);
   const cta=['See available packages','Continue to add-ons','Continue to details','Review booking','Open Sadad demo'][wizardStep];
   return frame(`<main id="main-content" tabindex="-1" class="booking"><div class="wrap">
-  <a class="crumb" href="#${theme}/packages">← All packages</a><div class="booking-title"><h1 id="wizard-heading" tabindex="-1">${labels[wizardStep]}</h1>${selectedDate&&wizardStep>0?`<p>${prettyDate(selectedDate)} · Qatar time</p>`:''}</div>
+  <a class="crumb" href="#${theme}/packages">${icon('back')} All packages</a><div class="booking-title"><h1 id="wizard-heading" tabindex="-1">${labels[wizardStep]}</h1>${selectedDate&&wizardStep>0?`<p>${prettyDate(selectedDate)} · Qatar time</p>`:''}</div>
   <ol class="wizard-progress" aria-label="Booking steps">${WIZARD_STEPS.map((step,i)=>`<li ${i===wizardStep?'aria-current="step"':''} class="${i<wizardStep?'complete':''}"><span>${i+1}</span>${step}</li>`).join('')}</ol>
   <form id="booking-form" class="booking-grid">
   <section class="panel wizard-panel">${content}<p id="booking-error" class="error" role="alert">${clean(wizardMessage)}</p>
-  <div class="wizard-actions">${wizardStep?`<button class="button light" type="button" data-booking-back>← Back</button>`:''}<button class="button dark" type="submit" ${wizardStep===0&&!selectedDate?'disabled':''}>${cta} ↗</button></div></section>
+  <div class="wizard-actions">${wizardStep?`<button class="button light" type="button" data-booking-back>${icon('back')} Back</button>`:''}<button class="button dark" type="submit" ${wizardStep===0&&!selectedDate?'disabled':''}>${cta} ${icon('arrow')}</button></div></section>
   <aside class="panel summary" aria-label="Booking summary"><h2>Booking summary</h2><p class="muted">${selectedDate?prettyDate(selectedDate):'Choose a date to start'}</p>
   ${pkg?`<div class="card-picture">${productPhoto(packageCovers[pkg.art])||cardArt(pkg.art)}</div><p><b>${clean(pkg.name)}</b></p>`:''}
   <div id="quote" aria-live="polite"></div></aside></form></div></main>`);
@@ -172,14 +254,14 @@ function handleBooking(form){
   if(!pkg||!packageAvailable(pkg,state.custom,stock)) return bookingFailure('Choose an available package for this date.');
   if(wizardStep===1){
     const itemsDraft=Object.fromEntries(Object.entries(draft).filter(([key])=>STEP_FIELDS[1].includes(key)));
-    const errors=bookingQuote(pkg,state,itemsDraft,selectedDate).errors.filter(error=>error!=='Select a delivery area.');
+    const {errors}=bookingQuote(pkg,state,itemsDraft,selectedDate);
     if(errors.length) return bookingFailure(errors.join(' '));
     const allowed=new Set(availableAddons(pkg,dataView(draft),stock,state.custom).map(item=>optionValue(item.name)));
     for(const key of Object.keys(draft)) if(key.startsWith('addon-')&&!allowed.has(key)) delete draft[key];
     return showWizardStep(2);
   }
   const result=bookingQuote(pkg,state,draft,selectedDate);
-  const errors=result.errors.filter(error=>wizardStep!==2||error!=='Select a delivery area.');
+  const {errors}=result;
   if(errors.length) return bookingFailure(errors.join(' '));
   if(wizardStep===2) return showWizardStep(3);
   const issue=validDetails(dataView(draft));
@@ -212,18 +294,18 @@ async function simulatePayment(outcome){
     finally{sharedBusy=false;}
     return;
   }
-  const fields=Object.fromEntries(STEP_FIELDS[3].filter(key=>key!=='area').map(key=>[key,String(data.get(key)||'').trim()]));
+  const fields=bookingDetails(data,result.delivery);
   state.bookings.push({id,packageId:pkg.id,packageName:pkg.name,date:selectedDate,status:'Requested',payment:'Simulated',quote:result.total,lines:result.lines,chosen:result.chosen,items:result.items,...fields});
   writeState(state);gateway=false;location.hash=theme+'/done/'+id;
 }
 function done(booking){
   if(!booking) return frame(`<main id="main-content" tabindex="-1" class="booking wrap"><div class="panel success"><h1>Booking unavailable</h1><p>Open the preview in the browser where you made this request.</p><a class="button dark" href="#club">Back to Mini Splash</a></div></main>`);
   return frame(`<main id="main-content" tabindex="-1" class="booking wrap"><div class="panel success">
-    <span class="badge">✦ ${booking.payment?'Demo payment successful':'Request received'}</span><h1>Booking received</h1>
+    <span class="badge">${icon('check')} ${booking.payment?'Demo payment successful':'Request received'}</span><h1>Booking received</h1>
     <p><strong>${clean(booking.packageName)}</strong> · ${prettyDate(booking.date)}</p>
     <p>Booking reference <strong>${clean(booking.id)}</strong> · ${currency(booking.quote)}</p>
     <p class="muted">${booking.payment?'No money was charged. ':''}${siteMode==='customer'?'Mini Splash has received your booking.':'Your booking is visible in the staff preview.'}${storageError?' They will last until this page closes.':''}</p>
-    <a class="button dark" href="#club">Back to Mini Splash ↗</a></div></main>`);
+    <a class="button dark" href="#club">Back to Mini Splash ${icon('arrow')}</a></div></main>`);
 }
 
 function staffCalendar(state,date){
@@ -232,7 +314,7 @@ function staffCalendar(state,date){
   const first=new Date(Date.UTC(year,month,1));
   const days=new Date(Date.UTC(year,month+1,0)).getUTCDate();
   const title=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(first);
-  return `<section class="panel staff-calendar"><div class="calendar-head"><button type="button" data-staff-month="-1" aria-label="Previous staff month">‹</button><h2>${title}</h2><button type="button" data-staff-month="1" aria-label="Next staff month">›</button></div>
+  return `<section class="panel staff-calendar"><div class="calendar-head"><button type="button" data-staff-month="-1" aria-label="Previous staff month">${icon('previous')}</button><h2>${title}</h2><button type="button" data-staff-month="1" aria-label="Next staff month">${icon('next')}</button></div>
   <div class="calendar-grid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day=>`<span class="day-name">${day}</span>`).join('')}${'<span></span>'.repeat(first.getUTCDay())}
   ${Array.from({length:days},(_,i)=>{
     const value=iso(year,month,i+1);
