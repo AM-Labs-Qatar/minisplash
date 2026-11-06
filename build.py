@@ -17,6 +17,7 @@ for marker, content in {
     "STYLES": (root / "style.css").read_text() + "\n" + (root / "party.css").read_text(),
     "MEDIA": "const MEDIA = " + dumps(media, separators=(",", ":")) + ";",
     "CATALOG": (root / "catalog.js").read_text(),
+    "DOMAIN": (root / "domain.js").read_text(),
     "BOOKING": (root / "booking.js").read_text(),
     "APPLICATION": (root / "app.js").read_text(),
 }.items():

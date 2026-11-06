@@ -4,14 +4,37 @@ const siteMode = typeof SITE_MODE === 'undefined' ? 'local' : SITE_MODE;
 const storeKey = 'mini-splash-preview-v2';
 const currency = amount => new Intl.NumberFormat('en-QA').format(amount) + ' QAR';
 const clean = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const clone = value => JSON.parse(JSON.stringify(value));
-const stampDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Qatar',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).reduce((parts, part) => ({...parts,[part.type]:part.value}),{});
-const today = () => { const d = stampDate(); return [d.year,d.month,d.day].join('-'); };
 const prettyDate = value => value ? new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date(value+'T12:00:00Z')) : 'Choose a date';
 const iso = (y,m,d) => [y,String(m+1).padStart(2,'0'),String(d).padStart(2,'0')].join('-');
 let localState;
 let storageError = false;
+const online=siteMode!=='local';
+const stateURL=siteMode==='staff'?'/api/state?mode=staff':'https://minisplash-staff.vercel.app/api/state';
+let sharedState;
+let sharedEtag=null;
+let sharedBusy=false;
+let stateRequest=0;
+const receipts=new Map();
+async function sharedRequest(input){
+  const request=++stateRequest;
+  const response=await fetch(stateURL,input?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}:{cache:'no-store'});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(result.error||'Shared storage is unavailable. Try again.');
+  if(request===stateRequest){sharedState=result.state;sharedEtag=result.etag??null;}
+  return result;
+}
+async function refreshShared(repaint=true){
+  if(!online||sharedBusy) return;
+  try {
+    await sharedRequest();
+    if(repaint&&(!activeBookingRoute||wizardStep===0)&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)) render(false);
+  } catch(error){
+    if(!sharedState) toast(error.message);
+  }
+}
+
 function readState(){
+  if(online) return clone(sharedState||freshState());
   try {
     const raw=localStorage.getItem(storeKey);
     if(raw) return JSON.parse(raw);
@@ -31,7 +54,7 @@ function readState(){
       return {packages,custom,bookings:old.bookings,blocks:old.blocks,daily:{}};
     }
   } catch {storageError=true;}
-  return localState??{packages:clone(CATALOG),custom:clone(CUSTOM),bookings:[],blocks:[],daily:{}};
+  return localState??freshState();
 }
 function writeState(state){
   localState = state;
@@ -39,51 +62,6 @@ function writeState(state){
   catch {storageError = true;}
 }
 const customMinimum = settings => [...settings.basics].sort((a,b)=>a.price-b.price).slice(0,2).reduce((a,b)=>a+b.price,0)+Math.min(...settings.features.map(item=>item.price))+settings.service+Math.min(settings.inside,settings.outside);
-const selection = (data,id) => data.getAll('opt-'+id).filter(Boolean);
-function quote(pkg, settings, data){
-  const errors=[], lines=[], chosen=[];
-  function group(config){
-    const picks=selection(data,config.id);
-    const allowed=config.options.map(option=>typeof option==='string'?option:option.name);
-    if(new Set(picks).size!==picks.length || picks.some(name=>!allowed.includes(name))) {
-      errors.push('Review the available options for '+config.name+'.');
-      return [];
-    }
-    if(picks.length<config.min || picks.length>config.max){
-      const count=config.min===config.max ? 'exactly '+config.min : config.max===Infinity ? 'at least '+config.min : 'up to '+config.max;
-      errors.push('Choose '+count+' for '+config.name+'.');
-    }
-    if(picks.length) chosen.push(config.name+': '+picks.join(', '));
-    return picks;
-  }
-  if(pkg.id==='custom'){
-    for(const [id,name,min] of [['basics','Party inflatables',2],['features','Feature inflatables',1],['seating','Tables and chairs',0]]){
-      const options=settings[id];
-      const picks=group({id,name,min,max:id==='seating'?1:Infinity,options});
-      for(const pick of picks) lines.push({name:pick,amount:options.find(item=>item.name===pick).price});
-    }
-    if(data.has('games')){
-      const options=GAMES;
-      const picks=group({id:'games',name:'Games',min:5,max:9,options});
-      if(picks.length) lines.push({name:'Games bundle',amount:settings.games});
-    }
-    const chairs=Number(data.get('chairs') || 0);
-    if(!Number.isInteger(chairs)||chairs<0||chairs>100) errors.push('Enter between 0 and 100 extra chairs.');
-    else if(chairs) {lines.push({name:chairs+' extra '+(chairs===1?'chair':'chairs'),amount:chairs*settings.chair});chosen.push('Extra chairs: '+chairs);}
-    lines.push({name:'Service and staff',amount:settings.service});
-    const area=data.get('area');
-    if(!['inside','outside'].includes(area)) errors.push('Select a delivery area.');
-    else {
-      const label=area==='inside'?'Inside Doha':'Outside Doha';
-      lines.push({name:'Delivery · '+label,amount:settings[area]});chosen.push('Delivery: '+label);
-    }
-  } else {
-    lines.push({name:pkg.name,amount:pkg.price});
-    pkg.groups.forEach(group);
-  }
-  lines.push({name:pkg.id==='custom'?'Refundable insurance':'Insurance',amount:pkg.insurance});
-  return {errors,lines,chosen,total:lines.reduce((sum,line)=>sum+line.amount,0)};
-}
 function brand(extra=''){
   return `<a class="brand" href="#club" aria-label="Mini Splash home">${logo()}${extra?`<small>${extra}</small>`:''}</a>`;
 }
@@ -149,7 +127,7 @@ function frame(body,{staff=false}={}){
   <header class="top"><div class="wrap top-inner">${brand(staff?'TEAM WORKSPACE':'')}<nav class="navigation" aria-label="Main menu">${staff?
   `${siteMode==='local'?'<a href="#club" class="button light small">Customer site ↗</a>':''}`:
   `<a href="#${theme}/packages">Packages</a><a href="#${theme}/how">How it works</a>${siteMode==='local'?'<a class="staff-link" href="#staff">Staff preview</a>':''}<a class="button small dark" href="#${theme}/book">Plan a party <span aria-hidden="true">↗</span></a>`}</nav></div></header>
-  ${body}<footer class="foot"><div class="wrap">${brand()}<p>${staff?'Staff dashboard · Local demo':'Big fun for little people · Qatar'}</p>${siteMode==='local'?`<a href="#${staff?theme:'staff'}">${staff?'Customer preview':'Staff dashboard'} ↗</a>`:''}</div></footer></div>`;
+  ${body}<footer class="foot"><div class="wrap">${brand()}<p>${staff?'Staff dashboard':'Big fun for little people · Qatar'}</p>${siteMode==='local'?`<a href="#${staff?theme:'staff'}">${staff?'Customer preview':'Staff dashboard'} ↗</a>`:''}</div></footer></div>`;
 }
 const heroProducts=['Turbo Slide','Dodge & Drench','Candy Pool','Castle Bounce','Big MiniSplash'];
 const packageCovers={mini:'Castle Bounce',lets:'Rainbow Sprinkler',max:'Double Water Slide',custom:'Big MiniSplash'};
@@ -258,11 +236,12 @@ function dashboard(state,page){
   const tab=['packages','availability'].includes(page)?page:'bookings';
   const body={bookings:staffBookings,packages:staffPackages,availability:staffAvailability}[tab];
   return frame(`<main id="main-content" tabindex="-1" class="admin"><div class="wrap">
-  <div class="admin-title"><div><span class="eyebrow"><i class="dot"></i>Mini Splash operations</span><h1>Staff dashboard</h1><p>Manage bookings, the calendar and package prices.</p></div><span class="badge">Local demo · use sample data</span></div>
+  <div class="admin-title"><div><span class="eyebrow"><i class="dot"></i>Mini Splash operations</span><h1>Staff dashboard</h1><p>Manage bookings, the calendar and package prices.</p></div><span class="badge">Shared booking dashboard</span></div>
   <nav class="tabs" aria-label="Staff dashboard navigation">${['bookings','packages','availability'].map(key=>`<a class="button small ${tab===key?'dark':'light'}" ${tab===key?'aria-current="page"':''} href="#staff/${key}">${key[0].toUpperCase()+key.slice(1)}</a>`).join('')}</nav>
   ${body(state)}</div></main>`,{staff:true});
 }
-function handleAdmin(form){
+async function handleAdmin(form){
+  if(sharedBusy) return;
   const state=readState(),data=new FormData(form);
   const price=key=>Number(data.get(key));
   const list=key=>[...new Set(String(data.get(key)||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean))];
@@ -296,7 +275,13 @@ function handleAdmin(form){
     }
     default: return;
   }
-  writeState(state);render(false);toast(storageError?message+' Saved for this page session.':message);
+  if(online){
+    sharedBusy=true;
+    try{await sharedRequest({action:'admin',state:{packages:state.packages,custom:state.custom,bookings:state.bookings.map(({id,status})=>({id,status}))},etag:sharedEtag});}
+    catch(error){toast(error.message);return;}
+    finally{sharedBusy=false;}
+  } else writeState(state);
+  render(false);toast(storageError?message+' Saved for this page session.':message);
 }
 function render(navigate=true){
   const [requested,section,id]=getRoute();
@@ -314,7 +299,7 @@ function render(navigate=true){
     document.title='Mini Splash · Party Club';
     const pkg=state.packages.find(p=>p.id===currentPackage);
     if(bookingRoute){app.innerHTML=bookingPage(state,pkg);bookingSummary();}
-    else if(section==='done'){app.innerHTML=done(state.bookings.find(b=>b.id===id));}
+    else if(section==='done'){app.innerHTML=done(receipts.get(id)||state.bookings.find(b=>b.id===id));}
     else {app.innerHTML=landing(state);}
   }
   if(navigate){
@@ -406,6 +391,9 @@ app.addEventListener('click',event=>{
     document.querySelector('[data-staff-day="'+adminDate+'"]')?.focus();
     return;
   }
+  if(button.hasAttribute('data-import-availability')) return loadBrowserAvailability();
+  if(button.hasAttribute('data-save-availability')) return saveAvailability();
+  if(button.hasAttribute('data-discard-availability')){availabilityChanges.clear();return online?refreshShared():render(false);}
   if(button.dataset.stockKind) return toggleDaily(button.dataset.stockKind,button.dataset.stockId);
 });
 app.addEventListener('input',event=>{
@@ -440,6 +428,11 @@ app.addEventListener('submit',event=>{
 document.querySelector('.skip').addEventListener('click',event=>{
   event.preventDefault();document.querySelector('main')?.focus();document.querySelector('main')?.scrollIntoView();
 });
-window.addEventListener('hashchange',()=>render());
+window.addEventListener('hashchange',()=>{render();if(online) refreshShared();});
 window.addEventListener('storage',event=>{if(event.key===storeKey) render(false);});
 render(Boolean(location.hash));
+if(online){
+  refreshShared();
+  window.addEventListener('focus',()=>refreshShared());
+  setInterval(()=>{if(document.visibilityState==='visible') refreshShared();},15000);
+}

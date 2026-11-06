@@ -1,128 +1,15 @@
-const WIZARD_STEPS = ['Date','Items','Add-ons','Details','Checkout'];
-const WIZARD_GROUPS = [
-  {id:'basics',name:'Party inflatables',min:2,max:Infinity},
-  {id:'features',name:'Feature inflatables',min:1,max:Infinity}
-];
-const STEP_FIELDS = [
-  [], ['opt-basics','opt-features','opt-pool','opt-ride','opt-machine','opt-inflatables'],
-  ['games','opt-games','opt-seating','chairs'], ['area','name','tel','email','location','notes']
-];
-const seatingItem = name => /^\d+ kids$/i.test(name);
-function itemKey(name){
-  if(seatingItem(name)||name==='Table & 6 Chairs') return 'seating-set';
-  if(name==='Chair Only') return 'chair-only';
-  return name.toLowerCase().replace(/\s*\(1 bottle\)/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-}
-function inventory(state){
-  const names = new Map();
-  const add = name => names.set(itemKey(name),seatingItem(name)||name==='Table & 6 Chairs'?'Tables & Chairs Sets':name.replace(/ \(1 bottle\)$/,''));
-  for(const pkg of state.packages){
-    pkg.fixed.forEach(add);
-    pkg.groups.forEach(group=>group.options.forEach(add));
-  }
-  for(const option of [...state.custom.basics,...state.custom.features,...ADDONS]) add(option.name);
-  return [...names].map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
-}
-function dailyStock(state,date,except){
-  const day=state.daily?.[date]||{};
-  const bookings=state.bookings.filter(b=>b.date===date&&b.status!=='Cancelled'&&b.id!==except);
-  return {
-    closed:state.blocks.some(block=>block.date===date),
-    packages:new Set(day.packages||[]),
-    items:new Set(day.items||[]),
-    reserved:new Set(bookings.flatMap(b=>b.items||[])),
-    legacyHold:bookings.some(b=>!Array.isArray(b.items)),
-    bookings
-  };
-}
-function openItem(stock,name){
-  const id=itemKey(name);
-  return !stock.items.has(id)&&!stock.reserved.has(id);
-}
-function packageAvailable(pkg,settings,stock){
-  if(pkg.hidden||stock.closed||stock.legacyHold||stock.packages.has(pkg.id)) return false;
-  if(pkg.fixed.some(name=>!openItem(stock,name))) return false;
-  const groups=pkg.id==='custom'?WIZARD_GROUPS.map(group=>({...group,options:settings[group.id].map(item=>item.name)})):pkg.groups;
-  return groups.every(group=>new Set(group.options.filter(name=>openItem(stock,name)).map(itemKey)).size>=group.min);
-}
-function availability(state,date){
-  if(!date||date<today()) return 'Past date';
-  const stock=dailyStock(state,date);
-  if(stock.closed) return 'Closed';
-  return state.packages.some(pkg=>packageAvailable(pkg,state.custom,stock))?'Available':'Unavailable';
-}
-const dataView = data => ({
-  get:name=>data[name]?.[0]??null,
-  getAll:name=>data[name]??[],
-  has:name=>Object.hasOwn(data,name)
-});
-const optionValue = name => 'addon-'+itemKey(name);
-function bookingItems(pkg,data){
-  const names=[...pkg.fixed];
-  for(const key of pkg.groups.map(group=>group.id)) names.push(...data.getAll('opt-'+key).filter(Boolean));
-  if(pkg.id==='custom'){
-    for(const key of ['basics','features']) names.push(...data.getAll('opt-'+key).filter(Boolean));
-    if(data.has('games')) names.push(...data.getAll('opt-games').filter(Boolean));
-  }
-  return names;
-}
-function availableAddons(pkg,data,stock,settings){
-  const included=new Set(bookingItems(pkg,data).map(itemKey));
-  return ADDONS.filter(item=>(pkg.id!=='custom'||!seatingItem(item.name)&&item.name!=='Chair Only')&&!included.has(itemKey(item.name))&&openItem(stock,item.name))
-    .map(item=>item.name==='Chair Only'?{...item,price:settings.chair}:item);
-}
-function bookingQuote(pkg,state,draft,date){
-  const data=dataView(draft);
-  const stock=dailyStock(state,date);
-  const result=quote(pkg,state.custom,data);
-  const names=bookingItems(pkg,data);
-  const errors=[...result.errors];
-  if(!packageAvailable(pkg,state.custom,stock)) errors.push('This package is unavailable for your date.');
-  if(names.some(name=>!openItem(stock,name))) errors.push('Some of your items are no longer available for this date.');
-  const options=availableAddons(pkg,data,stock,state.custom);
-  const seating=ADDONS.filter(item=>seatingItem(item.name));
-  const seatingChoice=data.get('addon-seating-set');
-  const selected=[...ADDONS.filter(item=>!seatingItem(item.name)&&Number(data.get(optionValue(item.name)))>0),
-    ...seating.filter(item=>item.name===seatingChoice)];
-  if(seatingChoice&&!seating.some(item=>item.name===seatingChoice)) errors.push('Choose a listed seating set.');
-  for(const item of selected){
-    const available=options.find(option=>option.name===item.name);
-    if(!available){errors.push(item.name+' is no longer available as an add-on.');continue;}
-    const quantity=seatingItem(item.name)?1:Number(data.get(optionValue(item.name)));
-    if(!Number.isInteger(quantity)||quantity<1||quantity>(item.max||1)){
-      errors.push('Review the quantity for '+item.name+'.');continue;
-    }
-    const face=item.name==='Face Painting';
-    const label=(available.label||item.name)+(face?' · '+(quantity+1)+' hours':quantity>1?' × '+quantity:'');
-    const amount=face?available.price+(quantity-1)*50:available.price*quantity;
-    result.lines.push({name:label,amount});
-    result.chosen.push('Add-on · '+label);
-    names.push(item.name);
-  }
-  if(pkg.id==='custom'){
-    const customExtras=[...data.getAll('opt-seating').filter(Boolean)];
-    if(Number(data.get('chairs')||0)>0) customExtras.push('Chair Only');
-    if(customExtras.some(name=>!openItem(stock,name))) errors.push('Your selected seating is unavailable for this date.');
-    names.push(...customExtras);
-  }
-  return {...result,errors:[...new Set(errors)],items:[...new Set(names.map(itemKey))],total:result.lines.reduce((sum,line)=>sum+line.amount,0)};
-}
-function canRestore(state,booking){
-  const stock=dailyStock(state,booking.date,booking.id);
-  if(stock.closed||stock.legacyHold||stock.packages.has(booking.packageId)) return false;
-  return booking.items?booking.items.every(id=>!stock.items.has(id)&&!stock.reserved.has(id)):!stock.bookings.length;
-}
-
 let wizardStep=0;
 let gateway=false;
 let paymentTotal=0;
+let pendingOrderId;
+const availabilityChanges=new Map();
 let wizardMessage='';
 let staffMonth;
 let adminDate='';
 let adminSearch='';
 function resetWizard(preferred){
   draft={};currentPackage=preferred;selectedDate=null;visibleMonth=null;
-  wizardStep=0;gateway=false;wizardMessage='';
+  wizardStep=0;gateway=false;pendingOrderId=undefined;wizardMessage='';
 }
 function clearSelections(){
   for(const key of Object.keys(draft)) if(key.startsWith('opt-')||key.startsWith('addon-')||['games','chairs'].includes(key)) delete draft[key];
@@ -272,12 +159,6 @@ function bookingBack(){
   if(gateway){gateway=false;showWizardStep(4);return;}
   if(wizardStep>0) showWizardStep(wizardStep-1);
 }
-function validDetails(data){
-  if(!data.get('name')?.trim()||!data.get('location')?.trim()) return 'Enter a name and a party location.';
-  const tel=data.get('tel')||'';
-  if(!/^\+?[\d ().-]+$/.test(tel)||tel.replace(/\D/g,'').length<8||tel.replace(/\D/g,'').length>15) return 'Enter a valid phone number.';
-  return '';
-}
 function handleBooking(form){
   saveWizardFields(form);
   const state=readState();
@@ -306,8 +187,8 @@ function handleBooking(form){
   if(wizardStep===3) return showWizardStep(4);
   paymentTotal=result.total;gateway=true;wizardMessage='';render(false);document.querySelector('main')?.focus();window.scrollTo(0,0);
 }
-function simulatePayment(outcome){
-  if(!gateway) return;
+async function simulatePayment(outcome){
+  if(sharedBusy||!gateway) return;
   if(outcome==='decline') return bookingFailure('Demo payment declined. No charge was made. Retry with the sample card or go back.');
   const state=readState();
   const pkg=state.packages.find(p=>p.id===currentPackage);
@@ -320,7 +201,17 @@ function simulatePayment(outcome){
   const data=dataView(draft);
   const issue=validDetails(data);
   if(issue) return bookingFailure(issue);
-  const id='MS-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),byte=>byte.toString(16).padStart(2,'0')).join('').toUpperCase();
+  const id=pendingOrderId??=('MS-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),byte=>byte.toString(16).padStart(2,'0')).join('').toUpperCase());
+  if(online){
+    sharedBusy=true;
+    try {
+      const {receipt}=await sharedRequest({id,packageId:pkg.id,date:selectedDate,draft,total:paymentTotal});
+      receipts.set(id,receipt);
+      gateway=false;location.hash=theme+'/done/'+id;
+    } catch(error){bookingFailure(error.message);}
+    finally{sharedBusy=false;}
+    return;
+  }
   const fields=Object.fromEntries(STEP_FIELDS[3].filter(key=>key!=='area').map(key=>[key,String(data.get(key)||'').trim()]));
   state.bookings.push({id,packageId:pkg.id,packageName:pkg.name,date:selectedDate,status:'Requested',payment:'Simulated',quote:result.total,lines:result.lines,chosen:result.chosen,items:result.items,...fields});
   writeState(state);gateway=false;location.hash=theme+'/done/'+id;
@@ -331,7 +222,7 @@ function done(booking){
     <span class="badge">✦ ${booking.payment?'Demo payment successful':'Request received'}</span><h1>Splash on the calendar!</h1>
     <p><strong>${clean(booking.packageName)}</strong> · ${prettyDate(booking.date)}</p>
     <p>Booking reference <strong>${clean(booking.id)}</strong> · ${currency(booking.quote)}</p>
-    <p class="muted">${booking.payment?'No money was charged. ':''}${siteMode==='customer'?'Your demo booking is saved in this browser.':'Your request and item reservations are visible in the staff preview.'}${storageError?' They will last until this page closes.':''}</p>
+    <p class="muted">${booking.payment?'No money was charged. ':''}${siteMode==='customer'?'Your request was sent to Mini Splash staff.':'Your request and item reservations are visible in the staff preview.'}${storageError?' They will last until this page closes.':''}</p>
     <a class="button dark" href="#club">Back to Mini Splash ↗</a></div></main>`);
 }
 
@@ -351,7 +242,34 @@ function staffCalendar(state,date){
     return `<button type="button" class="staff-day" data-staff-day="${value}" aria-label="${prettyDate(value)} · ${status}" aria-pressed="${value===date}" data-day-status="${stock.closed?'closed':stock.bookings.length?'booked':limited?'limited':'open'}"><b>${i+1}</b><small>${status}</small></button>`;
   }).join('')}</div><p class="calendar-key"><span>Open</span><span>Limited</span><span>Booked</span><span>Closed</span></p></section>`;
 }
+function editAvailability(state,date,value){
+  state.blocks=state.blocks.filter(block=>block.date!==date);
+  if(value.closed) state.blocks.push({date});
+  if(value.packages.length||value.items.length) state.daily[date]={packages:value.packages,items:value.items};
+  else delete state.daily[date];
+}
+function availabilityForDate(state,date){
+  return {closed:state.blocks.some(block=>block.date===date),packages:state.daily[date]?.packages||[],items:state.daily[date]?.items||[]};
+}
+function loadBrowserAvailability(){
+  try{
+    const old=JSON.parse(localStorage.getItem(storeKey)||'null');
+    if(!old) return toast('No previous browser availability found.');
+    const state=readState();
+    const known=new Set(inventory(state).map(item=>item.id));
+    const packages=new Set(state.packages.map(pkg=>pkg.id));
+    for(const date of [...new Set([...Object.keys(old.daily||{}),...(old.blocks||[]).map(block=>block.date)])]){
+      if(!/^\d{4}-\d\d-\d\d$/.test(date)||date<today()||availabilityChanges.has(date)) continue;
+      const before=availabilityForDate(state,date);
+      const previous=availabilityForDate(old,date);
+      const after={closed:before.closed||previous.closed,packages:[...new Set([...before.packages,...previous.packages.filter(id=>packages.has(id))])],items:[...new Set([...before.items,...previous.items.filter(id=>known.has(id))])]};
+      if(JSON.stringify(before)!==JSON.stringify(after)) availabilityChanges.set(date,{date,before,after});
+    }
+    render(false);toast(availabilityChanges.size?'Review the previous changes, then select Save availability.':'No new browser availability to import.');
+  } catch{toast('Previous browser availability could not be read.');}
+}
 function staffAvailability(state){
+  for(const [day,{after}] of availabilityChanges) editAvailability(state,day,after);
   const date=adminDate||today();
   const stock=dailyStock(state,date);
   const tracked=[...new Set([...Object.keys(state.daily||{}),...state.blocks.map(b=>b.date)])].sort();
@@ -363,7 +281,10 @@ function staffAvailability(state){
     ${tracked.length?`<label class="field">Jump to an edited date<select id="staff-date-jump"><option value="">Choose a date</option>${tracked.map(day=>`<option value="${clean(day)}" ${date===day?'selected':''}>${prettyDate(day)}</option>`).join('')}</select></label>`:''}
     <button class="button small ${block?'light':'dark'}" type="button" ${date<today()?'disabled':''} data-stock-kind="day" data-stock-id="day">${block?'Reopen this date':'Close the entire date'}</button>
   </div>
-  <p class="notice ${stock.closed?'warn':''}">${stock.closed?'Closed to new bookings.':availability(state,date)==='Available'?'Open for at least one package.':'No packages can be booked.'} ${stock.bookings.length?stock.bookings.length+' active booking'+(stock.bookings.length===1?'':'s')+' on this date.':''}</p><p>${stock.packages.size} package blocks · ${stock.items.size} item blocks</p></section></div>
+  <p class="notice ${stock.closed?'warn':''}">${stock.closed?'Closed to new bookings.':availability(state,date)==='Available'?'Open for at least one package.':'No packages can be booked.'} ${stock.bookings.length?stock.bookings.length+' active booking'+(stock.bookings.length===1?'':'s')+' on this date.':''}</p><p>${stock.packages.size} package blocks · ${stock.items.size} item blocks</p>
+  <div class="daily-controls"><button class="button small dark" type="button" data-save-availability ${availabilityChanges.size?'':'disabled'}>Save availability${availabilityChanges.size?' ('+availabilityChanges.size+')':''}</button>
+  ${availabilityChanges.size?'<button class="button small light" type="button" data-discard-availability>Discard unsaved changes</button>':''}</div>
+  ${availabilityChanges.size?'<p class="notice warn">Unsaved changes are visible here only.</p>':''}${online?'<button class="button small light" type="button" data-import-availability>Load previous browser changes</button>':''}</section></div>
   <div class="admin-columns daily-columns">
     <section class="panel daily-panel"><h2>Packages</h2><p>Allow a package here, then check that its required items are available.</p>
       ${state.packages.map(pkg=>`<div class="stock-row"><span><b>${clean(pkg.name)}</b><small>${packageLabel(pkg.id)} · ${packageAvailable(pkg,state.custom,stock)?'Bookable':pkg.hidden?'Hidden from customers':stock.packages.has(pkg.id)?'Manually blocked':'Unavailable'}</small></span>${switchButton('packages',pkg.id,pkg.name,stock.packages.has(pkg.id))}</div>`).join('')}
@@ -377,20 +298,36 @@ function toggleDaily(kind,id){
   const date=adminDate||today();
   if(date<today()) return toast('Choose today or a future date to edit availability.');
   const state=readState();
-  if(kind==='day'){
-    const block=state.blocks.find(b=>b.date===date);
-    state.blocks=block?state.blocks.filter(b=>b.date!==date):[...state.blocks,{date}];
-  } else {
+  if(sharedBusy) return;
+  const staged=availabilityChanges.get(date);
+  const before=staged?.before||availabilityForDate(state,date);
+  const after=clone(staged?.after||before);
+  if(kind==='day') after.closed=!after.closed;
+  else {
     const known=kind==='packages'?state.packages:kind==='items'?inventory(state):[];
     if(!known.some(item=>item.id===id)) return;
-    const day=state.daily[date]??={packages:[],items:[]};
-    day[kind]=day[kind].includes(id)?day[kind].filter(key=>key!==id):[...day[kind],id];
-    if(!day.packages.length&&!day.items.length) delete state.daily[date];
+    after[kind]=after[kind].includes(id)?after[kind].filter(key=>key!==id):[...after[kind],id];
   }
+  if(JSON.stringify(before)===JSON.stringify(after)) availabilityChanges.delete(date);
+  else availabilityChanges.set(date,{date,before,after});
   const listTop=document.querySelector('.stock-list')?.scrollTop||0;
-  writeState(state);render(false);
+  render(false);
   const list=document.querySelector('.stock-list');
   if(list) list.scrollTop=listTop;
   [...document.querySelectorAll('[data-stock-kind]')].find(button=>button.dataset.stockKind===kind&&button.dataset.stockId===id)?.focus({preventScroll:true});
-  toast('Availability updated for '+prettyDate(date)+'.');
+}
+async function saveAvailability(){
+  if(sharedBusy||!availabilityChanges.size) return;
+  const changes=[...availabilityChanges.values()];
+  sharedBusy=true;
+  try {
+    if(online) await sharedRequest({action:'availability',changes});
+    else{
+      const state=readState();
+      changes.forEach(({date,after})=>editAvailability(state,date,after));
+      writeState(state);
+    }
+    availabilityChanges.clear();render(false);toast('Availability saved.');
+  } catch(error){toast(error.message);}
+  finally{sharedBusy=false;}
 }

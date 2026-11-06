@@ -307,7 +307,55 @@ const FEATURED = {
   custom:['Space Sprinkler','Face Painting','Water Guns (5)']
 };
 </script>
-<script>const WIZARD_STEPS = ['Date','Items','Add-ons','Details','Checkout'];
+<script>const clone = value => JSON.parse(JSON.stringify(value));
+const stampDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Qatar',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).reduce((parts, part) => ({...parts,[part.type]:part.value}),{});
+const today = () => { const d = stampDate(); return [d.year,d.month,d.day].join('-'); };
+const selection = (data,id) => data.getAll('opt-'+id).filter(Boolean);
+function quote(pkg, settings, data){
+  const errors=[], lines=[], chosen=[];
+  function group(config){
+    const picks=selection(data,config.id);
+    const allowed=config.options.map(option=>typeof option==='string'?option:option.name);
+    if(new Set(picks).size!==picks.length || picks.some(name=>!allowed.includes(name))) {
+      errors.push('Review the available options for '+config.name+'.');
+      return [];
+    }
+    if(picks.length<config.min || picks.length>config.max){
+      const count=config.min===config.max ? 'exactly '+config.min : config.max===Infinity ? 'at least '+config.min : 'up to '+config.max;
+      errors.push('Choose '+count+' for '+config.name+'.');
+    }
+    if(picks.length) chosen.push(config.name+': '+picks.join(', '));
+    return picks;
+  }
+  if(pkg.id==='custom'){
+    for(const [id,name,min] of [['basics','Party inflatables',2],['features','Feature inflatables',1],['seating','Tables and chairs',0]]){
+      const options=settings[id];
+      const picks=group({id,name,min,max:id==='seating'?1:Infinity,options});
+      for(const pick of picks) lines.push({name:pick,amount:options.find(item=>item.name===pick).price});
+    }
+    if(data.has('games')){
+      const options=GAMES;
+      const picks=group({id:'games',name:'Games',min:5,max:9,options});
+      if(picks.length) lines.push({name:'Games bundle',amount:settings.games});
+    }
+    const chairs=Number(data.get('chairs') || 0);
+    if(!Number.isInteger(chairs)||chairs<0||chairs>100) errors.push('Enter between 0 and 100 extra chairs.');
+    else if(chairs) {lines.push({name:chairs+' extra '+(chairs===1?'chair':'chairs'),amount:chairs*settings.chair});chosen.push('Extra chairs: '+chairs);}
+    lines.push({name:'Service and staff',amount:settings.service});
+    const area=data.get('area');
+    if(!['inside','outside'].includes(area)) errors.push('Select a delivery area.');
+    else {
+      const label=area==='inside'?'Inside Doha':'Outside Doha';
+      lines.push({name:'Delivery · '+label,amount:settings[area]});chosen.push('Delivery: '+label);
+    }
+  } else {
+    lines.push({name:pkg.name,amount:pkg.price});
+    pkg.groups.forEach(group);
+  }
+  lines.push({name:pkg.id==='custom'?'Refundable insurance':'Insurance',amount:pkg.insurance});
+  return {errors,lines,chosen,total:lines.reduce((sum,line)=>sum+line.amount,0)};
+}
+const WIZARD_STEPS = ['Date','Items','Add-ons','Details','Checkout'];
 const WIZARD_GROUPS = [
   {id:'basics',name:'Party inflatables',min:2,max:Infinity},
   {id:'features',name:'Feature inflatables',min:1,max:Infinity}
@@ -334,7 +382,7 @@ function inventory(state){
 }
 function dailyStock(state,date,except){
   const day=state.daily?.[date]||{};
-  const bookings=state.bookings.filter(b=>b.date===date&&b.status!=='Cancelled'&&b.id!==except);
+  const bookings=state.bookings.filter(b=>b.date===date&&b.status!=='Cancelled'&&(except===undefined||b.id!==except));
   return {
     closed:state.blocks.some(block=>block.date===date),
     packages:new Set(day.packages||[]),
@@ -422,16 +470,28 @@ function canRestore(state,booking){
   return booking.items?booking.items.every(id=>!stock.items.has(id)&&!stock.reserved.has(id)):!stock.bookings.length;
 }
 
-let wizardStep=0;
+function validDetails(data){
+  if(!data.get('name')?.trim()||!data.get('location')?.trim()) return 'Enter a name and a party location.';
+  const tel=data.get('tel')||'';
+  if(!/^\+?[\d ().-]+$/.test(tel)||tel.replace(/\D/g,'').length<8||tel.replace(/\D/g,'').length>15) return 'Enter a valid phone number.';
+  return '';
+}
+
+const freshState = () => ({packages:clone(CATALOG),custom:clone(CUSTOM),bookings:[],blocks:[],daily:{}});
+if(typeof module!=='undefined') module.exports={today,freshState,bookingQuote,dataView,validDetails,availability,inventory,canRestore};
+</script>
+<script>let wizardStep=0;
 let gateway=false;
 let paymentTotal=0;
+let pendingOrderId;
+const availabilityChanges=new Map();
 let wizardMessage='';
 let staffMonth;
 let adminDate='';
 let adminSearch='';
 function resetWizard(preferred){
   draft={};currentPackage=preferred;selectedDate=null;visibleMonth=null;
-  wizardStep=0;gateway=false;wizardMessage='';
+  wizardStep=0;gateway=false;pendingOrderId=undefined;wizardMessage='';
 }
 function clearSelections(){
   for(const key of Object.keys(draft)) if(key.startsWith('opt-')||key.startsWith('addon-')||['games','chairs'].includes(key)) delete draft[key];
@@ -581,12 +641,6 @@ function bookingBack(){
   if(gateway){gateway=false;showWizardStep(4);return;}
   if(wizardStep>0) showWizardStep(wizardStep-1);
 }
-function validDetails(data){
-  if(!data.get('name')?.trim()||!data.get('location')?.trim()) return 'Enter a name and a party location.';
-  const tel=data.get('tel')||'';
-  if(!/^\+?[\d ().-]+$/.test(tel)||tel.replace(/\D/g,'').length<8||tel.replace(/\D/g,'').length>15) return 'Enter a valid phone number.';
-  return '';
-}
 function handleBooking(form){
   saveWizardFields(form);
   const state=readState();
@@ -615,8 +669,8 @@ function handleBooking(form){
   if(wizardStep===3) return showWizardStep(4);
   paymentTotal=result.total;gateway=true;wizardMessage='';render(false);document.querySelector('main')?.focus();window.scrollTo(0,0);
 }
-function simulatePayment(outcome){
-  if(!gateway) return;
+async function simulatePayment(outcome){
+  if(sharedBusy||!gateway) return;
   if(outcome==='decline') return bookingFailure('Demo payment declined. No charge was made. Retry with the sample card or go back.');
   const state=readState();
   const pkg=state.packages.find(p=>p.id===currentPackage);
@@ -629,7 +683,17 @@ function simulatePayment(outcome){
   const data=dataView(draft);
   const issue=validDetails(data);
   if(issue) return bookingFailure(issue);
-  const id='MS-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),byte=>byte.toString(16).padStart(2,'0')).join('').toUpperCase();
+  const id=pendingOrderId??=('MS-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),byte=>byte.toString(16).padStart(2,'0')).join('').toUpperCase());
+  if(online){
+    sharedBusy=true;
+    try {
+      const {receipt}=await sharedRequest({id,packageId:pkg.id,date:selectedDate,draft,total:paymentTotal});
+      receipts.set(id,receipt);
+      gateway=false;location.hash=theme+'/done/'+id;
+    } catch(error){bookingFailure(error.message);}
+    finally{sharedBusy=false;}
+    return;
+  }
   const fields=Object.fromEntries(STEP_FIELDS[3].filter(key=>key!=='area').map(key=>[key,String(data.get(key)||'').trim()]));
   state.bookings.push({id,packageId:pkg.id,packageName:pkg.name,date:selectedDate,status:'Requested',payment:'Simulated',quote:result.total,lines:result.lines,chosen:result.chosen,items:result.items,...fields});
   writeState(state);gateway=false;location.hash=theme+'/done/'+id;
@@ -640,7 +704,7 @@ function done(booking){
     <span class="badge">✦ ${booking.payment?'Demo payment successful':'Request received'}</span><h1>Splash on the calendar!</h1>
     <p><strong>${clean(booking.packageName)}</strong> · ${prettyDate(booking.date)}</p>
     <p>Booking reference <strong>${clean(booking.id)}</strong> · ${currency(booking.quote)}</p>
-    <p class="muted">${booking.payment?'No money was charged. ':''}${siteMode==='customer'?'Your demo booking is saved in this browser.':'Your request and item reservations are visible in the staff preview.'}${storageError?' They will last until this page closes.':''}</p>
+    <p class="muted">${booking.payment?'No money was charged. ':''}${siteMode==='customer'?'Your request was sent to Mini Splash staff.':'Your request and item reservations are visible in the staff preview.'}${storageError?' They will last until this page closes.':''}</p>
     <a class="button dark" href="#club">Back to Mini Splash ↗</a></div></main>`);
 }
 
@@ -660,7 +724,34 @@ function staffCalendar(state,date){
     return `<button type="button" class="staff-day" data-staff-day="${value}" aria-label="${prettyDate(value)} · ${status}" aria-pressed="${value===date}" data-day-status="${stock.closed?'closed':stock.bookings.length?'booked':limited?'limited':'open'}"><b>${i+1}</b><small>${status}</small></button>`;
   }).join('')}</div><p class="calendar-key"><span>Open</span><span>Limited</span><span>Booked</span><span>Closed</span></p></section>`;
 }
+function editAvailability(state,date,value){
+  state.blocks=state.blocks.filter(block=>block.date!==date);
+  if(value.closed) state.blocks.push({date});
+  if(value.packages.length||value.items.length) state.daily[date]={packages:value.packages,items:value.items};
+  else delete state.daily[date];
+}
+function availabilityForDate(state,date){
+  return {closed:state.blocks.some(block=>block.date===date),packages:state.daily[date]?.packages||[],items:state.daily[date]?.items||[]};
+}
+function loadBrowserAvailability(){
+  try{
+    const old=JSON.parse(localStorage.getItem(storeKey)||'null');
+    if(!old) return toast('No previous browser availability found.');
+    const state=readState();
+    const known=new Set(inventory(state).map(item=>item.id));
+    const packages=new Set(state.packages.map(pkg=>pkg.id));
+    for(const date of [...new Set([...Object.keys(old.daily||{}),...(old.blocks||[]).map(block=>block.date)])]){
+      if(!/^\d{4}-\d\d-\d\d$/.test(date)||date<today()||availabilityChanges.has(date)) continue;
+      const before=availabilityForDate(state,date);
+      const previous=availabilityForDate(old,date);
+      const after={closed:before.closed||previous.closed,packages:[...new Set([...before.packages,...previous.packages.filter(id=>packages.has(id))])],items:[...new Set([...before.items,...previous.items.filter(id=>known.has(id))])]};
+      if(JSON.stringify(before)!==JSON.stringify(after)) availabilityChanges.set(date,{date,before,after});
+    }
+    render(false);toast(availabilityChanges.size?'Review the previous changes, then select Save availability.':'No new browser availability to import.');
+  } catch{toast('Previous browser availability could not be read.');}
+}
 function staffAvailability(state){
+  for(const [day,{after}] of availabilityChanges) editAvailability(state,day,after);
   const date=adminDate||today();
   const stock=dailyStock(state,date);
   const tracked=[...new Set([...Object.keys(state.daily||{}),...state.blocks.map(b=>b.date)])].sort();
@@ -672,7 +763,10 @@ function staffAvailability(state){
     ${tracked.length?`<label class="field">Jump to an edited date<select id="staff-date-jump"><option value="">Choose a date</option>${tracked.map(day=>`<option value="${clean(day)}" ${date===day?'selected':''}>${prettyDate(day)}</option>`).join('')}</select></label>`:''}
     <button class="button small ${block?'light':'dark'}" type="button" ${date<today()?'disabled':''} data-stock-kind="day" data-stock-id="day">${block?'Reopen this date':'Close the entire date'}</button>
   </div>
-  <p class="notice ${stock.closed?'warn':''}">${stock.closed?'Closed to new bookings.':availability(state,date)==='Available'?'Open for at least one package.':'No packages can be booked.'} ${stock.bookings.length?stock.bookings.length+' active booking'+(stock.bookings.length===1?'':'s')+' on this date.':''}</p><p>${stock.packages.size} package blocks · ${stock.items.size} item blocks</p></section></div>
+  <p class="notice ${stock.closed?'warn':''}">${stock.closed?'Closed to new bookings.':availability(state,date)==='Available'?'Open for at least one package.':'No packages can be booked.'} ${stock.bookings.length?stock.bookings.length+' active booking'+(stock.bookings.length===1?'':'s')+' on this date.':''}</p><p>${stock.packages.size} package blocks · ${stock.items.size} item blocks</p>
+  <div class="daily-controls"><button class="button small dark" type="button" data-save-availability ${availabilityChanges.size?'':'disabled'}>Save availability${availabilityChanges.size?' ('+availabilityChanges.size+')':''}</button>
+  ${availabilityChanges.size?'<button class="button small light" type="button" data-discard-availability>Discard unsaved changes</button>':''}</div>
+  ${availabilityChanges.size?'<p class="notice warn">Unsaved changes are visible here only.</p>':''}${online?'<button class="button small light" type="button" data-import-availability>Load previous browser changes</button>':''}</section></div>
   <div class="admin-columns daily-columns">
     <section class="panel daily-panel"><h2>Packages</h2><p>Allow a package here, then check that its required items are available.</p>
       ${state.packages.map(pkg=>`<div class="stock-row"><span><b>${clean(pkg.name)}</b><small>${packageLabel(pkg.id)} · ${packageAvailable(pkg,state.custom,stock)?'Bookable':pkg.hidden?'Hidden from customers':stock.packages.has(pkg.id)?'Manually blocked':'Unavailable'}</small></span>${switchButton('packages',pkg.id,pkg.name,stock.packages.has(pkg.id))}</div>`).join('')}
@@ -686,22 +780,38 @@ function toggleDaily(kind,id){
   const date=adminDate||today();
   if(date<today()) return toast('Choose today or a future date to edit availability.');
   const state=readState();
-  if(kind==='day'){
-    const block=state.blocks.find(b=>b.date===date);
-    state.blocks=block?state.blocks.filter(b=>b.date!==date):[...state.blocks,{date}];
-  } else {
+  if(sharedBusy) return;
+  const staged=availabilityChanges.get(date);
+  const before=staged?.before||availabilityForDate(state,date);
+  const after=clone(staged?.after||before);
+  if(kind==='day') after.closed=!after.closed;
+  else {
     const known=kind==='packages'?state.packages:kind==='items'?inventory(state):[];
     if(!known.some(item=>item.id===id)) return;
-    const day=state.daily[date]??={packages:[],items:[]};
-    day[kind]=day[kind].includes(id)?day[kind].filter(key=>key!==id):[...day[kind],id];
-    if(!day.packages.length&&!day.items.length) delete state.daily[date];
+    after[kind]=after[kind].includes(id)?after[kind].filter(key=>key!==id):[...after[kind],id];
   }
+  if(JSON.stringify(before)===JSON.stringify(after)) availabilityChanges.delete(date);
+  else availabilityChanges.set(date,{date,before,after});
   const listTop=document.querySelector('.stock-list')?.scrollTop||0;
-  writeState(state);render(false);
+  render(false);
   const list=document.querySelector('.stock-list');
   if(list) list.scrollTop=listTop;
   [...document.querySelectorAll('[data-stock-kind]')].find(button=>button.dataset.stockKind===kind&&button.dataset.stockId===id)?.focus({preventScroll:true});
-  toast('Availability updated for '+prettyDate(date)+'.');
+}
+async function saveAvailability(){
+  if(sharedBusy||!availabilityChanges.size) return;
+  const changes=[...availabilityChanges.values()];
+  sharedBusy=true;
+  try {
+    if(online) await sharedRequest({action:'availability',changes});
+    else{
+      const state=readState();
+      changes.forEach(({date,after})=>editAvailability(state,date,after));
+      writeState(state);
+    }
+    availabilityChanges.clear();render(false);toast('Availability saved.');
+  } catch(error){toast(error.message);}
+  finally{sharedBusy=false;}
 }
 </script>
 <script>'use strict';
@@ -710,14 +820,37 @@ const siteMode = typeof SITE_MODE === 'undefined' ? 'local' : SITE_MODE;
 const storeKey = 'mini-splash-preview-v2';
 const currency = amount => new Intl.NumberFormat('en-QA').format(amount) + ' QAR';
 const clean = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const clone = value => JSON.parse(JSON.stringify(value));
-const stampDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Qatar',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).reduce((parts, part) => ({...parts,[part.type]:part.value}),{});
-const today = () => { const d = stampDate(); return [d.year,d.month,d.day].join('-'); };
 const prettyDate = value => value ? new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date(value+'T12:00:00Z')) : 'Choose a date';
 const iso = (y,m,d) => [y,String(m+1).padStart(2,'0'),String(d).padStart(2,'0')].join('-');
 let localState;
 let storageError = false;
+const online=siteMode!=='local';
+const stateURL=siteMode==='staff'?'/api/state?mode=staff':'https://minisplash-staff.vercel.app/api/state';
+let sharedState;
+let sharedEtag=null;
+let sharedBusy=false;
+let stateRequest=0;
+const receipts=new Map();
+async function sharedRequest(input){
+  const request=++stateRequest;
+  const response=await fetch(stateURL,input?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}:{cache:'no-store'});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(result.error||'Shared storage is unavailable. Try again.');
+  if(request===stateRequest){sharedState=result.state;sharedEtag=result.etag??null;}
+  return result;
+}
+async function refreshShared(repaint=true){
+  if(!online||sharedBusy) return;
+  try {
+    await sharedRequest();
+    if(repaint&&(!activeBookingRoute||wizardStep===0)&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)) render(false);
+  } catch(error){
+    if(!sharedState) toast(error.message);
+  }
+}
+
 function readState(){
+  if(online) return clone(sharedState||freshState());
   try {
     const raw=localStorage.getItem(storeKey);
     if(raw) return JSON.parse(raw);
@@ -737,7 +870,7 @@ function readState(){
       return {packages,custom,bookings:old.bookings,blocks:old.blocks,daily:{}};
     }
   } catch {storageError=true;}
-  return localState??{packages:clone(CATALOG),custom:clone(CUSTOM),bookings:[],blocks:[],daily:{}};
+  return localState??freshState();
 }
 function writeState(state){
   localState = state;
@@ -745,51 +878,6 @@ function writeState(state){
   catch {storageError = true;}
 }
 const customMinimum = settings => [...settings.basics].sort((a,b)=>a.price-b.price).slice(0,2).reduce((a,b)=>a+b.price,0)+Math.min(...settings.features.map(item=>item.price))+settings.service+Math.min(settings.inside,settings.outside);
-const selection = (data,id) => data.getAll('opt-'+id).filter(Boolean);
-function quote(pkg, settings, data){
-  const errors=[], lines=[], chosen=[];
-  function group(config){
-    const picks=selection(data,config.id);
-    const allowed=config.options.map(option=>typeof option==='string'?option:option.name);
-    if(new Set(picks).size!==picks.length || picks.some(name=>!allowed.includes(name))) {
-      errors.push('Review the available options for '+config.name+'.');
-      return [];
-    }
-    if(picks.length<config.min || picks.length>config.max){
-      const count=config.min===config.max ? 'exactly '+config.min : config.max===Infinity ? 'at least '+config.min : 'up to '+config.max;
-      errors.push('Choose '+count+' for '+config.name+'.');
-    }
-    if(picks.length) chosen.push(config.name+': '+picks.join(', '));
-    return picks;
-  }
-  if(pkg.id==='custom'){
-    for(const [id,name,min] of [['basics','Party inflatables',2],['features','Feature inflatables',1],['seating','Tables and chairs',0]]){
-      const options=settings[id];
-      const picks=group({id,name,min,max:id==='seating'?1:Infinity,options});
-      for(const pick of picks) lines.push({name:pick,amount:options.find(item=>item.name===pick).price});
-    }
-    if(data.has('games')){
-      const options=GAMES;
-      const picks=group({id:'games',name:'Games',min:5,max:9,options});
-      if(picks.length) lines.push({name:'Games bundle',amount:settings.games});
-    }
-    const chairs=Number(data.get('chairs') || 0);
-    if(!Number.isInteger(chairs)||chairs<0||chairs>100) errors.push('Enter between 0 and 100 extra chairs.');
-    else if(chairs) {lines.push({name:chairs+' extra '+(chairs===1?'chair':'chairs'),amount:chairs*settings.chair});chosen.push('Extra chairs: '+chairs);}
-    lines.push({name:'Service and staff',amount:settings.service});
-    const area=data.get('area');
-    if(!['inside','outside'].includes(area)) errors.push('Select a delivery area.');
-    else {
-      const label=area==='inside'?'Inside Doha':'Outside Doha';
-      lines.push({name:'Delivery · '+label,amount:settings[area]});chosen.push('Delivery: '+label);
-    }
-  } else {
-    lines.push({name:pkg.name,amount:pkg.price});
-    pkg.groups.forEach(group);
-  }
-  lines.push({name:pkg.id==='custom'?'Refundable insurance':'Insurance',amount:pkg.insurance});
-  return {errors,lines,chosen,total:lines.reduce((sum,line)=>sum+line.amount,0)};
-}
 function brand(extra=''){
   return `<a class="brand" href="#club" aria-label="Mini Splash home">${logo()}${extra?`<small>${extra}</small>`:''}</a>`;
 }
@@ -855,7 +943,7 @@ function frame(body,{staff=false}={}){
   <header class="top"><div class="wrap top-inner">${brand(staff?'TEAM WORKSPACE':'')}<nav class="navigation" aria-label="Main menu">${staff?
   `${siteMode==='local'?'<a href="#club" class="button light small">Customer site ↗</a>':''}`:
   `<a href="#${theme}/packages">Packages</a><a href="#${theme}/how">How it works</a>${siteMode==='local'?'<a class="staff-link" href="#staff">Staff preview</a>':''}<a class="button small dark" href="#${theme}/book">Plan a party <span aria-hidden="true">↗</span></a>`}</nav></div></header>
-  ${body}<footer class="foot"><div class="wrap">${brand()}<p>${staff?'Staff dashboard · Local demo':'Big fun for little people · Qatar'}</p>${siteMode==='local'?`<a href="#${staff?theme:'staff'}">${staff?'Customer preview':'Staff dashboard'} ↗</a>`:''}</div></footer></div>`;
+  ${body}<footer class="foot"><div class="wrap">${brand()}<p>${staff?'Staff dashboard':'Big fun for little people · Qatar'}</p>${siteMode==='local'?`<a href="#${staff?theme:'staff'}">${staff?'Customer preview':'Staff dashboard'} ↗</a>`:''}</div></footer></div>`;
 }
 const heroProducts=['Turbo Slide','Dodge & Drench','Candy Pool','Castle Bounce','Big MiniSplash'];
 const packageCovers={mini:'Castle Bounce',lets:'Rainbow Sprinkler',max:'Double Water Slide',custom:'Big MiniSplash'};
@@ -964,11 +1052,12 @@ function dashboard(state,page){
   const tab=['packages','availability'].includes(page)?page:'bookings';
   const body={bookings:staffBookings,packages:staffPackages,availability:staffAvailability}[tab];
   return frame(`<main id="main-content" tabindex="-1" class="admin"><div class="wrap">
-  <div class="admin-title"><div><span class="eyebrow"><i class="dot"></i>Mini Splash operations</span><h1>Staff dashboard</h1><p>Manage bookings, the calendar and package prices.</p></div><span class="badge">Local demo · use sample data</span></div>
+  <div class="admin-title"><div><span class="eyebrow"><i class="dot"></i>Mini Splash operations</span><h1>Staff dashboard</h1><p>Manage bookings, the calendar and package prices.</p></div><span class="badge">Shared booking dashboard</span></div>
   <nav class="tabs" aria-label="Staff dashboard navigation">${['bookings','packages','availability'].map(key=>`<a class="button small ${tab===key?'dark':'light'}" ${tab===key?'aria-current="page"':''} href="#staff/${key}">${key[0].toUpperCase()+key.slice(1)}</a>`).join('')}</nav>
   ${body(state)}</div></main>`,{staff:true});
 }
-function handleAdmin(form){
+async function handleAdmin(form){
+  if(sharedBusy) return;
   const state=readState(),data=new FormData(form);
   const price=key=>Number(data.get(key));
   const list=key=>[...new Set(String(data.get(key)||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean))];
@@ -1002,7 +1091,13 @@ function handleAdmin(form){
     }
     default: return;
   }
-  writeState(state);render(false);toast(storageError?message+' Saved for this page session.':message);
+  if(online){
+    sharedBusy=true;
+    try{await sharedRequest({action:'admin',state:{packages:state.packages,custom:state.custom,bookings:state.bookings.map(({id,status})=>({id,status}))},etag:sharedEtag});}
+    catch(error){toast(error.message);return;}
+    finally{sharedBusy=false;}
+  } else writeState(state);
+  render(false);toast(storageError?message+' Saved for this page session.':message);
 }
 function render(navigate=true){
   const [requested,section,id]=getRoute();
@@ -1020,7 +1115,7 @@ function render(navigate=true){
     document.title='Mini Splash · Party Club';
     const pkg=state.packages.find(p=>p.id===currentPackage);
     if(bookingRoute){app.innerHTML=bookingPage(state,pkg);bookingSummary();}
-    else if(section==='done'){app.innerHTML=done(state.bookings.find(b=>b.id===id));}
+    else if(section==='done'){app.innerHTML=done(receipts.get(id)||state.bookings.find(b=>b.id===id));}
     else {app.innerHTML=landing(state);}
   }
   if(navigate){
@@ -1112,6 +1207,9 @@ app.addEventListener('click',event=>{
     document.querySelector('[data-staff-day="'+adminDate+'"]')?.focus();
     return;
   }
+  if(button.hasAttribute('data-import-availability')) return loadBrowserAvailability();
+  if(button.hasAttribute('data-save-availability')) return saveAvailability();
+  if(button.hasAttribute('data-discard-availability')){availabilityChanges.clear();return online?refreshShared():render(false);}
   if(button.dataset.stockKind) return toggleDaily(button.dataset.stockKind,button.dataset.stockId);
 });
 app.addEventListener('input',event=>{
@@ -1146,9 +1244,14 @@ app.addEventListener('submit',event=>{
 document.querySelector('.skip').addEventListener('click',event=>{
   event.preventDefault();document.querySelector('main')?.focus();document.querySelector('main')?.scrollIntoView();
 });
-window.addEventListener('hashchange',()=>render());
+window.addEventListener('hashchange',()=>{render();if(online) refreshShared();});
 window.addEventListener('storage',event=>{if(event.key===storeKey) render(false);});
 render(Boolean(location.hash));
+if(online){
+  refreshShared();
+  window.addEventListener('focus',()=>refreshShared());
+  setInterval(()=>{if(document.visibilityState==='visible') refreshShared();},15000);
+}
 </script>
 </body>
 </html>

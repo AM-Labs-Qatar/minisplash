@@ -17,10 +17,13 @@ for mode, relative_path in (("customer", "public/index.html"), ("staff", "privat
         "STYLES": "\n".join((root / name).read_text() for name in ("style.css", "party.css")),
         "MEDIA": "const SITE_MODE = " + json.dumps(mode) + ";\nconst MEDIA = " + json.dumps(media) + ";",
         "CATALOG": (root / "catalog.js").read_text(),
-        "BOOKING": (root / "booking.js").read_text(),
+        "DOMAIN": (root / "domain.js").read_text(),
+    "BOOKING": (root / "booking.js").read_text(),
         "APPLICATION": (root / "app.js").read_text(),
     }
     html = template
     for marker, content in sections.items():
         html = html.replace("/* " + marker + " */", content, 1)
     target.write_text(html)
+
+(root / "vercel/staff/lib/domain.cjs").write_text((root / "catalog.js").read_text()+"\n"+(root / "domain.js").read_text())
