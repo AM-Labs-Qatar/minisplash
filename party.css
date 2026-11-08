@@ -327,3 +327,23 @@
 .pin-map{position:relative;z-index:0;height:clamp(190px,48vw,300px);margin-top:8px;border-radius:10px;background:#f2eee7}
 .pin-status{margin:8px 0;font-size:.85rem}
 .staff-pin{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.staff-nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:.86rem;font-weight:800}
+.staff-nav a{text-decoration:none}
+.staff-nav a[aria-current=page]{text-decoration:underline}
+.admin-shell.club .top-inner{height:auto;min-height:62px;flex-wrap:wrap;row-gap:6px;padding:8px 0}
+.staff-bookings .table form .notice{flex-basis:100%}
+@media(max-width:660px){
+  .admin-shell .staff-nav{gap:10px}
+  .admin-shell .staff-nav a{min-height:44px;display:inline-flex;align-items:center}
+  .staff-bookings .table{min-width:0}
+  .staff-bookings .table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .staff-bookings .table,
+  .staff-bookings .table tbody,
+  .staff-bookings .table tr,
+  .staff-bookings .table td{display:block;width:auto}
+  .staff-bookings .table tr{border-bottom:1px solid var(--line);padding:8px 0}
+  .staff-bookings .table td{border-bottom:0;padding:4px 0}
+  .staff-bookings .table form{flex-wrap:wrap}
+  .staff-bookings .table form select,
+  .staff-bookings .table form button{min-height:44px}
+}

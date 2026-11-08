@@ -215,7 +215,7 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
   return { errors, lines, chosen, delivery, total: lineTotal(lines) };
 }
 
-function dailyStock(state: AppState, date: string, except?: string): Stock {
+function dailyStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily'>, date: string, except?: string): Stock {
   const day = state.daily?.[date] || {};
   const bookings = state.bookings.filter(
     (booking) => booking.date === date && booking.status !== 'Cancelled' && (except === undefined || booking.id !== except),
@@ -227,6 +227,25 @@ function dailyStock(state: AppState, date: string, except?: string): Stock {
     reserved: new Set(bookings.flatMap((booking) => booking.items || [])),
     legacyHold: bookings.some((booking) => !Array.isArray(booking.items)),
     bookings,
+  };
+}
+
+export type DayStockView = {
+  closed: boolean;
+  packages: string[];
+  items: string[];
+  reserved: string[];
+  activeBookings: number;
+};
+
+export function dayStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily'>, date: string): DayStockView {
+  const stock = dailyStock(state, date);
+  return {
+    closed: stock.closed,
+    packages: [...stock.packages],
+    items: [...stock.items],
+    reserved: [...stock.reserved],
+    activeBookings: stock.bookings.length,
   };
 }
 

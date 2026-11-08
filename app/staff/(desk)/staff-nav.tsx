@@ -1,0 +1,23 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const LINKS = [
+  ['/staff/bookings', 'Bookings'],
+  ['/staff/packages', 'Packages'],
+  ['/staff/availability', 'Availability'],
+] as const;
+
+export function StaffNav() {
+  const path = usePathname();
+  return (
+    <nav className="staff-nav" aria-label="Staff">
+      {LINKS.map(([href, label]) => (
+        <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
