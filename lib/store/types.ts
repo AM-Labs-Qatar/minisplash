@@ -1,0 +1,131 @@
+import type { AppState, DeliveryQuote, QuoteLine, StoredBooking } from '../domain';
+
+export type ClubBooking = StoredBooking & {
+  packageName?: string;
+  quote?: number;
+  payment?: string;
+  lines?: QuoteLine[];
+  chosen?: string[];
+  name?: string;
+  tel?: string;
+  email?: string;
+  location?: string;
+  notes?: string;
+  delivery?: DeliveryQuote | null;
+  pin?: { lat: number; lng: number } | null;
+};
+
+export type ClubState = Omit<AppState, 'bookings'> & {
+  bookings: ClubBooking[];
+};
+
+export type PublicBooking = {
+  date: string;
+  items?: string[];
+};
+
+export type PublicClubState = Omit<ClubState, 'bookings'> & {
+  bookings: PublicBooking[];
+};
+
+export type ClubSnapshot = {
+  state: ClubState;
+  version: number;
+};
+
+export type BookingRequest = {
+  id: string;
+  packageId: string;
+  date: string;
+  draft: Record<string, string[]>;
+  total: number;
+};
+
+export type BookingReceipt = {
+  id: string;
+  packageName: string;
+  date: string;
+  quote: number;
+  payment: 'Simulated';
+};
+
+export type BookedClub = ClubSnapshot & {
+  receipt: BookingReceipt;
+};
+
+export type DaySnapshot = {
+  closed: boolean;
+  packages: string[];
+  items: string[];
+};
+
+export type AvailabilityRequest = {
+  changes: Array<{
+    date: string;
+    before: DaySnapshot;
+    after: DaySnapshot;
+  }>;
+};
+
+export type AdminRequest = {
+  packages: ClubState['packages'];
+  custom: ClubState['custom'];
+  bookings: Array<{ id: string; status: string }>;
+};
+
+export type ClubStore = {
+  load(): Promise<ClubSnapshot>;
+  save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
+  book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
+  setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
+  updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot>;
+  close(): void;
+};
+
+export class StoreError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'StoreError';
+    this.status = status;
+  }
+}
+
+export class StaleVersionError extends StoreError {
+  constructor() {
+    super('The calendar changed. Try again.', 409);
+    this.name = 'StaleVersionError';
+  }
+}
+
+export function publicState(state: ClubState): PublicClubState {
+  return {
+    packages: state.packages,
+    custom: state.custom,
+    blocks: state.blocks,
+    daily: state.daily,
+    bookings: state.bookings
+      .filter((booking) => booking.status !== 'Cancelled')
+      .map((booking) => ({
+        date: booking.date,
+        items: booking.items,
+      })),
+  };
+}
+
+export function parseClubState(value: unknown): ClubState {
+  if (!isRecord(value)) throw new StoreError('Stored club state is unreadable.', 500);
+  if (!Array.isArray(value.packages) || !isRecord(value.custom) || !Array.isArray(value.bookings) || !Array.isArray(value.blocks) || !isRecord(value.daily)) {
+    throw new StoreError('Stored club state is unreadable.', 500);
+  }
+  return value as ClubState;
+}
+
+export function assertVersion(version: number): void {
+  if (!Number.isInteger(version) || version < 1) throw new StoreError('Invalid club version.', 400);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
