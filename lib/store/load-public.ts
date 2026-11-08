@@ -29,3 +29,7 @@ export async function loadPublicClub(store: ClubStore, showFixture = false): Pro
 export async function loadRequestClub(env: NodeJS.ProcessEnv = process.env): Promise<PublicClubState> {
   return loadPublicClub(openSharedClub(env), !usesTurso(env));
 }
+
+export function sharedClubStore(env: NodeJS.ProcessEnv = process.env): ClubStore {
+  return openSharedClub(env);
+}

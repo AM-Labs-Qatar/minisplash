@@ -1,0 +1,161 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import type { CircleMarker, Map as LeafletMap } from 'leaflet';
+import { parseLocationPin, QATAR_BOUNDS } from '../../../lib/domain';
+import { Icon } from '../../icon';
+
+const LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+const LEAFLET_SRI = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+
+type Handle = { map: LeafletMap; marker: CircleMarker };
+
+export function DeliveryPin({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<Handle | null>(null);
+  const onChangeRef = useRef(onChange);
+  const valueRef = useRef(value);
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState(() => pinStatus(value));
+  onChangeRef.current = onChange;
+  valueRef.current = value;
+
+  useEffect(() => {
+    if (!open || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    let cancelled = false;
+    let created: Handle | null = null;
+    setStatus('Loading map…');
+    (async () => {
+      try {
+        ensureLeafletCss();
+        const imported = await import('leaflet');
+        const L = typeof imported.map === 'function' ? imported : imported.default;
+        if (cancelled) return;
+        const pin = parseLocationPin(valueRef.current);
+        const map = L.map(canvas, {
+          scrollWheelZoom: false,
+          maxBounds: L.latLngBounds(
+            [QATAR_BOUNDS.minLat, QATAR_BOUNDS.minLng],
+            [QATAR_BOUNDS.maxLat, QATAR_BOUNDS.maxLng],
+          ),
+          maxBoundsViscosity: 1,
+        }).setView(pin ? [pin.lat, pin.lng] : [25.32, 51.38], pin ? 16 : 10);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }).addTo(map);
+        const marker = L.circleMarker([0, 0], {
+          radius: 9,
+          color: '#fff',
+          weight: 3,
+          fillColor: '#c72f68',
+          fillOpacity: 1,
+          interactive: false,
+        });
+        map.on('click', (event) => {
+          const next = `${event.latlng.lat.toFixed(6)}, ${event.latlng.lng.toFixed(6)}`;
+          if (!parseLocationPin(next)) {
+            setStatus('Choose a delivery point in Qatar.');
+            return;
+          }
+          onChangeRef.current(next);
+        });
+        if (cancelled) {
+          map.remove();
+          return;
+        }
+        created = { map, marker };
+        mapRef.current = created;
+        paint(created, valueRef.current);
+        setStatus(pinStatus(valueRef.current));
+        map.invalidateSize();
+        canvas.focus();
+      } catch {
+        if (!cancelled) setStatus('Map unavailable. Use your location or paste coordinates below.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+      created?.map.remove();
+      if (mapRef.current === created) mapRef.current = null;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    const handle = mapRef.current;
+    if (handle) paint(handle, value);
+    setStatus(pinStatus(value));
+  }, [value]);
+
+  function locate() {
+    if (!navigator.geolocation) {
+      setStatus('Location unavailable. Tap the map or enter coordinates.');
+      return;
+    }
+    setStatus('Finding your location…');
+    navigator.geolocation.getCurrentPosition((position) => {
+      const next = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
+      if (!parseLocationPin(next)) {
+        setStatus('Choose a delivery point in Qatar.');
+        return;
+      }
+      onChange(next);
+      const handle = mapRef.current;
+      if (handle) handle.map.setView([position.coords.latitude, position.coords.longitude], Math.max(16, handle.map.getZoom()));
+    }, () => {
+      setStatus('Location unavailable. Tap the map or enter coordinates.');
+    }, { enableHighAccuracy: true, timeout: 12000 });
+  }
+
+  return (
+    <fieldset className="pin-fields full">
+      <legend>Delivery pin</legend>
+      <div className="pin-actions">
+        <button type="button" className="button small light" onClick={() => setOpen(true)}>
+          <Icon name="pin" /> Open map
+        </button>
+        <button type="button" className="button small light" onClick={locate}>Use my location</button>
+      </div>
+      <div ref={canvasRef} className="pin-map" hidden={!open} tabIndex={-1} aria-label="Map for choosing the party location" />
+      <p className="muted pin-status" role="status">{status}</p>
+      <label className="field">
+        Coordinates
+        <input
+          name="pin"
+          maxLength={64}
+          placeholder="25.2854, 51.5310"
+          value={value}
+          autoComplete="off"
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </label>
+    </fieldset>
+  );
+}
+
+function paint(handle: Handle, value: string) {
+  const pin = parseLocationPin(value);
+  if (!pin) {
+    handle.marker.remove();
+    return;
+  }
+  handle.marker.setLatLng(pin).addTo(handle.map);
+}
+
+function pinStatus(value: string): string {
+  if (parseLocationPin(value)) return 'Delivery pin saved.';
+  if (value.trim()) return 'Enter latitude and longitude in Qatar.';
+  return 'Tap the map where the party will take place.';
+}
+
+function ensureLeafletCss() {
+  if (document.querySelector('link[data-leaflet]')) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = LEAFLET_CSS;
+  link.integrity = LEAFLET_SRI;
+  link.crossOrigin = 'anonymous';
+  link.dataset.leaflet = 'true';
+  document.head.append(link);
+}
