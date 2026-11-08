@@ -9,7 +9,7 @@ import {
   today,
   validDetails,
 } from '../domain';
-import type { AdminRequest, AvailabilityRequest, BookingReceipt, BookingRequest, ClubState } from './types';
+import type { AdminRequest, AvailabilityRequest, BookingReceipt, BookingRequest, ClubState, DaySnapshot } from './types';
 import { StoreError } from './types';
 
 const STATUSES = new Set(['Requested', 'Confirmed', 'Completed', 'Cancelled']);
@@ -82,7 +82,7 @@ export function applyAvailability(state: ClubState, input: AvailabilityRequest):
     if (!knownDate(date) || date < today() || typeof after?.closed !== 'boolean' || !knownIds(after.items, items) || !knownIds(after.packages, packages)) {
       throw new StoreError('Invalid availability changes.', 400);
     }
-    if (JSON.stringify(blockedDay(next, date)) !== JSON.stringify(change.before)) {
+    if (JSON.stringify(daySnapshot(next, date)) !== JSON.stringify(change.before)) {
       throw new StoreError('Another staff member changed this date. Refresh and review before saving.', 409);
     }
     next.blocks = next.blocks.filter((block) => block.date !== date);
@@ -114,11 +114,12 @@ export function applyAdmin(state: ClubState, input: AdminRequest): ClubState {
   return next;
 }
 
-function blockedDay(state: ClubState, date: string) {
+export function daySnapshot(state: ClubState, date: string): DaySnapshot {
+  const day = state.daily[date];
   return {
     closed: state.blocks.some((block) => block.date === date),
-    packages: state.daily[date]?.packages ?? [],
-    items: state.daily[date]?.items ?? [],
+    packages: [...(day?.packages ?? [])],
+    items: [...(day?.items ?? [])],
   };
 }
 
