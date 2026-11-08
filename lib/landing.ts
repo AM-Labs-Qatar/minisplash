@@ -50,11 +50,15 @@ export function landingModel(state: PublicClubState, now: string = today()): Lan
       price: pkg.price == null ? `From ${qar(customFrom(state.custom))}` : qar(pkg.price),
       insurance: qar(pkg.insurance),
       art: pkg.art,
-      image: `/assets/${COVERS[pkg.art] ?? 'castle-bounce'}.png`,
+      image: packageCover(pkg.art),
       href: `/book/${pkg.id}`,
       action: pkg.id === 'custom' ? 'Build my party' : 'View & book',
     })),
   };
+}
+
+export function packageCover(art: string): string {
+  return `/assets/${COVERS[art] ?? 'castle-bounce'}.png`;
 }
 
 function qar(amount: number): string {

@@ -1,4 +1,4 @@
-import { ADDONS, CATALOG, CUSTOM, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
+import { ADDONS, CATALOG, CUSTOM, FEATURED, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
 
 declare const bookingIdBrand: unique symbol;
 declare const isoDateBrand: unique symbol;
@@ -68,7 +68,16 @@ export type BookingQuote = {
   items: string[];
 };
 
-type Pin = { lat: number; lng: number };
+export type Pin = { lat: number; lng: number };
+
+export const QATAR_BOUNDS = {
+  minLat: 24.4,
+  maxLat: 26.3,
+  minLng: 50.5,
+  maxLng: 52,
+} as const;
+
+export const GAMES_BUNDLE = { min: 5, max: 9 } as const;
 type Stock = {
   closed: boolean;
   packages: Set<string>;
@@ -117,11 +126,24 @@ function optionValue(name: string): string {
   return 'addon-' + itemKey(name);
 }
 
-function readLocationPin(value: string | null): Pin | null {
+export function parseLocationPin(value: string | null): Pin | null {
   if (typeof value !== 'string' || !/^\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*$/.test(value)) return null;
   const [lat, lng] = value.split(',').map(Number) as [number, number];
-  if (lat < 24.4 || lat > 26.3 || lng < 50.5 || lng > 52) return null;
+  if (lat < QATAR_BOUNDS.minLat || lat > QATAR_BOUNDS.maxLat || lng < QATAR_BOUNDS.minLng || lng > QATAR_BOUNDS.maxLng) return null;
   return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+}
+
+export function deliveryChoices(settings: CustomMenu): Array<{ zone: 'inside' | 'outside'; label: string; fee: number; areas: string[] }> {
+  return (['inside', 'outside'] as const).map((zone) => ({
+    zone,
+    label: zone === 'inside' ? 'Doha' : 'Outside Doha',
+    fee: settings[zone],
+    areas: [...DELIVERY_AREAS[zone]],
+  }));
+}
+
+export function addonField(name: string): string {
+  return optionValue(name);
 }
 
 function bookingDelivery(data: FieldBag, settings: CustomMenu): DeliveryQuote | null {
@@ -172,7 +194,7 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
       }
     }
     if (data.has('games')) {
-      const picks = group({ id: 'games', name: 'Games', min: 5, max: 9, options: GAMES });
+      const picks = group({ id: 'games', name: 'Games', min: GAMES_BUNDLE.min, max: GAMES_BUNDLE.max, options: GAMES });
       if (picks.length) lines.push({ name: 'Games bundle', amount: settings.games });
     }
     const chairs = Number(data.get('chairs') || 0);
@@ -255,7 +277,29 @@ export function bookingDetails(data: FieldBag, delivery: DeliveryQuote | null) {
   const fields = Object.fromEntries(
     ['name', 'tel', 'email', 'location', 'notes'].map((key) => [key, (data.get(key) || '').trim()]),
   );
-  return { ...fields, delivery, pin: readLocationPin(data.get('pin')) };
+  return { ...fields, delivery, pin: parseLocationPin(data.get('pin')) };
+}
+
+export function itemOpenOn(state: AppState, date: string, name: string): boolean {
+  return openItem(dailyStock(state, date), name);
+}
+
+export function openGameCount(state: AppState, date: string): number {
+  const stock = dailyStock(state, date);
+  return GAMES.filter((name) => openItem(stock, name)).length;
+}
+
+export function addonMenu(pkg: PartyPackage, state: AppState, draft: Record<string, string[]>, date: string): { featured: Addon[]; seating: Addon[]; rest: Addon[] } {
+  const options = availableAddons(pkg, dataView(draft), dailyStock(state, date), state.custom);
+  const favorites = FEATURED[pkg.id as keyof typeof FEATURED] ?? [];
+  const priority = favorites
+    .map((name) => options.find((item) => item.name === name))
+    .filter((item): item is Addon => Boolean(item));
+  const featured = [...priority, ...options.filter((item) => !favorites.includes(item.name) && !seatingItem(item.name))].slice(0, 3);
+  const seating = options.filter((item) => seatingItem(item.name));
+  const featuredNames = new Set(featured.map((item) => item.name));
+  const rest = options.filter((item) => !featuredNames.has(item.name) && !seatingItem(item.name));
+  return { featured, seating, rest };
 }
 
 export function inventory(state: AppState): { id: string; name: string }[] {
@@ -340,7 +384,7 @@ export function validDetails(data: FieldBag): string {
   const tel = data.get('tel') || '';
   if (!/^\+?[\d ().-]+$/.test(tel) || tel.replace(/\D/g, '').length < 8 || tel.replace(/\D/g, '').length > 15) return 'Enter a valid phone number.';
   if (!Object.values(DELIVERY_AREAS).some((areas) => areas.includes(data.get('area') || ''))) return 'Select a delivery area.';
-  if (!readLocationPin(data.get('pin'))) return 'Drop a map pin or enter valid coordinates in Qatar.';
+  if (!parseLocationPin(data.get('pin'))) return 'Drop a map pin or enter valid coordinates in Qatar.';
   return '';
 }
 
