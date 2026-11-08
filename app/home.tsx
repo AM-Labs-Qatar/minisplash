@@ -1,6 +1,6 @@
 import type { LandingModel } from '../lib/landing';
 import { HeroStage } from './hero-stage';
-import { Icon } from './icon';
+import { Icon } from './icons';
 
 const STEPS = [
   ['01', 'Choose a date'],
