@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Icon } from './icon';
+import { Icon } from './icons';
 
 const SLIDES = [
   { name: 'Turbo Slide', image: '/assets/turbo-slide.png' },

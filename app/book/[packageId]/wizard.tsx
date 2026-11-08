@@ -34,7 +34,7 @@ import {
   type WizardDraft,
   type WizardStep,
 } from '../../../lib/booking/wizard';
-import { Icon } from '../../icon';
+import { Icon } from '../../icons';
 import { DeliveryPin } from './pin-map';
 
 const PHOTOS = new Set([

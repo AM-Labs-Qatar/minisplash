@@ -1,6 +1,6 @@
 import type { BookingReceipt } from '../../lib/store/types';
 import { formatPartyDate, formatQar, NO_MONEY_COPY } from '../../lib/booking/wizard';
-import { Icon } from '../icon';
+import { Icon } from '../icons';
 
 export function DoneView({ receipt }: { receipt: BookingReceipt | null }) {
   if (!receipt) {

@@ -1,19 +1,34 @@
-# Mini Splash · Party Club preview
+# Mini Splash
 
-Open `index.html` in Chrome. Start a party from any package card or the main navigation, then go through Date → Items → Add-ons → Details → Checkout. Enter sample customer details and use the on-screen sample card to simulate a Sadad success or decline. The portal sends no payment requests, collects no card details, and never charges money.
+One Next.js app serves the customer booking site and the staff desk. Import this repository into one Vercel project. Set the project root directory to the repository root so Vercel builds the Next.js app.
 
-Open Staff dashboard → Availability to select a day and manage packages, individual inventory items, and full-day closures. An item block applies wherever the same equipment is offered. Successful demo requests reserve their selected inventory for the day, while unrelated items remain available. Staff can cancel a booking to release its reservations. Bookings created with the older demo keep their whole-day hold because they did not record item allocations.
+The booking flow is a demo. Customers pick a package, a date, and party details, then simulate a Sadad success or decline. The app sends no payment request and stores no card number.
 
-The updated Summer 2026 brochure is the source for the catalog and product photos. Infinity Slide uses the QAR 350 listing from the later add-on table. The earlier table shows it at QAR 450 beside a duplicate Castle Bounce label. The blank add-on entries were omitted.
+Staff sign in, then edit availability, packages, and booking status. Cancelling a booking releases its inventory hold.
 
-The preview uses one browser's local storage. It assumes one reservable set per item per day. Quantity-based add-ons such as chairs are quoted per unit, but the same item category is reserved as a whole for that date. Browser file storage behavior can vary. To serve the directory from your computer, run `python3 -m http.server 8765 --bind 127.0.0.1` and open http://127.0.0.1:8765.
+## Run the app
 
-Run `python3 build.py` to regenerate the self-contained `index.html`. Catalog entries are in `catalog.js`, booking and stock logic are in `booking.js`, and customer and staff routes are in `app.js`.
+Install dependencies, then start the dev server.
 
-Before a live launch, put availability and quotes in a shared database, enforce reservations atomically on the server, require staff sign-in, and connect the payment flow to Sadad after merchant activation. Validate the booking reference and amount with the gateway server-side before recording a real payment.
+```bash
+npm ci
+npm run dev
+```
 
-## Vercel preview projects
+Open http://127.0.0.1:3000. Without `TURSO_DATABASE_URL`, the app keeps club data in memory for that process. Set the staff variables below before you open `/staff/login`.
 
-This source includes two independent Vercel project roots, `vercel/customer` and `vercel/staff`. Import the same private GitHub repository into two Vercel projects, using those root directories and the included project settings. Both roots already contain the generated deployable files. Regenerate them from the source with `python3 build-vercel.py` after editing.
+To check the production build locally, run `npm run build`, then `npm start`.
 
-Set `STAFF_USERNAME` and `STAFF_PASSWORD` on the staff project in Vercel for the deployment environment you intend to use. The staff application is served only after a server-side sign-in. Use a unique password and keep both values out of GitHub. Connect a dedicated private Vercel Blob store to the staff project and enable BLOB_READ_WRITE_TOKEN for production. The staff API stores bookings and calendar changes, and the customer site reads public availability from it. Use Save availability to publish staged calendar changes. The standalone HTML still uses browser storage. Requests from the old browser-only version must be submitted again.
+## Set environment variables
+
+Copy `.env.example` to `.env.local`. Replace the placeholders. Do not commit real values.
+
+| Name | Role |
+| --- | --- |
+| `TURSO_DATABASE_URL` | LibSQL URL for the club database. Omit it to use in-memory data. |
+| `TURSO_AUTH_TOKEN` | Token for a remote Turso database. Required when the URL is remote. |
+| `STAFF_USERNAME` | Staff sign-in name. Used with `STAFF_PASSWORD` unless the hash below is set. |
+| `STAFF_PASSWORD` | Staff sign-in password. |
+| `STAFF_CREDENTIAL_SHA256` | Optional 64-character hex SHA-256 of `username:password`. When this is valid hex, it replaces the username and password pair. |
+
+Dahneem sets the real Turso database and the staff values on the Vercel project. This repository only ships placeholders.

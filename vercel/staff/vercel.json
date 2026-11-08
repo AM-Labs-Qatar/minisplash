@@ -1,6 +1,0 @@
-{
-  "framework": null,
-  "outputDirectory": "public",
-  "functions": { "api/staff.js": { "includeFiles": "private/staff.html" } },
-  "rewrites": [{ "source": "/", "destination": "/api/staff" }]
-}
