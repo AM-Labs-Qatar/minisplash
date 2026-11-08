@@ -1,0 +1,28 @@
+.closed-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.closed-list li {
+  margin: 0;
+}
+
+#closed.section {
+  padding: 18px 0 0;
+}
+
+#closed-heading {
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  line-height: 1.2;
+  margin: 0 0 8px;
+  font-weight: 800;
+}
+
+#how .how {
+  margin-bottom: 0;
+}

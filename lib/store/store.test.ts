@@ -229,6 +229,12 @@ describe('turso env', () => {
 });
 
 describe('store boundary', () => {
+  it('reads the club schema from a filesystem path', () => {
+    const source = readFileSync(join(root, 'lib/store/document-store.ts'), 'utf8');
+    expect(source).toContain("join(process.cwd(), 'lib/store/schema.sql')");
+    expect(source).not.toContain('new URL');
+  });
+
   it('keeps the libsql import in the turso adapter', () => {
     const importFrom = new RegExp(`from\\s+['"]${libsqlMarker.replace('/', '\\/')}['"]`);
     const hits = sourceFiles(root).filter((file) => importFrom.test(readFileSync(file, 'utf8')));

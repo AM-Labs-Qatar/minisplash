@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { freshState } from '../domain';
 import { applyAdmin, applyAvailability, applyBooking } from './commands';
 import {
@@ -15,7 +16,7 @@ import {
   type ClubStore,
 } from './types';
 
-const schemaSql = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+const schemaSql = readFileSync(join(process.cwd(), 'lib/store/schema.sql'), 'utf8');
 
 export type SqlValue = string | number | bigint | null;
 
