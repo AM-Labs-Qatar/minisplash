@@ -1,22 +1,16 @@
 import type { ReactNode } from 'react';
+import '../style.css';
+import '../party.css';
+import './landing.css';
 
 export const metadata = {
-  title: 'Mini Splash',
+  title: 'Mini Splash · The backyard party club',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body
-        style={{
-          margin: 0,
-          background: '#ffffff',
-          color: '#1a1a1a',
-          fontFamily: 'system-ui, sans-serif',
-        }}
-      >
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
