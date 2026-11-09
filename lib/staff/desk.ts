@@ -8,7 +8,7 @@ import {
   type ClubStore,
   type DaySnapshot,
 } from '../store/types';
-import type { CustomMenu, PartyPackage } from '../catalog';
+import { ADDONS, type CustomMenu, type PartyPackage } from '../catalog';
 
 export const BOOKING_STATUSES = ['Requested', 'Confirmed', 'Completed', 'Cancelled'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
@@ -28,6 +28,7 @@ export type PackageEdit = {
   price: number | null;
   fixed: string[];
   groups: Record<string, string[]>;
+  recommendedAddons?: string[];
 };
 
 export type CustomEdit = {
@@ -49,7 +50,8 @@ type AdminPatch = {
 
 const DEMO_DRAFT: Record<string, string[]> = {
   name: ['Lama Nasser'],
-  location: ['The Pearl'],
+  location: ['87'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
   tel: ['+974 5555 0106'],
   email: ['lama@example.com'],
   area: ['West Bay'],
@@ -139,6 +141,11 @@ export function patchPackage(packages: PartyPackage[], edit: PackageEdit): Party
   next.description = description;
   next.insurance = edit.insurance;
   next.hidden = edit.hidden;
+  if(edit.recommendedAddons!==undefined){
+    const allowed=new Set(ADDONS.map(item=>item.name));
+    if(edit.recommendedAddons.some(name=>!allowed.has(name))) throw new StoreError('Choose listed add-ons.',400);
+    next.recommendedAddons=[...new Set(edit.recommendedAddons)].slice(0,4);
+  }
   for (const group of next.groups) {
     const options = [...new Set(edit.groups[group.id] ?? [])];
     if (options.length < group.max) throw new StoreError(`Add at least ${group.max} options for ${group.name}.`, 400);

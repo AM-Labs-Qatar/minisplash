@@ -1,3 +1,4 @@
+import {POLICY_VERSION} from '../customer-policy';
 import {
   availability,
   bookingDetails,
@@ -44,6 +45,7 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
     throw new StoreError('That date or package is no longer available.', 409);
   }
   const view = dataView(draft);
+  if(view.get('termsAccepted')!=='yes'||view.get('policyVersion')!==POLICY_VERSION) throw new StoreError('Check the following box to accept the customer policy.',400);
   const issue = validDetails(view);
   const quoted = bookingQuote(pkg, state, draft, date);
   if (issue || quoted.errors.length) throw new StoreError(issue || quoted.errors.join(' '), 409);

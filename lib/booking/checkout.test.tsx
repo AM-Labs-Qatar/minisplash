@@ -20,7 +20,8 @@ function mini(overrides: Partial<BookingRequest> & { tel?: string } = {}): Booki
     total: 1250,
     draft: {
       name: ['Sara'],
-      location: ['The Pearl'],
+      location: ['87'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
       tel: [tel],
       email: ['sara@example.com'],
       area: ['West Bay'],
@@ -102,7 +103,8 @@ describe('simulated checkout', () => {
         date: futureDate(80),
         draft: {
           name: ['Nora'],
-          location: ['The Pearl'],
+          location: ['87'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
           tel: [otherPhone],
           email: ['nora@example.com'],
           area: ['West Bay'],
@@ -112,7 +114,7 @@ describe('simulated checkout', () => {
       expect((await checkoutBooking(store, first)).ok).toBe(true);
       expect((await checkoutBooking(store, second)).ok).toBe(true);
       const stored = JSON.stringify((await store.load()).state);
-      expect(stored).toContain(otherPhone);
+      expect(stored).toContain('+974 '+otherPhone.replace(/\D/g,'').replace(/^974/,''));
       expect(stored).toContain('nora@example.com');
       const receipt = await readReceipt(store, 'MS-AAAAAAAAAA');
       expect(receipt).toEqual({

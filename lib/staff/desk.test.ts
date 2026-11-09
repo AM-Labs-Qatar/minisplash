@@ -27,7 +27,8 @@ function party(total = 1250): BookingRequest {
     total,
     draft: {
       name: ['Sara'],
-      location: ['The Pearl'],
+      location: ['87'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
       tel: ['+974 5555 1234'],
       email: ['sara@example.com'],
       area: ['West Bay'],

@@ -16,6 +16,7 @@ export type BookingRow = {
   email: string;
   location: string;
   notes: string;
+  policy: string;
   quote: string;
   chosen: string[];
   delivery: string;
@@ -77,7 +78,8 @@ export function BookingsDesk({
                         <summary>Selections & notes</summary>
                         <div>
                           {row.chosen.map((item) => <p key={item}>{item}</p>)}
-                          {row.location ? <p>Venue · {row.location}</p> : null}
+                          {row.location ? <p>Address · {row.location}</p> : null}
+                          {row.policy?<p>{row.policy}</p>:null}
                           {row.notes ? <p>{row.notes}</p> : null}
                         </div>
                       </details>
@@ -86,7 +88,7 @@ export function BookingsDesk({
                       <b>{row.name}</b><br />{row.tel}
                       {row.email ? <><br /><small>{row.email}</small></> : null}
                       {row.delivery ? <><br /><b>{row.delivery}</b></> : null}
-                      {row.mapUrl ? <><br /><a className="staff-pin" href={row.mapUrl} target="_blank" rel="noopener noreferrer">Open map pin</a></> : null}
+                      {row.mapUrl ? <><br /><a className="staff-pin" href={row.mapUrl} target="_blank" rel="noopener noreferrer"><svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/></svg>Open map pin</a></> : null}
                     </td>
                     <td>{row.quote}<br /><small>Demo payment</small></td>
                     <td><StatusForm key={`${row.id}:${row.status}:${version}`} id={row.id} status={row.status} version={version} /></td>

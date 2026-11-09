@@ -1,0 +1,10 @@
+ 'use client';
+import {useState} from 'react';
+import {MonthCalendar} from './[packageId]/wizard';
+import {monthOf,formatQar,formatPartyDate} from '../../lib/booking/wizard';
+import {bookingQuote,type AppState} from '../../lib/domain';
+import {packageCover} from '../../lib/landing';
+export function DateEntry({state}:{state:AppState}){
+ const [date,setDate]=useState<string|null>(null),[month,setMonth]=useState(()=>monthOf()),[show,setShow]=useState(false);
+ return <main id="main-content" className="booking wrap"><h1>Choose a date</h1><section className="panel"><MonthCalendar state={state} month={month} selected={date} onMonth={setMonth} onSelect={next=>{setDate(next);setShow(false)}}/><button className="button dark" disabled={!date} onClick={()=>setShow(true)}>See available packages</button></section>{show&&date?<section><h2>Packages for {formatPartyDate(date)}</h2><div className="package-picker">{state.packages.filter(pkg=>!pkg.hidden&&!bookingQuote(pkg,state,{},date).errors.some(error=>error.includes('unavailable for your date'))).map(pkg=><a className="package-choice" key={pkg.id} href={`/book/${pkg.id}?date=${date}`}><img src={packageCover(pkg.art)} alt=""/><small>{pkg.id==='custom'?'Custom package':`Package ${Number(pkg.no)}`}</small><b>{pkg.name}</b><span>{pkg.price===null?'Build your own':formatQar(pkg.price)}</span></a>)}</div></section>:null}</main>
+}

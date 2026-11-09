@@ -38,9 +38,10 @@ function bookingRow(packages: { id: string; no?: string }[], booking: ClubBookin
     email: booking.email ?? '',
     location: booking.location ?? '',
     notes: booking.notes ?? '',
+    policy: booking.policyAcceptance?`Customer policy accepted · ${staffDate(booking.policyAcceptance.acceptedAt.slice(0,10))}`:'',
     quote: staffMoney(typeof booking.quote === 'number' ? booking.quote : 0),
     chosen: booking.chosen ?? [],
-    delivery: booking.delivery ? `${booking.delivery.area} · ${staffMoney(booking.delivery.fee)}` : '',
+    delivery: booking.delivery ? `${booking.delivery.area} · Delivery · ${staffMoney(booking.delivery.fee)}` : '',
     mapUrl: pin ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin)}` : '',
   };
 }

@@ -1,4 +1,7 @@
 'use client';
+import {ThemedSelect} from '../../themed-select';
+import {PolicyContent} from '../../policy-content';
+import {POLICY_VERSION,englishDigits,qatarPhone} from '../../../lib/customer-policy';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -58,12 +61,14 @@ type ItemGroup = {
   options: readonly Choice[];
 };
 
-export function BookingWizard({ pkg, state }: { pkg: PartyPackage; state: AppState }) {
+export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg: PartyPackage; state: AppState; initialDate?:string|null }) {
+  const [pkg,setPkg]=useState(initialPkg);
+  const packageDrafts=useRef<Record<string,WizardDraft>>({});
   const router = useRouter();
   const idRef = useRef<string | null>(null);
   const busy = useRef(false);
-  const [step, setStep] = useState<WizardStep>('date');
-  const [date, setDate] = useState<string | null>(null);
+  const [step, setStep] = useState<WizardStep>(initialDate?'items':'date');
+  const [date, setDate] = useState<string | null>(initialDate);
   const [month, setMonth] = useState(() => monthOf());
   const [draft, setDraft] = useState<WizardDraft>({});
   const [message, setMessage] = useState('');
@@ -82,6 +87,20 @@ export function BookingWizard({ pkg, state }: { pkg: PartyPackage; state: AppSta
     document.getElementById('booking-error')?.focus();
   }, [message]);
 
+  function switchPackage(next:PartyPackage){
+    packageDrafts.current[pkg.id]=draft;
+    setDraft({...packageDrafts.current[next.id],termsAccepted:[]});setPkg(next);setMessage('');idRef.current=null;
+    window.history.replaceState(null,'',`/book/${next.id}${date?'?date='+date:''}`);
+  }
+  function goToStep(next:WizardStep){
+    const currentIndex=WIZARD_STEPS.indexOf(step),nextIndex=WIZARD_STEPS.indexOf(next);
+    if(nextIndex<=currentIndex){if(nextIndex<currentIndex)setDraft(current=>({...current,termsAccepted:[]}));setStep(next);setMessage('');return;}
+    for(let index=currentIndex;index<nextIndex;index++){
+      const result=advanceWizard({step:WIZARD_STEPS[index]!,date,draft,pkg,state});
+      if(!result.ok){setMessage(result.message);return;}
+    }
+    setStep(next);setMessage('');
+  }
   function back() {
     setMessage('');
     if (gateway) {
@@ -89,7 +108,7 @@ export function BookingWizard({ pkg, state }: { pkg: PartyPackage; state: AppSta
       return;
     }
     const index = WIZARD_STEPS.indexOf(step);
-    if (index > 0) setStep(WIZARD_STEPS[index - 1] ?? 'date');
+    if (index > 0) {setDraft(current=>({...current,termsAccepted:[]}));setStep(WIZARD_STEPS[index - 1] ?? 'date');}
   }
 
   function continueWizard(event: FormEvent) {
@@ -112,6 +131,7 @@ export function BookingWizard({ pkg, state }: { pkg: PartyPackage; state: AppSta
       });
     }
     if (step === 'checkout') {
+      if(single(draft,'termsAccepted')!=='yes'){setMessage('Check the following box to accept the customer policy.');return;}
       if (!date) return;
       setLockedTotal(bookingQuote(pkg, state, draft, date).total);
       setGateway(true);
@@ -192,8 +212,7 @@ export function BookingWizard({ pkg, state }: { pkg: PartyPackage; state: AppSta
             const complete = index < WIZARD_STEPS.indexOf(step);
             return (
               <li key={label} aria-current={current ? 'step' : undefined} className={complete ? 'complete' : undefined}>
-                <span>{index + 1}</span>
-                {label}
+                <button type="button" onClick={()=>goToStep(WIZARD_STEPS[index]!)}><span>{index + 1}</span>{label}</button>
               </li>
             );
           })}
@@ -212,7 +231,7 @@ export function BookingWizard({ pkg, state }: { pkg: PartyPackage; state: AppSta
                 }}
               />
             ) : null}
-            {step === 'items' && date ? <ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} /> : null}
+            {step==='items'&&date?<><div className="package-picker" aria-label="Choose a package">{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art)} alt=""/><small>{item.id==='custom'?'Custom package':`Package ${Number(item.no)}`}</small><b>{item.name}</b><span>{item.price===null?'Build your own':formatQar(item.price)}</span></button>)}</div><h2>{pkg.name}</h2>{pkg.age?<p className="package-age">Ages {pkg.age}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft}/></>:null}
             {step === 'addons' && date ? <AddonsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} /> : null}
             {step === 'details' ? (
               <DetailsStep draft={draft} settings={state.custom} onDraft={setDraft} />
@@ -222,10 +241,12 @@ export function BookingWizard({ pkg, state }: { pkg: PartyPackage; state: AppSta
                 <div className="review-details">
                   <b>{single(draft, 'name')}</b>
                   <span>{single(draft, 'tel')}</span>
-                  <span>{single(draft, 'location')} · {single(draft, 'area')}</span>
+                  <span>Building {single(draft,'house')} · Zone {single(draft,'zone')} · Street {single(draft,'location')} · {single(draft,'area')}</span>
                 </div>
                 <QuoteLines lines={quoted.lines} total={quoted.total} />
                 <p className="notice">{DEMO_CHECKOUT_NOTICE}</p>
+                <div className="last-extras"><h3>Optional add-ons</h3><div className="quick-extras">{[...addonMenu(pkg,state,draft,date!).featured,...addonMenu(pkg,state,draft,date!).rest].filter(item=>!Number(single(draft,addonField(item.name)))).slice(0,4).map(item=><button type="button" className="quick-addon" key={item.name} onClick={()=>setDraft({...withSingle(draft,addonField(item.name),'1'),termsAccepted:[]})}>{productSrc(item.name)?<img src={productSrc(item.name)!} alt=""/>:<span className="addon-fallback"><Icon name="drop"/></span>}<b>{item.label||item.name}</b><span>{formatQar(item.price)}</span><small><Icon name="plus"/> Add to booking</small></button>)}</div></div>
+                <div className="booking-terms"><details><summary>Customer policy · سياسة العملاء</summary><PolicyContent/></details><label><input type="checkbox" checked={single(draft,'termsAccepted')==='yes'} onChange={event=>setDraft({...draft,termsAccepted:[event.target.checked?'yes':''],policyVersion:[POLICY_VERSION]})}/>Check the following box to confirm you have read, understood and agree to the customer policy.</label></div>
               </>
             ) : null}
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
@@ -238,20 +259,14 @@ export function BookingWizard({ pkg, state }: { pkg: PartyPackage; state: AppSta
               </button>
             </div>
           </section>
-          <aside className="panel summary" aria-label="Booking summary">
-            <h2>Booking summary</h2>
-            <p className="muted">{date ? formatPartyDate(date) : 'Choose a date to start'}</p>
-            <div className="card-picture"><img src={packageCover(pkg.art)} alt="" /></div>
-            <p><b>{pkg.name}</b></p>
-            {quoted ? <QuoteLines lines={quoted.lines} total={quoted.total} /> : null}
-          </aside>
+
         </form>
       </div>
     </main>
   );
 }
 
-function MonthCalendar({
+export function MonthCalendar({
   state,
   month,
   selected,
@@ -326,7 +341,7 @@ function ItemsStep({
   return (
     <>
       {pkg.id !== 'custom' ? (
-        <p className="muted">Ages {pkg.age}. Includes floor mat, artificial grass, fencing, small towels and a female supervisor.</p>
+        <section className="included" aria-label="Included with your package"><ul>{['Floor mat','Artificial grass','Fencing','Small towels','Female supervisor'].map(feature=><li key={feature}><Icon name="check"/>{feature}</li>)}</ul></section>
       ) : null}
       {pkg.fixed.length ? (
         <div className="line-items product-list">
@@ -424,7 +439,7 @@ function AddonsStep({
       {pkg.id !== 'custom' && menu.seating.length ? (
         <label className="field addon-field">
           Tables & chairs set
-          <select
+          <ThemedSelect
             name={addonField(menu.seating[0]?.name ?? '10 kids')}
             value={single(draft, addonField(menu.seating[0]?.name ?? '10 kids'))}
             onChange={(event) => onDraft(withSingle(draft, addonField(menu.seating[0]?.name ?? '10 kids'), event.target.value))}
@@ -433,7 +448,7 @@ function AddonsStep({
             {menu.seating.map((item) => (
               <option key={item.name} value={item.name}>{item.name} · {formatQar(item.price)}</option>
             ))}
-          </select>
+          </ThemedSelect>
         </label>
       ) : null}
       {menu.rest.length ? (
@@ -465,7 +480,7 @@ function DetailsStep({
       </label>
       <label className="field">
         Phone number
-        <input name="tel" type="tel" maxLength={100} autoComplete="tel" value={single(draft, 'tel')} onChange={(event) => onDraft(withSingle(draft, 'tel', event.target.value))} />
+        <span className="phone-field"><span>+974</span><input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/></span>
       </label>
       <label className="field">
         Email (optional)
@@ -473,21 +488,16 @@ function DetailsStep({
       </label>
       <label className="field">
         Delivery area
-        <select name="area" value={single(draft, 'area')} onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value))}>
+        <ThemedSelect name="area" value={single(draft, 'area')} onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value))}>
           <option value="">Choose an area</option>
           {deliveryChoices(settings).map((zone) => (
             <optgroup key={zone.zone} label={`${zone.label} · ${formatQar(zone.fee)}`}>
               {zone.areas.map((area) => <option key={area} value={area}>{area}</option>)}
             </optgroup>
           ))}
-        </select>
+        </ThemedSelect>
       </label>
-      <div className="full">
-        <label className="field">
-          Venue or street address
-          <input name="location" maxLength={180} value={single(draft, 'location')} onChange={(event) => onDraft(withSingle(draft, 'location', event.target.value))} />
-        </label>
-      </div>
+      <fieldset className="address-plate full"><legend>Delivery address</legend><p>Use the numbers on your blue address plate.</p><div className="plate-grid">{[['house','Building No.','رقم المبنى'],['zone','Zone','منطقة'],['location','Street','شارع']].map(([key,label,arabic])=><label className="plate-field" key={key}>{label}<span lang="ar" dir="rtl">{arabic}</span><input name={key} inputMode="numeric" maxLength={6} required placeholder="0" value={single(draft,key!)} onChange={event=>onDraft(withSingle(draft,key!,englishDigits(event.target.value).replace(/[^0-9]/g,'')))}/></label>)}</div></fieldset>
       <DeliveryPin value={single(draft, 'pin')} onChange={(value) => onDraft(withSingle(draft, 'pin', value))} />
       <label className="field full">
         Party notes (optional)
@@ -537,7 +547,7 @@ function ChoiceGroup({
           const src = productSrc(choice.name);
           return (
             <label className={src ? 'choice photo-choice' : 'choice'} key={choice.name}>
-              {src ? <img src={src} alt="" /> : null}
+              {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop"/></span>}
               <span className="choice-caption">
                 <input
                   type={radio ? 'radio' : 'checkbox'}
@@ -567,19 +577,19 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
   const src = productSrc(item.name);
   return (
     <label className="addon-card">
-      {src ? <img src={src} alt="" /> : null}
+      {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop"/></span>}
       <b>{item.label || item.name}</b>
       <span>{formatQar(item.price)}</span>
       {item.unit ? <small>{item.unit}</small> : null}
       {item.name === 'Face Painting' ? (
-        <select name={field} value={String(value)} onChange={(event) => onDraft(withSingle(draft, field, event.target.value === '0' ? '' : event.target.value))}>
+        <ThemedSelect name={field} value={String(value)} onChange={(event) => onDraft(withSingle(draft, field, event.target.value === '0' ? '' : event.target.value))}>
           <option value="0">Skip face painting</option>
           {Array.from({ length: item.max ?? 0 }, (_, index) => (
             <option key={index + 1} value={String(index + 1)}>
               {index + 2} hours · {formatQar(item.price + 50 * index)}
             </option>
           ))}
-        </select>
+        </ThemedSelect>
       ) : null}
       {item.name !== 'Face Painting' && item.max ? (
         <span className="addon-select">
@@ -666,7 +676,8 @@ function omit(draft: WizardDraft, key: string): WizardDraft {
   return next;
 }
 
-function productSrc(name: string): string | null {
+export function productSrc(name: string): string | null {
+  if(name==='Water Filter') return '/assets/water-filter.svg';
   if (/^\d+ kids$/i.test(name) || name === 'Chair Only' || name === 'Table Only') return '/assets/table-6-chairs.png';
   const slug = name.toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return PHOTOS.has(slug) ? `/assets/${slug}.png` : null;
