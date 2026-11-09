@@ -78,11 +78,9 @@ export function ThemedSelect({ name, value, onChange, children, label = 'Choose 
         }}
       >
         <div className="select-heading">
-          <b>{label}</b>
-          <button type="button" aria-label="Close options" onClick={() => dialog.current?.close()}>
-            <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="m6 6 12 12M18 6 6 18" />
-            </svg>
+          <p className="select-title">{label}</p>
+          <button type="button" className="select-close" aria-label="Close options" onClick={() => dialog.current?.close()}>
+            <Icon name="close" />
           </button>
         </div>
         <div className="select-options">
