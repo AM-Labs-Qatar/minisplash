@@ -102,14 +102,15 @@ export function DeliveryPin({ value, onChange }: { value: string; onChange: (val
       setLocating(false);
       const next = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
       if (!parseLocationPin(next)) {
-        setStatus('Choose a delivery point in Qatar.');
+        setStatus('Your location is outside Qatar. Tap the map to drop your delivery pin.');
         return;
       }
       onChange(next);
       const handle = mapRef.current;
       if (handle) handle.map.setView([position.coords.latitude, position.coords.longitude], Math.max(16, handle.map.getZoom()));
+      setStatus('Pin dropped at your location. Tap the map to adjust it.');
     }, () => {
-      setLocating(false);setStatus('Location unavailable. Tap the map to place your pin.');
+      setLocating(false);setStatus('Location unavailable. Tap the map to drop your delivery pin.');
     }, { enableHighAccuracy: true, timeout: 12000 });
   }
 
