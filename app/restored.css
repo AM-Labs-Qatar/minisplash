@@ -185,7 +185,9 @@
 .included li:nth-child(5) .ui-icon path{animation-delay:160ms}
 @keyframes included-tick{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
 @media(max-width:420px){.included ul{grid-template-columns:minmax(0,1fr)}}
-.addon-offer:active{transform:translateY(4px) scale(.98);background:var(--addon-land);border-color:#1f8a4c}
+.addon-offer{transition:transform 120ms ease,background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease}
+.addon-offer:active{transform:translateY(3px) scale(.985);background:var(--addon-land);border-color:#1f8a4c;box-shadow:0 0 0 3px #fff4b866}
+.select-trigger.is-placeholder{color:var(--muted);font-weight:550}
 @keyframes addon-land{from{background-color:var(--addon-land);transform:translateY(-16px)}to{background-color:transparent;transform:none}}
 @keyframes addon-thumb{from{transform:scale(1.8)}to{transform:none}}
 .added-addon-row{animation:addon-land 240ms cubic-bezier(.2,.7,.2,1) both}

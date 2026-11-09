@@ -435,6 +435,8 @@ export function AddonsStep({
           Tables & chairs set
           <ThemedSelect
             name={addonField(menu.seating[0]?.name ?? '10 kids')}
+            label="Tables & chairs set"
+            placeholder="No extra seating set"
             value={single(draft, addonField(menu.seating[0]?.name ?? '10 kids'))}
             onChange={(event) => onDraft(withSingle(draft, addonField(menu.seating[0]?.name ?? '10 kids'), event.target.value))}
           >
@@ -496,10 +498,16 @@ export function DetailsStep({
         <div className="field-grid detail-fields">
           <label className="field full">
             Delivery area
-            <ThemedSelect name="area" value={single(draft, 'area')} onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value))}>
-              <option value="">Choose an area</option>
+            <ThemedSelect
+              name="area"
+              label="Delivery area"
+              placeholder="Choose an area"
+              value={single(draft, 'area')}
+              onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value))}
+            >
+              <option value=""></option>
               {deliveryChoices(settings).map((zone) => (
-                <optgroup key={zone.zone} label={`${zone.label} · ${formatQar(zone.fee)}`}>
+                <optgroup key={zone.zone} label={zone.label}>
                   {zone.areas.map((area) => <option key={area} value={area}>{area}</option>)}
                 </optgroup>
               ))}

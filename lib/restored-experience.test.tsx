@@ -107,6 +107,11 @@ describe('restored customer experience',()=>{
   expect(html).toContain('phone-field');
   expect(html).toContain('dial-code');
   expect(html).toContain('+974');
+  expect(html).toContain('aria-label="Delivery area"');
+  expect(html).toContain('Choose an area');
+  expect(html).not.toContain('Choose an option');
+  expect(html).not.toContain('Doha ·');
+  expect(html).not.toContain('Outside Doha ·');
  });
  it('rejects booking without acceptance and persists acceptance on a successful demo booking',async()=>{
   const store=createMemoryStore();try{
