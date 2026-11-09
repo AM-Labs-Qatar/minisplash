@@ -19,7 +19,7 @@ describe('restored customer experience',()=>{
  it('normalizes both Arabic numeral keyboards and stores the complete address for staff',()=>{
   expect(englishDigits('٨٧ ۵۴')).toBe('87 54');
   const view=dataView(details());expect(validDetails(view)).toBe('');
-  expect(bookingDetails(view,{area:'Al Sadd',zone:'inside',fee:100})).toMatchObject({tel:'+974 55551234',location:'Building 8 · Zone 54 · Street 87',address:{building:'8',zone:'54',street:'87'},policyAcceptance:{version:POLICY_VERSION,name:'Test'}});
+  expect(bookingDetails(view,{area:'Al Sadd',zone:'inside',fee:100})).toMatchObject({tel:'+974 55551234',location:'Building 8, Zone 54, Street 87',address:{building:'8',zone:'54',street:'87'},policyAcceptance:{version:POLICY_VERSION,name:'Test'}});
  });
  it('rejects foreign, short and overlong numbers on the server',()=>{
   for(const tel of ['+97155551234','5555123','555512345','15551234']) expect(validDetails(dataView({...details(),tel:[tel]}))).toContain('8-digit Qatar');

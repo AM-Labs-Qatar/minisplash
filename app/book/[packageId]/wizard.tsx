@@ -173,19 +173,19 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
               <span className="badge">TEST MODE</span>
             </div>
             <h1 id="wizard-heading" tabIndex={-1}>Pay Mini Splash</h1>
-            <p>{pkg.name} · {formatPartyDate(date)}</p>
+            <p>{pkg.name}, {formatPartyDate(date)}</p>
             <div className="gateway-amount">
               <span>Total in Qatari riyals</span>
               <strong>{formatQar(lockedTotal)}</strong>
             </div>
             <div className="gateway-method">
               <Icon name="card" />
-              <div><strong>Sample card</strong><br /><small>Demo method · •••• 4242</small></div>
+              <div><strong>Sample card</strong><br /><small>Demo method, •••• 4242</small></div>
             </div>
             <p className="muted">{DEMO_GATEWAY_NOTE}</p>
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
             <button className="button dark wide" type="button" onClick={approve} disabled={pending}>
-              Simulate payment · {formatQar(lockedTotal)}
+              Simulate payment, {formatQar(lockedTotal)}
             </button>
             <div className="gateway-actions">
               <button className="link-button" type="button" onClick={back}>Back to checkout</button>
@@ -298,7 +298,7 @@ export function MonthCalendar({
               key={value}
               className="day"
               data-date={value}
-              aria-label={`${formatPartyDate(value)} · ${status}`}
+              aria-label={`${formatPartyDate(value)}, ${status}`}
               aria-pressed={value === selected}
               disabled={!open}
               onClick={() => onSelect(value)}
@@ -397,7 +397,7 @@ export function AddonsStep({
       {pkg.id === 'custom' ? (
         <>
           <fieldset className="choices">
-            <legend>Games bundle · {formatQar(state.custom.games)}</legend>
+            <legend>Games bundle, {formatQar(state.custom.games)}</legend>
             <label className="choice">
               <input
                 type="checkbox"
@@ -426,7 +426,7 @@ export function AddonsStep({
             onDraft={onDraft}
           />
           <label className="field addon-field">
-            Extra chairs · {formatQar(state.custom.chair)} each
+            Extra chairs, {formatQar(state.custom.chair)} each
             <input
               type="number"
               name="chairs"
@@ -452,7 +452,10 @@ export function AddonsStep({
           >
             <option value="">None</option>
             {menu.seating.map((item) => (
-              <option key={item.name} value={item.name}>{item.name} · {formatQar(item.price)}</option>
+              <option key={item.name} value={item.name}>
+                <span>{item.name}</span>
+                <span className="option-side">{formatQar(item.price)}</span>
+              </option>
             ))}
           </ThemedSelect>
         </label>
@@ -551,10 +554,10 @@ function ChoiceGroup({
   const key = `opt-${group.id}`;
   const selected = draft[key] ?? [];
   const full = Number.isFinite(group.max) && selected.length >= group.max;
-  const hint = group.min === group.max ? `Pick ${group.min}` : group.max === 1 ? 'Optional · Pick one' : `Pick at least ${group.min}`;
+  const hint = group.min === group.max ? `Pick ${group.min}` : group.max === 1 ? 'Optional, pick one' : `Pick at least ${group.min}`;
   return (
     <fieldset className="choices">
-      <legend>{group.item ? `${group.item} · ` : ''}{group.name} <small>· {hint}</small></legend>
+      <legend>{group.item ? `${group.item}: ` : ''}{group.name} <small>{hint}</small></legend>
       <div className="choice-grid">
         {group.min === 0 && group.max === 1 ? (
           <label className="choice">
@@ -587,8 +590,8 @@ function ChoiceGroup({
                 />
                 <span>
                   {choice.name}
-                  {choice.price === null ? '' : ` · ${formatQar(choice.price)}`}
-                  {unavailable ? ' · Unavailable' : ''}
+                  {choice.price === null ? '' : `, ${formatQar(choice.price)}`}
+                  {unavailable ? ', Unavailable' : ''}
                 </span>
               </span>
             </label>
@@ -690,7 +693,7 @@ export function CheckoutStep({
       <div className="review-details">
         <b>{single(draft, 'name')}</b>
         <span>{single(draft, 'tel')}</span>
-        <span>Building {single(draft, 'house')} · Zone {single(draft, 'zone')} · Street {single(draft, 'location')} · {single(draft, 'area')}</span>
+        <span>Building {single(draft, 'house')}, Zone {single(draft, 'zone')}, Street {single(draft, 'location')}, {single(draft, 'area')}</span>
       </div>
       <QuoteLines lines={lines} total={total} />
       {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}</div> : null}

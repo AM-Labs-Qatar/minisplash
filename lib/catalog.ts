@@ -57,7 +57,7 @@ export const ADDONS: Addon[] = [
   {name:'Dinosaur Sprinkler',price:50},
   {name:'Gorilla Sprinkler',price:50},
   {name:'Face Painting',price:300,max:8,hourly:{baseHours:2,extraQar:50}},
-  ...CUSTOM.seating.map(item=>({...item,label:'Tables & Chairs · '+item.name})),
+  ...CUSTOM.seating.map(item=>({...item,label:'Tables & chairs, '+item.name})),
   {name:'Chair Only',price:25,unit:'per chair',max:100},
   {name:'Table Only',price:50,unit:'per table',max:20},
   {name:'Small MiniSplash',price:500},

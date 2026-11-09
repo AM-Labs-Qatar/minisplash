@@ -123,7 +123,7 @@ describe('booking domain', () => {
     if (!mini) throw new Error('missing Mini Play');
     const quoted = bookingQuote(mini, state, { 'addon-face-painting': ['3'] }, futureDate());
     expect(quoted.errors).toEqual([]);
-    expect(quoted.lines).toContainEqual({ name: 'Face Painting · 4 hours', amount: 400 });
+    expect(quoted.lines).toContainEqual({ name: 'Face Painting, 4 hours', amount: 400 });
   });
 
   it('Chair Only maps to chair-only', () => {

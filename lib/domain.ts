@@ -212,7 +212,7 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
 
   lines.push({ name: pkg.id === 'custom' ? 'Refundable insurance' : 'Insurance', amount: pkg.insurance });
   const delivery = bookingDelivery(data, settings);
-  if (delivery) lines.push({ name: 'Delivery · ' + delivery.area, amount: delivery.fee });
+  if (delivery) lines.push({ name: 'Delivery to ' + delivery.area, amount: delivery.fee });
   return { errors, lines, chosen, delivery, total: lineTotal(lines) };
 }
 
@@ -298,7 +298,7 @@ export function bookingDetails(data: FieldBag, delivery: DeliveryQuote | null) {
     ['name', 'tel', 'email', 'location', 'notes'].map((key) => [key, (data.get(key) || '').trim()]),
   );
   const address={building:englishDigits(data.get('house')||'').trim(),zone:englishDigits(data.get('zone')||'').trim(),street:englishDigits(data.get('location')||'').trim()};
-  return { ...fields, tel:'+974 '+qatarPhone(fields.tel||''),address,location:`Building ${address.building} · Zone ${address.zone} · Street ${address.street}`, policyAcceptance:data.get('termsAccepted')==='yes'?{version:POLICY_VERSION,acceptedAt:new Date().toISOString(),name:fields.name}:null,delivery, pin: parseLocationPin(data.get('pin')) };
+  return { ...fields, tel:'+974 '+qatarPhone(fields.tel||''),address,location:`Building ${address.building}, Zone ${address.zone}, Street ${address.street}`, policyAcceptance:data.get('termsAccepted')==='yes'?{version:POLICY_VERSION,acceptedAt:new Date().toISOString(),name:fields.name}:null,delivery, pin: parseLocationPin(data.get('pin')) };
 }
 
 export function itemOpenOn(state: AppState, date: string, name: string): boolean {
@@ -387,11 +387,11 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
       continue;
     }
     const hourly = hourlyQuote(available, quantity);
-    const suffix = hourly ? ' · ' + hourly.hoursLabel : quantity > 1 ? ' × ' + quantity : '';
+    const suffix = hourly ? ', ' + hourly.hoursLabel : quantity > 1 ? ' × ' + quantity : '';
     const amount = hourly ? hourly.amount : available.price * quantity;
     const label = (available.label || item.name) + suffix;
     result.lines.push({ name: label, amount });
-    result.chosen.push('Add-on · ' + label);
+    result.chosen.push('Add-on: ' + label);
     names.push(item.name);
   }
   if (pkg.id === 'custom') {

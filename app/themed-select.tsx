@@ -99,7 +99,7 @@ export function ThemedSelect({ name, value, onChange, children, label = 'Choose 
                   choose(item.value);
                 }}
               >
-                {item.label}
+                <span className="option-row">{item.label}</span>
                 {value === item.value ? <Icon name="check" /> : null}
               </button>
             </span>

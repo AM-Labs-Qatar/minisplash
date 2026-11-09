@@ -19,9 +19,9 @@ export function DoneView({ receipt }: { receipt: BookingReceipt | null }) {
       <div className="panel success">
         <span className="badge"><Icon name="check" /> Demo payment successful</span>
         <h1>Booking received</h1>
-        <p><strong>{receipt.packageName}</strong> · <time dateTime={receipt.date}>{formatPartyDate(receipt.date)}</time></p>
-        <p>Booking reference <strong>{receipt.id}</strong> · {formatQar(receipt.quote)}</p>
-        <p>Payment · {receipt.payment}</p>
+        <p><strong>{receipt.packageName}</strong>, <time dateTime={receipt.date}>{formatPartyDate(receipt.date)}</time></p>
+        <p>Booking reference <strong>{receipt.id}</strong>, {formatQar(receipt.quote)}</p>
+        <p>Payment: {receipt.payment}</p>
         <p className="muted">{NO_MONEY_COPY} Mini Splash has received your booking.</p>
         <a className="button dark" href="/">Back to Mini Splash <Icon name="arrow" /></a>
       </div>
