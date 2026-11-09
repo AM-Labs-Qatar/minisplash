@@ -206,7 +206,7 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
 .themed-options.is-searchable[open]{display:flex}
 .themed-options.is-searchable .select-heading,.themed-options.is-searchable .select-search{flex:none}
 .themed-options.is-searchable .select-options{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.themed-options .select-heading{gap:12px;padding:14px 14px 12px;background:#f4faf6;border-bottom:1px solid #dceee2}
+.themed-options .select-heading{gap:12px;padding:14px 14px 12px;background:#f4faf6;border-bottom:0}
 .themed-options .select-title{margin:0;flex:1;min-width:0;font-size:.95rem;font-weight:650;letter-spacing:-.01em;color:#244538;line-height:1.3}
 .themed-options .select-close{display:grid;place-items:center;flex:none;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:999px;background:transparent;color:#5a7468;appearance:none;-webkit-appearance:none;box-shadow:none;outline:none}
 .themed-options .select-close .ui-icon{width:18px;height:18px}
@@ -216,7 +216,7 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
 .themed-options .select-options .option-row{display:flex;flex:1;align-items:baseline;justify-content:space-between;gap:12px;min-width:0;text-align:left}
 .themed-options .select-options .option-side{flex:none;font-weight:500;color:var(--muted)}
 .themed-options .select-options small{font-weight:650}
-.themed-options .select-search{padding:0 14px 12px;background:#f4faf6;border-bottom:1px solid #dceee2}
+.themed-options .select-search{padding:0 14px 12px;background:#f4faf6;border-bottom:0}
 .themed-options .select-search input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fffdf7;background-clip:padding-box;color:var(--ink);padding:10px 12px;font:inherit;font-size:16px;appearance:none;-webkit-appearance:none;box-shadow:none}
 .themed-options .select-search input::-webkit-search-decoration,.themed-options .select-search input::-webkit-search-cancel-button,.themed-options .select-search input::-webkit-search-results-button,.themed-options .select-search input::-webkit-search-results-decoration{-webkit-appearance:none;appearance:none;display:none}
 .themed-options .select-search input::placeholder{color:var(--muted);opacity:1}
