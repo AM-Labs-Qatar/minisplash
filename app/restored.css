@@ -159,12 +159,12 @@
 .date-entry .calendar{margin-bottom:28px}
 .date-entry>.panel>.button{width:100%;min-height:48px}
 .selected-addon-list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.added-addon-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.82rem}
+.added-addon-row{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;column-gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:.82rem}
 .added-addon-row:last-child{border-bottom:0}
-.added-addon-row .addon-row-main{flex:1;min-width:0;display:grid;gap:6px}
-.added-addon-row .addon-row-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.added-addon-row .addon-row-top b{flex:1;min-width:0;line-height:1.25}
-.added-addon-row .addon-row-price-line{display:flex;align-items:baseline;gap:8px}
+.added-addon-row .addon-row-main{min-width:0;display:grid;gap:8px;align-content:center}
+.added-addon-row .addon-row-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:1.35em}
+.added-addon-row .addon-row-top b{flex:1;min-width:0;line-height:1.25;font-weight:700}
+.added-addon-row .addon-row-price-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}
 .added-addon-row .addon-row-price{font-weight:700}
 .added-addon-row small{color:var(--muted)}
 .added-addon-row .addon-select{display:flex;align-items:center;gap:8px}
@@ -223,17 +223,16 @@
 @keyframes addon-land{from{background-color:var(--addon-land);transform:translateY(-16px)}to{background-color:transparent;transform:none}}
 @keyframes addon-thumb{from{transform:scale(1.8)}to{transform:none}}
 .added-addon-row{animation:addon-land 240ms cubic-bezier(.2,.7,.2,1) both}
-.added-addon-row .addon-thumb{width:36px;height:36px;flex:none;object-fit:contain;animation:addon-thumb 240ms cubic-bezier(.2,.7,.2,1) both}
-.added-addon-row .addon-fallback.addon-thumb{height:36px;border-radius:8px}
+.added-addon-row .addon-thumb{width:44px;height:44px;display:block;box-sizing:border-box;object-fit:contain;object-position:center;background:#fff6e4;border-radius:10px;animation:addon-thumb 240ms cubic-bezier(.2,.7,.2,1) both}
+.added-addon-row .addon-fallback.addon-thumb{display:grid;place-items:center;width:44px;height:44px;padding:0;background:#fff6e4;border-radius:10px}
 .added-addon-row .addon-fallback.addon-thumb svg{width:22px;height:22px}
-.face-hours{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
-.face-hours button{min-width:34px;min-height:34px;border:2px solid var(--ink);border-radius:9px;background:var(--addon-land);font:inherit;font-weight:800;line-height:1;cursor:pointer}
+.face-hours{--step:36px;--count:4.75rem;display:grid;grid-template-columns:var(--step) var(--count) var(--step) minmax(0,max-content);align-items:center;justify-content:start;column-gap:8px}
+.face-hours button{width:var(--step);height:var(--step);min-width:var(--step);min-height:var(--step);padding:0;box-sizing:border-box;display:grid;place-items:center;border:2px solid var(--ink);border-radius:9px;background:var(--addon-land);font:inherit;font-weight:800;line-height:1;cursor:pointer}
 .face-hours button:disabled{opacity:.35;cursor:default}
-.face-hours strong{min-width:2.4rem;text-align:center;font-variant-numeric:tabular-nums}
-.face-hours .addon-row-price{margin-left:2px}
-.face-hours small{margin-left:0}
-.added-addon-row .remove-addon{min-height:28px;padding:0;flex:none;font-size:.78rem}
-@media(max-width:600px){.face-hours button{min-width:32px;min-height:32px}}
+.face-hours strong{width:var(--count);min-width:var(--count);text-align:center;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.face-hours .addon-row-price,.face-hours small{margin:0}
+.added-addon-row .remove-addon{min-height:28px;padding:0;flex:none;align-self:center;font-size:.78rem;font-weight:500;text-underline-offset:2px}
+@media(max-width:600px){.face-hours{--step:32px;--count:4.75rem;column-gap:6px}}
 .addon-offer{padding:8px;gap:4px}
 .addon-offer img,.addon-offer .addon-fallback{height:74px}
 .addon-offer .addon-fallback svg{width:36px;height:36px}

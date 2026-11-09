@@ -200,7 +200,8 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
         setMessage(result.message);
         return;
       }
-      router.push(`/book/${pkg.id}/done/${result.receipt.id}`);
+      const secret = encodeURIComponent(result.confirm);
+      router.push(`/book/${pkg.id}/done/${result.receipt.id}?c=${secret}`);
     } catch {
       setMessage('The booking could not be saved. Try the sample card again.');
     } finally {
@@ -767,8 +768,10 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
             <button type="button" disabled={value <= 1} aria-label={lessLabel} onClick={() => onDraft(withSingle(draft, field, String(value - 1)))}>−</button>
             <strong aria-live="polite">{countLabel}</strong>
             <button type="button" disabled={value >= cap} aria-label={moreLabel} onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
-            <span className="addon-row-price">{formatQar(amount)}</span>
-            {!quoted && item.unit ? <small>{item.unit}</small> : null}
+            <span className="addon-row-price-line">
+              <span className="addon-row-price">{formatQar(amount)}</span>
+              {!quoted && item.unit ? <small>{item.unit}</small> : null}
+            </span>
           </div>
         ) : (
           <div className="addon-row-price-line">
