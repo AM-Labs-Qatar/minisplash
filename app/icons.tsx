@@ -13,6 +13,8 @@ const SHAPES = {
   back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
   pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/>',
+  whatsapp: '<path d="M5 19.2 6.2 16A7.8 7.8 0 1 1 8 17.8L5 19.2Z"/><path d="M9.2 10.4c.5 2.1 2.1 3.3 3.9 3.6"/>',
+  instagram: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17.2" cy="6.9" r=".9"/>',
 } as const;
 
 type IconName = keyof typeof SHAPES;
