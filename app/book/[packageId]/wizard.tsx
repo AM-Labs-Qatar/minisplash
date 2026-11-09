@@ -12,12 +12,15 @@ import {
   addonMenu,
   availability,
   bookingQuote,
+  dataView,
+  detailFieldErrors,
   hourlyQuote,
   deliveryChoices,
   GAMES_BUNDLE,
   itemOpenOn,
   openGameCount,
   type AppState,
+  type DetailField,
   type QuoteLine,
 } from '../../../lib/domain';
 import { packageCover } from '../../../lib/landing';
@@ -71,10 +74,36 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
   const [month, setMonth] = useState(() => monthOf());
   const [draft, setDraft] = useState<WizardDraft>({});
   const [message, setMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<DetailField, string>>>({});
   const [gateway, setGateway] = useState(false);
   const [lockedTotal, setLockedTotal] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const quoted = date ? bookingQuote(pkg, state, draft, date) : null;
+
+  function patchDraft(next: WizardDraft, cleared?: DetailField | DetailField[]) {
+    setDraft(next);
+    if (!cleared) return;
+    const keys = Array.isArray(cleared) ? cleared : [cleared];
+    setFieldErrors((current) => {
+      let changed = false;
+      const copy = { ...current };
+      for (const key of keys) {
+        if (copy[key]) {
+          delete copy[key];
+          changed = true;
+        }
+      }
+      return changed ? copy : current;
+    });
+  }
+
+  function focusDetailField(field: DetailField) {
+    window.requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>(`[data-field="${field}"]`);
+      target?.focus();
+      target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  }
 
   useEffect(() => {
     document.getElementById('wizard-heading')?.focus();
@@ -88,20 +117,30 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
 
   function switchPackage(next:PartyPackage){
     packageDrafts.current[pkg.id]=draft;
-    setDraft({...packageDrafts.current[next.id],termsAccepted:[]});setPkg(next);setMessage('');idRef.current=null;
+    setDraft({...packageDrafts.current[next.id],termsAccepted:[]});setPkg(next);setMessage('');setFieldErrors({});idRef.current=null;
     window.history.replaceState(null,'',`/book/${next.id}${date?'?date='+date:''}`);
   }
   function goToStep(next:WizardStep){
     const currentIndex=WIZARD_STEPS.indexOf(step),nextIndex=WIZARD_STEPS.indexOf(next);
-    if(nextIndex<=currentIndex){if(nextIndex<currentIndex)setDraft(current=>({...current,termsAccepted:[]}));setStep(next);setMessage('');return;}
+    if(nextIndex<=currentIndex){if(nextIndex<currentIndex)setDraft(current=>({...current,termsAccepted:[]}));setStep(next);setMessage('');setFieldErrors({});return;}
     for(let index=currentIndex;index<nextIndex;index++){
       const result=advanceWizard({step:WIZARD_STEPS[index]!,date,draft,pkg,state});
-      if(!result.ok){setMessage(result.message);return;}
+      if(!result.ok){
+        if(WIZARD_STEPS[index]==='details'){
+          const fields=detailFieldErrors(dataView(draft));
+          setFieldErrors(fields);
+          const first=(['name','tel','email','area','house','zone','location','pin'] as const).find((key)=>fields[key]);
+          setMessage(first?'Please fix the highlighted fields.':result.message);
+          if(first)focusDetailField(first);
+        }else{setFieldErrors({});setMessage(result.message);}
+        return;
+      }
     }
-    setStep(next);setMessage('');
+    setStep(next);setMessage('');setFieldErrors({});
   }
   function back() {
     setMessage('');
+    setFieldErrors({});
     if (gateway) {
       setGateway(false);
       return;
@@ -114,9 +153,19 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
     event.preventDefault();
     const result = advanceWizard({ step, date, draft, pkg, state });
     if (!result.ok) {
+      if (step === 'details') {
+        const fields = detailFieldErrors(dataView(draft));
+        setFieldErrors(fields);
+        const first = (['name', 'tel', 'email', 'area', 'house', 'zone', 'location', 'pin'] as const).find((key) => fields[key]);
+        setMessage(first ? 'Please fix the highlighted fields.' : result.message);
+        if (first) focusDetailField(first);
+        return;
+      }
+      setFieldErrors({});
       setMessage(result.message);
       return;
     }
+    setFieldErrors({});
     setMessage('');
     if (step === 'items' && date) {
       const menu = addonMenu(pkg, state, draft, date);
@@ -216,7 +265,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
             );
           })}
         </ol>
-        <form id="booking-form" className={`booking-grid${step==='addons'?' browsing-addons':''}`} onSubmit={continueWizard}>
+        <form id="booking-form" className={`booking-grid${step==='addons'?' browsing-addons':''}`} noValidate onSubmit={continueWizard}>
           <section className="panel wizard-panel">
             {step === 'date' ? (
               <MonthCalendar
@@ -233,7 +282,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
             {step==='items'&&date?<><div className="package-picker" aria-label="Choose a package">{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art)} alt=""/><small>{item.id==='custom'?'Custom package':`Package ${Number(item.no)}`}</small><b>{item.name}</b><span>{item.price===null?'Build your own':formatQar(item.price)}</span></button>)}</div><h2>{pkg.name}</h2>{pkg.age?<p className="package-age">Ages {pkg.age}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft}/></>:null}
             {step === 'addons' && date ? <AddonsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} /> : null}
             {step === 'details' ? (
-              <DetailsStep draft={draft} settings={state.custom} onDraft={setDraft} />
+              <DetailsStep draft={draft} settings={state.custom} errors={fieldErrors} onDraft={patchDraft} />
             ) : null}
             {step === 'checkout' && quoted && date ? (
               <CheckoutStep pkg={pkg} state={state} date={date} draft={draft} lines={quoted.lines} total={quoted.total} onDraft={setDraft} />
@@ -475,48 +524,86 @@ export function AddonsStep({
 export function DetailsStep({
   draft,
   settings,
+  errors = {},
   onDraft,
 }: {
   draft: WizardDraft;
   settings: CustomMenu;
-  onDraft: (draft: WizardDraft) => void;
+  errors?: Partial<Record<DetailField, string>>;
+  onDraft: (draft: WizardDraft, cleared?: DetailField | DetailField[]) => void;
 }) {
   return (
     <div className="details-sections">
       <section className="detail-block" aria-labelledby="customer-details-heading">
         <h3 id="customer-details-heading">Customer details</h3>
         <div className="field-grid detail-fields">
-          <label className="field full">
+          <label className={`field full${errors.name ? ' is-invalid' : ''}`}>
             Full name
-            <input name="name" maxLength={100} autoComplete="name" value={single(draft, 'name')} onChange={(event) => onDraft(withSingle(draft, 'name', event.target.value))} />
+            <input
+              name="name"
+              data-field="name"
+              maxLength={100}
+              autoComplete="name"
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? 'error-name' : undefined}
+              value={single(draft, 'name')}
+              onChange={(event) => onDraft(withSingle(draft, 'name', event.target.value), 'name')}
+            />
+            {errors.name ? <span id="error-name" className="field-error" role="alert">{errors.name}</span> : null}
           </label>
-          <label className="field full">
+          <label className={`field full${errors.tel ? ' is-invalid' : ''}`}>
             Phone number
-            <span className="phone-field">
+            <span className={`phone-field${errors.tel ? ' is-invalid' : ''}`}>
               <span className="dial-code" aria-hidden="true">
                 <svg className="dial-flag" viewBox="0 0 30 20" focusable="false"><rect width="30" height="20" fill="#8A1538"/><path fill="#fff" d="M0 0h10l2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2H0z"/></svg>
                 <span>+974</span>
               </span>
-              <input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/>
+              <input
+                name="tel"
+                data-field="tel"
+                type="tel"
+                inputMode="numeric"
+                maxLength={8}
+                autoComplete="tel-national"
+                placeholder="8-digit mobile number"
+                aria-invalid={errors.tel ? true : undefined}
+                aria-describedby={errors.tel ? 'error-tel' : undefined}
+                value={single(draft, 'tel')}
+                onChange={(event) => onDraft(withSingle(draft, 'tel', qatarPhone(event.target.value).replace(/\D/g, '').slice(0, 8)), 'tel')}
+              />
             </span>
+            {errors.tel ? <span id="error-tel" className="field-error" role="alert">{errors.tel}</span> : null}
           </label>
-          <label className="field full">
+          <label className={`field full${errors.email ? ' is-invalid' : ''}`}>
             Email
-            <input name="email" required type="email" maxLength={100} autoComplete="email" value={single(draft, 'email')} onChange={(event) => onDraft(withSingle(draft, 'email', event.target.value))} />
+            <input
+              name="email"
+              data-field="email"
+              type="email"
+              maxLength={100}
+              autoComplete="email"
+              aria-invalid={errors.email ? true : undefined}
+              aria-describedby={errors.email ? 'error-email' : undefined}
+              value={single(draft, 'email')}
+              onChange={(event) => onDraft(withSingle(draft, 'email', event.target.value), 'email')}
+            />
+            {errors.email ? <span id="error-email" className="field-error" role="alert">{errors.email}</span> : null}
           </label>
         </div>
       </section>
       <section className="detail-block" aria-labelledby="delivery-details-heading">
         <h3 id="delivery-details-heading">Delivery details</h3>
         <div className="field-grid detail-fields">
-          <label className="field full">
+          <label className={`field full${errors.area ? ' is-invalid' : ''}`}>
             Delivery area
             <ThemedSelect
               name="area"
               label="Delivery area"
               placeholder="Choose an area"
+              invalid={Boolean(errors.area)}
+              describedBy={errors.area ? 'error-area' : undefined}
               value={single(draft, 'area')}
-              onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value))}
+              onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value), 'area')}
             >
               <option value=""></option>
               {deliveryChoices(settings).map((zone) => (
@@ -525,9 +612,36 @@ export function DetailsStep({
                 </optgroup>
               ))}
             </ThemedSelect>
+            {errors.area ? <span id="error-area" className="field-error" role="alert">{errors.area}</span> : null}
           </label>
-          <fieldset className="address-plate full"><legend>Delivery address</legend><p>Use the numbers on your blue address plate.</p><div className="plate-grid">{[['house','Building No.','رقم المبنى'],['zone','Zone','منطقة'],['location','Street','شارع']].map(([key,label,arabic])=><label className="plate-field" key={key}>{label}<span lang="ar" dir="rtl">{arabic}</span><input name={key} inputMode="numeric" maxLength={6} required placeholder="0" value={single(draft,key!)} onChange={event=>onDraft(withSingle(draft,key!,englishDigits(event.target.value).replace(/[^0-9]/g,'')))}/></label>)}</div></fieldset>
-          <DeliveryPin value={single(draft, 'pin')} onChange={(value) => onDraft(withSingle(draft, 'pin', value))} />
+          <fieldset className="address-plate full">
+            <legend>Delivery address</legend>
+            <p>Use the numbers on your blue address plate.</p>
+            <div className="plate-grid">
+              {([['house', 'Building No.', 'رقم المبنى'], ['zone', 'Zone', 'منطقة'], ['location', 'Street', 'شارع']] as const).map(([key, label, arabic]) => (
+                <label className={`plate-field${errors[key] ? ' is-invalid' : ''}`} key={key}>
+                  {label}
+                  <span lang="ar" dir="rtl">{arabic}</span>
+                  <input
+                    name={key}
+                    data-field={key}
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="0"
+                    aria-invalid={errors[key] ? true : undefined}
+                    aria-describedby={errors[key] ? `error-${key}` : undefined}
+                    value={single(draft, key)}
+                    onChange={(event) => onDraft(withSingle(draft, key, englishDigits(event.target.value).replace(/[^0-9]/g, '')), key)}
+                  />
+                  {errors[key] ? <span id={`error-${key}`} className="field-error" role="alert">{errors[key]}</span> : null}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className={errors.pin ? 'is-invalid' : undefined}>
+            <DeliveryPin value={single(draft, 'pin')} onChange={(value) => onDraft(withSingle(draft, 'pin', value), 'pin')} />
+            {errors.pin ? <span id="error-pin" className="field-error" role="alert">{errors.pin}</span> : null}
+          </div>
           <label className="field full">
             Party notes (optional)
             <textarea name="notes" maxLength={600} value={single(draft, 'notes')} onChange={(event) => onDraft(withSingle(draft, 'notes', event.target.value))} />

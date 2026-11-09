@@ -40,7 +40,7 @@ describe('booking wizard', () => {
       },
       pkg,
       state,
-    })).toEqual({ ok: false, message: 'Enter a name and a party location.' });
+    })).toEqual({ ok: false, message: 'Enter your full name.' });
   });
 
   it('renders the date step heading for Mini Play', () => {

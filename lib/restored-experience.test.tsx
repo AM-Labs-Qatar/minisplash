@@ -125,6 +125,16 @@ describe('restored customer experience',()=>{
   expect(html).not.toContain('Doha ·');
   expect(html).not.toContain('Outside Doha ·');
  });
+ it('shows inline red field errors for invalid party details',()=>{
+  const state=freshState();
+  const html=renderToStaticMarkup(<DetailsStep draft={{}} settings={state.custom} errors={{name:'Enter your full name.',tel:'Enter a valid 8-digit Qatar mobile number.',email:'Enter a valid email address.'}} onDraft={()=>{}}/>);
+  expect(html).toContain('field-error');
+  expect(html).toContain('Enter your full name.');
+  expect(html).toContain('Enter a valid 8-digit Qatar mobile number.');
+  expect(html).toContain('Enter a valid email address.');
+  expect(html).toContain('is-invalid');
+  expect(html).toContain('aria-invalid="true"');
+ });
  it('rejects booking without acceptance and persists acceptance on a successful demo booking',async()=>{
   const store=createMemoryStore();try{
    const request={id:'MS-A123456789',packageId:'mini',date:date(),total:1250,draft:details()};

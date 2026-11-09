@@ -80,7 +80,7 @@ describe('booking domain', () => {
   });
 
   it('validDetails rejection for a blank name', () => {
-    expect(validDetails(fields({ name: '   ' }))).toBe('Enter a name and a party location.');
+    expect(validDetails(fields({ name: '   ' }))).toBe('Enter your full name.');
     expect(validDetails(fields())).toBe('');
   });
 

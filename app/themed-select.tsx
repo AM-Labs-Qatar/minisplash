@@ -12,6 +12,8 @@ type Props = {
   label?: string;
   /** Trigger text when value is empty. Defaults to label. */
   placeholder?: string;
+  invalid?: boolean;
+  describedBy?: string;
 };
 
 type OptionProps = { value?: string; label?: string; disabled?: boolean; children?: ReactNode };
@@ -32,7 +34,7 @@ function labeled(node: ReactNode): boolean {
   return Boolean(node);
 }
 
-export function ThemedSelect({ name, value, onChange, children, label = 'Choose an option', placeholder }: Props) {
+export function ThemedSelect({ name, value, onChange, children, label = 'Choose an option', placeholder, invalid = false, describedBy }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const select = useRef<HTMLSelectElement>(null);
   const id = useId();
@@ -53,15 +55,18 @@ export function ThemedSelect({ name, value, onChange, children, label = 'Choose 
   }
 
   return (
-    <span className="themed-select">
+    <span className={`themed-select${invalid ? ' is-invalid' : ''}`}>
       <select ref={select} name={name} value={value} onChange={onChange} hidden aria-hidden="true" tabIndex={-1}>
         {children}
       </select>
       <button
         type="button"
-        className={`select-trigger${empty ? ' is-placeholder' : ''}`}
+        className={`select-trigger${empty ? ' is-placeholder' : ''}${invalid ? ' is-invalid' : ''}`}
+        data-field={name}
         aria-haspopup="dialog"
         aria-controls={id}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onClick={() => dialog.current?.showModal()}
       >
         {trigger}

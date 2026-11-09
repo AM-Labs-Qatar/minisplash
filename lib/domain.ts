@@ -414,14 +414,30 @@ export function canRestore(state: AppState, booking: BookingHold): boolean {
   return booking.items ? booking.items.every((id) => !stock.items.has(id) && !stock.reserved.has(id)) : !stock.bookings.length;
 }
 
-export function validDetails(data: FieldBag): string {
-  if (!data.get('name')?.trim() || !data.get('location')?.trim()) return 'Enter a name and a party location.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((data.get('email')||'').trim())) return 'Enter a valid email address.';
+export type DetailField = 'name' | 'tel' | 'email' | 'area' | 'house' | 'zone' | 'location' | 'pin';
+
+const DETAIL_FIELD_ORDER: DetailField[] = ['name', 'tel', 'email', 'area', 'house', 'zone', 'location', 'pin'];
+
+/** Per-field party details errors for inline form UI. */
+export function detailFieldErrors(data: FieldBag): Partial<Record<DetailField, string>> {
+  const errors: Partial<Record<DetailField, string>> = {};
+  if (!data.get('name')?.trim()) errors.name = 'Enter your full name.';
   const tel = qatarPhone(data.get('tel') || '');
-  if (!/^[34567]\d{7}$/.test(tel)) return 'Enter a valid 8-digit Qatar mobile number.';
-  if (!['house','zone','location'].every(key=>/^\d{1,6}$/.test(englishDigits(data.get(key)||'')))) return 'Enter the building, zone and street numbers.';
-  if (!Object.values(DELIVERY_AREAS).some((areas) => areas.includes(data.get('area') || ''))) return 'Select a delivery area.';
-  if (!parseLocationPin(data.get('pin'))) return 'Drop a delivery pin on the map in Qatar.';
+  if (!/^[34567]\d{7}$/.test(tel)) errors.tel = 'Enter a valid 8-digit Qatar mobile number.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((data.get('email') || '').trim())) errors.email = 'Enter a valid email address.';
+  if (!Object.values(DELIVERY_AREAS).some((areas) => areas.includes(data.get('area') || ''))) errors.area = 'Select a delivery area.';
+  if (!/^\d{1,6}$/.test(englishDigits(data.get('house') || ''))) errors.house = 'Enter the building number.';
+  if (!/^\d{1,6}$/.test(englishDigits(data.get('zone') || ''))) errors.zone = 'Enter the zone number.';
+  if (!/^\d{1,6}$/.test(englishDigits(data.get('location') || ''))) errors.location = 'Enter the street number.';
+  if (!parseLocationPin(data.get('pin'))) errors.pin = 'Drop a delivery pin on the map in Qatar.';
+  return errors;
+}
+
+export function validDetails(data: FieldBag): string {
+  const errors = detailFieldErrors(data);
+  for (const key of DETAIL_FIELD_ORDER) {
+    if (errors[key]) return errors[key]!;
+  }
   return '';
 }
 
