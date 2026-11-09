@@ -593,7 +593,7 @@ export function DetailsStep({
       </section>
       <section className="detail-block" aria-labelledby="delivery-details-heading">
         <h3 id="delivery-details-heading">Delivery details</h3>
-        <p className="muted delivery-fee-note">Delivery is {formatQar(settings.inside)}{settings.outside !== settings.inside ? ` · ${formatQar(settings.outside)} outside Doha` : ''}.</p>
+        <p className="muted delivery-fee-note">Delivery is {formatQar(settings.inside)}{settings.outside !== settings.inside ? ` (${formatQar(settings.outside)} outside Doha)` : ''}.</p>
         <div className="field-grid detail-fields">
           <label className={`field full${errors.area ? ' is-invalid' : ''}`}>
             Delivery area

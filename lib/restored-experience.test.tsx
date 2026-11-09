@@ -122,8 +122,9 @@ describe('restored customer experience',()=>{
   expect(html).toContain('aria-label="Delivery area"');
   expect(html).toContain('Search or choose an area');
   expect(html).toContain('Search areas');
-  expect(html).toContain('Delivery is 100 QAR');
+  expect(html).toContain('Delivery is 100 QAR (150 QAR outside Doha).');
   expect(html).toContain('150 QAR outside Doha');
+  expect(html).not.toContain(' · ');
   expect(html).not.toContain('Choose an option');
   expect(html).not.toContain('Doha ·');
   expect(html).not.toContain('Outside Doha ·');
