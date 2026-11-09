@@ -446,11 +446,11 @@ export function AddonsStep({
           <ThemedSelect
             name={addonField(menu.seating[0]?.name ?? '10 kids')}
             label="Tables & chairs set"
-            placeholder="No extra seating set"
+            placeholder="Select a set"
             value={single(draft, addonField(menu.seating[0]?.name ?? '10 kids'))}
             onChange={(event) => onDraft(withSingle(draft, addonField(menu.seating[0]?.name ?? '10 kids'), event.target.value))}
           >
-            <option value="">No extra seating set</option>
+            <option value="">None</option>
             {menu.seating.map((item) => (
               <option key={item.name} value={item.name}>{item.name} · {formatQar(item.price)}</option>
             ))}
