@@ -82,6 +82,16 @@ describe('restored customer experience',()=>{
   expect(addAddon({'addon-face-painting':['3'],termsAccepted:['yes']},face)).toMatchObject({'addon-face-painting':['3'],termsAccepted:[]});
   expect(addAddon({},face)['addon-face-painting']).toEqual(['1']);
  });
+ it('steps Water Guns quantity with plus and minus instead of a number input',()=>{
+  const state=freshState(),pkg=state.packages[0]!;
+  const html=renderToStaticMarkup(<AddonsStep pkg={pkg} state={state} date={date()} draft={{[addonField('Water Guns (5)')]:['2']}} onDraft={()=>{}}/>);
+  expect(html).toContain('aria-label="Fewer"');
+  expect(html).toContain('aria-label="More"');
+  expect(html).toContain('40 QAR');
+  expect(html).toContain('set of 5');
+  expect(html).not.toContain('type="number"');
+  expect(html).not.toContain('>Quantity<');
+ });
  it('shows package art at checkout and removes an optional add-on without the demo notice',()=>{
   const state=freshState(),pkg=state.packages[0]!;
   const draft={[addonField('Water Filter')]:['1']};

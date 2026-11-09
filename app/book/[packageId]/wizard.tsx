@@ -634,33 +634,24 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
   );
   const quoted = item.hourly ? hourlyQuote(item, value) : null;
   const cap = item.max ?? 1;
+  const stepped = Boolean(item.hourly) || cap > 1;
+  const lessLabel = item.hourly ? 'Fewer hours' : 'Fewer';
+  const moreLabel = item.hourly ? 'More hours' : 'More';
+  const amount = quoted ? quoted.amount : item.price * value;
+  const countLabel = quoted ? quoted.hoursLabel : String(value);
   return (
     <div className="added-addon-row">
       {src ? <img className="addon-thumb" src={src} alt="" /> : <span className="addon-fallback addon-thumb"><Icon name="drop" /></span>}
       <b>{item.label || item.name}</b>
-      {quoted ? (
+      {stepped ? (
         <div className="face-hours">
-          <button type="button" disabled={value <= 1} aria-label="Fewer hours" onClick={() => onDraft(withSingle(draft, field, String(value - 1)))}>−</button>
-          <strong aria-live="polite">{quoted.hoursLabel}</strong>
-          <button type="button" disabled={value >= cap} aria-label="More hours" onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
-          <span>{formatQar(quoted.amount)}</span>
+          <button type="button" disabled={value <= 1} aria-label={lessLabel} onClick={() => onDraft(withSingle(draft, field, String(value - 1)))}>−</button>
+          <strong aria-live="polite">{countLabel}</strong>
+          <button type="button" disabled={value >= cap} aria-label={moreLabel} onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
+          <span>{formatQar(amount)}</span>
         </div>
       ) : <span>{formatQar(item.price)}</span>}
       {!quoted && item.unit ? <small>{item.unit}</small> : null}
-      {!item.hourly && item.max ? (
-        <span className="addon-select">
-          Quantity
-          <input
-            type="number"
-            name={field}
-            min={0}
-            max={item.max}
-            step={1}
-            value={value}
-            onChange={(event) => onDraft(withSingle(draft, field, event.target.value === '0' ? '' : event.target.value))}
-          />
-        </span>
-      ) : null}
       <button type="button" className="remove-addon" aria-label={`Remove ${item.label || item.name}`} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>Remove</button>
     </div>
   );
