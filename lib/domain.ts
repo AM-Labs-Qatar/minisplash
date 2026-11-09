@@ -96,8 +96,8 @@ type GroupConfig = {
 };
 
 const DELIVERY_AREAS: Record<'inside' | 'outside', string[]> = {
-  inside: ['Al Bidda','Al Dafna','Al Hilal','Al Mamoura','Al Mansoura','Al Markhiya','Al Mirqab','Al Muntazah','Al Nasr','Al Sadd','Al Salata','Al Thumama','Bin Mahmoud','Bin Omran','Corniche','Duhail','Legtaifiya','Madinat Khalifa','Msheireb','Najma','Nuaija','Old Airport','Onaiza','Rawdat Al Khail','The Pearl','Umm Ghuwailina','West Bay','Other Doha area'],
-  outside: ['Abu Hamour','Abu Nakhla','Ain Khaled','Al Aziziyah','Al Gharrafa','Al Kharaitiyat','Al Khor','Al Rayyan','Al Ruwais','Al Sakhama','Al Shahaniya','Al Soudan','Al Waab','Al Wakrah','Al Wukair','Dukhan','Education City','Lusail','Mesaieed','Muaither','Rawdat Al Hamama','Simaisma','Umm Al Amad','Umm Qarn','Umm Salal Ali','Umm Salal Mohammed','Other area outside Doha'],
+  inside: ['Al Bidda','Al Dafna','Al Hilal','Al Mamoura','Al Mansoura','Al Markhiya','Al Mirqab','Al Muntazah','Al Nasr','Al Sadd','Al Salata','Al Thumama','Bin Mahmoud','Bin Omran','Corniche','Duhail','Legtaifiya','Madinat Khalifa','Msheireb','Najma','Nuaija','Old Airport','Onaiza','Rawdat Al Khail','The Pearl','Umm Ghuwailina','West Bay','Other Doha'],
+  outside: ['Abu Hamour','Abu Nakhla','Ain Khaled','Al Aziziyah','Al Gharrafa','Al Kharaitiyat','Al Khor','Al Rayyan','Al Ruwais','Al Sakhama','Al Shahaniya','Al Soudan','Al Waab','Al Wakrah','Al Wukair','Dukhan','Education City','Lusail','Mesaieed','Muaither','Rawdat Al Hamama','Simaisma','Umm Al Amad','Umm Qarn','Umm Salal Ali','Umm Salal Mohammed','Outside Doha'],
 };
 
 const WIZARD_GROUPS = [

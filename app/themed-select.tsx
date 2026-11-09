@@ -166,7 +166,16 @@ export function ThemedSelect({
       >
         <div className="select-heading">
           <p className="select-title">{label}</p>
-          <button type="button" className="select-close" aria-label="Close options" onClick={() => dialog.current?.close()}>
+          <button
+            type="button"
+            className="select-close"
+            aria-label="Close options"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              dialog.current?.close();
+            }}
+          >
             <Icon name="close" />
           </button>
         </div>

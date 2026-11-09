@@ -199,7 +199,9 @@
 .select-trigger.is-placeholder{color:var(--muted);font-weight:500}
 .select-trigger .option-side{margin-left:auto;color:var(--muted);font-weight:500}
 .themed-options{border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 40px #20343b28}
-.themed-options.is-searchable{position:fixed;top:var(--picker-top,max(12px,env(safe-area-inset-top,0px)));right:0;bottom:auto;left:0;margin:0 auto;transform:none;width:min(94vw,440px);max-width:calc(100vw - 24px);height:var(--picker-height,min(75dvh,560px));min-height:var(--picker-height,min(75dvh,560px));max-height:var(--picker-height,min(75dvh,560px));display:flex;flex-direction:column;overflow:hidden}
+.themed-options.is-searchable{position:fixed;top:var(--picker-top,max(12px,env(safe-area-inset-top,0px)));right:0;bottom:auto;left:0;margin:0 auto;transform:none;width:min(94vw,440px);max-width:calc(100vw - 24px);height:var(--picker-height,min(75dvh,560px));min-height:var(--picker-height,min(75dvh,560px));max-height:var(--picker-height,min(75dvh,560px));flex-direction:column;overflow:hidden}
+.themed-options.is-searchable:not([open]){display:none}
+.themed-options.is-searchable[open]{display:flex}
 .themed-options.is-searchable .select-heading,.themed-options.is-searchable .select-search{flex:none}
 .themed-options.is-searchable .select-options{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .themed-options .select-heading{gap:12px;padding:14px 14px 12px;background:#f4faf6;border-bottom:1px solid #dceee2}
@@ -219,7 +221,11 @@
 .themed-options .select-search input:focus,.themed-options .select-search input:focus-visible{outline:none;border-color:#2f6f52;box-shadow:0 0 0 3px #def8e680}
 .themed-options .select-search input:-webkit-autofill,.themed-options .select-search input:-webkit-autofill:hover,.themed-options .select-search input:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);caret-color:var(--ink);border:1px solid var(--line);box-shadow:0 0 0 1000px #fffdf7 inset}
 .themed-options .select-empty{margin:8px 10px 12px;color:var(--muted);font-size:.84rem}
-.delivery-fee-note{margin:0 0 12px;font-size:.84rem;line-height:1.4}
+.delivery-fee-note{margin:2px 0 4px;font-size:.84rem;line-height:1.4}
+.detail-fields .field-label{display:block;margin-bottom:6px;font-weight:650;color:inherit}
+.detail-block .delivery-fee-note + .detail-fields{gap:12px}
+.themed-options .select-heading{padding:12px 14px 8px}
+.themed-options .select-search{padding:0 14px 10px}
 @keyframes addon-land{from{background-color:var(--addon-land);transform:translateY(-16px)}to{background-color:transparent;transform:none}}
 @keyframes addon-thumb{from{transform:scale(1.8)}to{transform:none}}
 .added-addon-row{animation:addon-land 240ms cubic-bezier(.2,.7,.2,1) both}
