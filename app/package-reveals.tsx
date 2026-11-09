@@ -4,11 +4,21 @@ import { useEffect } from 'react';
 
 const REVEAL = 'package-reveal';
 const ARRIVED = 'package-arrived';
+const SETTLED = 'package-settled';
 const TARGETS = '.party-card, .booking-guide li';
 
-function markArrived(node: Element) {
-  if (node.classList.contains(ARRIVED)) return;
+function scrolling() {
+  return document.documentElement.classList.contains('is-smooth-scrolling');
+}
+
+function markArrived(node: Element, quiet = false) {
+  if (node.classList.contains(ARRIVED)) {
+    if (quiet) node.classList.add(SETTLED);
+    return;
+  }
   node.classList.add(ARRIVED);
+  // Quiet when View packages is mid-scroll so removing that mode does not restart a bounce.
+  if (quiet || scrolling()) node.classList.add(SETTLED);
 }
 
 export function PackageReveals() {
@@ -18,7 +28,7 @@ export function PackageReveals() {
 
     const nodes = Array.from(document.querySelectorAll(TARGETS));
     for (const node of nodes) {
-      node.classList.remove(ARRIVED, REVEAL);
+      node.classList.remove(ARRIVED, SETTLED, REVEAL);
       node.classList.add(REVEAL);
     }
 
@@ -35,30 +45,33 @@ export function PackageReveals() {
 
     for (const node of nodes) observer.observe(node);
 
-    // First paint / already-in-view: IO can miss a frame after we hide the nodes.
-    const catchUp = () => {
+    const catchUp = (quiet = false) => {
       const viewBottom = window.innerHeight;
       for (const node of nodes) {
-        if (node.classList.contains(ARRIVED)) continue;
+        if (node.classList.contains(ARRIVED)) {
+          if (quiet) node.classList.add(SETTLED);
+          continue;
+        }
         const box = node.getBoundingClientRect();
         if (box.bottom > 0 && box.top < viewBottom) {
-          markArrived(node);
+          markArrived(node, quiet);
           observer.unobserve(node);
         }
       }
     };
+
     const frame = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(catchUp);
+      window.requestAnimationFrame(() => catchUp(false));
     });
 
-    // After View packages scroll ends, settle any cards now in view without fighting the scroll.
-    window.addEventListener('minisplash:smooth-scroll-end', catchUp);
+    const onScrollEnd = () => catchUp(true);
+    window.addEventListener('minisplash:smooth-scroll-end', onScrollEnd);
 
     return () => {
       window.cancelAnimationFrame(frame);
-      window.removeEventListener('minisplash:smooth-scroll-end', catchUp);
+      window.removeEventListener('minisplash:smooth-scroll-end', onScrollEnd);
       observer.disconnect();
-      for (const node of nodes) node.classList.remove(REVEAL, ARRIVED);
+      for (const node of nodes) node.classList.remove(REVEAL, ARRIVED, SETTLED);
     };
   }, []);
 

@@ -150,8 +150,8 @@
 .booking-guide li.package-reveal{opacity:0;transform:translateX(-45px) scale(.75) rotate(-8deg);will-change:transform,opacity}
 .booking-guide li.package-arrived{animation:guide-shoot 560ms cubic-bezier(.18,.85,.3,1.1) both;will-change:auto}
 .booking-guide li:nth-child(2){animation-delay:130ms}.booking-guide li:nth-child(3){animation-delay:260ms}
-/* Keep View packages scrolling at ~60fps: skip pop animations mid-scroll. */
-html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guide li.package-arrived{animation:none;opacity:1;transform:none;will-change:auto}
+/* Keep View packages scrolling at ~60fps, and do not bounce again when scroll ends. */
+html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guide li.package-arrived,.package-arrived.package-settled,.booking-guide li.package-arrived.package-settled{animation:none;opacity:1;transform:none;will-change:auto}
 @keyframes splash-card-pop{0%{opacity:0;transform:translateY(54px) scale(.82) rotate(-3deg)}55%{opacity:1;transform:translateY(-8px) scale(1.025) rotate(1deg)}78%{transform:translateY(3px) scale(.99) rotate(-.4deg)}100%{opacity:1;transform:none}}
 @keyframes guide-shoot{0%{opacity:0;transform:translateX(-45px) translateY(20px) scale(.75) rotate(-8deg)}65%{opacity:1;transform:translateX(5px) translateY(-4px) scale(1.04) rotate(2deg)}100%{opacity:1;transform:none}}
 @media(max-width:600px){.customer-shell #packages > .cards{gap:18px}.product-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
