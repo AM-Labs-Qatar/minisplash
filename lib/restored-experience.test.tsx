@@ -13,7 +13,7 @@ import {landingModel} from './landing';
 import {publicState} from './store/types';
 vi.mock('next/navigation',()=>({useRouter:()=>({push:vi.fn()})}));
 const date=()=>{const now=new Date(today()+'T12:00:00Z');now.setUTCDate(now.getUTCDate()+60);return now.toISOString().slice(0,10)};
-const details=()=>({name:['Test'],tel:['٥٥٥٥١٢٣٤'],location:['٨٧'],house:['٨'],zone:['٥٤'],area:['Al Sadd'],pin:['25.2854,51.5310'],termsAccepted:['yes'],policyVersion:[POLICY_VERSION]});
+const details=()=>({name:['Test'],email:['test@example.com'],tel:['٥٥٥٥١٢٣٤'],location:['٨٧'],house:['٨'],zone:['٥٤'],area:['Al Sadd'],pin:['25.2854,51.5310'],termsAccepted:['yes'],policyVersion:[POLICY_VERSION]});
 describe('restored customer experience',()=>{
  it('normalizes both Arabic numeral keyboards and stores the complete address for staff',()=>{
   expect(englishDigits('٨٧ ۵۴')).toBe('87 54');

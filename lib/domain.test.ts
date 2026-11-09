@@ -20,7 +20,7 @@ function futureDate(): string {
 
 function fields(overrides: Record<string, string> = {}) {
   const values = {
-    name: 'Sara',
+    name: 'Sara', email:'test@example.com',
     location: '87', house:'8', zone:'54',
     tel: '+974 5555 1234',
     area: 'West Bay',

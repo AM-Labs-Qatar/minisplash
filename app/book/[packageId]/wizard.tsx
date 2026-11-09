@@ -1,6 +1,5 @@
 'use client';
 import {ThemedSelect} from '../../themed-select';
-import {PolicyContent} from '../../policy-content';
 import {POLICY_VERSION,englishDigits,qatarPhone} from '../../../lib/customer-policy';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -217,7 +216,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
             );
           })}
         </ol>
-        <form id="booking-form" className="booking-grid" onSubmit={continueWizard}>
+        <form id="booking-form" className={`booking-grid${step==='addons'?' browsing-addons':''}`} onSubmit={continueWizard}>
           <section className="panel wizard-panel">
             {step === 'date' ? (
               <MonthCalendar
@@ -246,7 +245,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
                 <QuoteLines lines={quoted.lines} total={quoted.total} />
                 <p className="notice">{DEMO_CHECKOUT_NOTICE}</p>
                 <div className="last-extras"><h3>Optional add-ons</h3><div className="quick-extras">{[...addonMenu(pkg,state,draft,date!).featured,...addonMenu(pkg,state,draft,date!).rest].filter(item=>!Number(single(draft,addonField(item.name)))).slice(0,4).map(item=><button type="button" className="quick-addon" key={item.name} onClick={()=>setDraft({...withSingle(draft,addonField(item.name),'1'),termsAccepted:[]})}>{productSrc(item.name)?<img src={productSrc(item.name)!} alt=""/>:<span className="addon-fallback"><Icon name="drop"/></span>}<b>{item.label||item.name}</b><span>{formatQar(item.price)}</span><small><Icon name="plus"/> Add to booking</small></button>)}</div></div>
-                <div className="booking-terms"><details><summary>Customer policy · سياسة العملاء</summary><PolicyContent/></details><label><input type="checkbox" checked={single(draft,'termsAccepted')==='yes'} onChange={event=>setDraft({...draft,termsAccepted:[event.target.checked?'yes':''],policyVersion:[POLICY_VERSION]})}/>Check the following box to confirm you have read, understood and agree to the customer policy.</label></div>
+                <div className="booking-terms"><label><input type="checkbox" checked={single(draft,'termsAccepted')==='yes'} onChange={event=>setDraft({...draft,termsAccepted:[event.target.checked?'yes':''],policyVersion:[POLICY_VERSION]})}/><span>Check the following box to confirm you have read, understood and agree to the <a href="/policy" target="_blank" rel="noopener noreferrer">customer policy</a>.</span></label></div>
               </>
             ) : null}
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
@@ -320,7 +319,7 @@ export function MonthCalendar({
           );
         })}
       </div>
-      <p className="muted">Available dates can be booked. Other dates are closed or already full.</p>
+
     </div>
   );
 }
@@ -394,7 +393,7 @@ export function AddonsStep({
           </div>
         </>
       ) : <p className="notice">No additional items are available for this date.</p>}
-      {selected.length ? <section className="selected-addons" aria-label="Added to your party"><h3 className="wizard-subtitle">Added to your party</h3><div className="addon-grid">{selected.map(item=><AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft}/>)}</div></section> : null}
+      {selected.length ? <section className="selected-addons" aria-label="Added to your party"><h3 className="wizard-subtitle">Added to your party</h3><div className="selected-addon-list">{selected.map(item=><AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft}/>)}</div></section> : null}
       {pkg.id === 'custom' ? (
         <>
           <fieldset className="choices">
@@ -488,8 +487,8 @@ function DetailsStep({
         <span className="phone-field"><span>+974</span><input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/></span>
       </label>
       <label className="field">
-        Email (optional)
-        <input name="email" type="email" maxLength={100} autoComplete="email" value={single(draft, 'email')} onChange={(event) => onDraft(withSingle(draft, 'email', event.target.value))} />
+        Email
+        <input name="email" required type="email" maxLength={100} autoComplete="email" value={single(draft, 'email')} onChange={(event) => onDraft(withSingle(draft, 'email', event.target.value))} />
       </label>
       <label className="field">
         Delivery area
@@ -585,8 +584,7 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
     <b>{item.label || item.name}</b><span>{formatQar(item.price)}{item.unit ? ` · ${item.unit}` : ''}</span><small><Icon name="plus"/> Add to party</small>
   </button>;
   return (
-    <div className="addon-card added-addon">
-      {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop"/></span>}
+    <div className="added-addon-row">
       <b>{item.label || item.name}</b>
       <span>{formatQar(item.price)}</span>
       {item.unit ? <small>{item.unit}</small> : null}

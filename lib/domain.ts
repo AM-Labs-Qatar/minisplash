@@ -402,6 +402,7 @@ export function canRestore(state: AppState, booking: BookingHold): boolean {
 
 export function validDetails(data: FieldBag): string {
   if (!data.get('name')?.trim() || !data.get('location')?.trim()) return 'Enter a name and a party location.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((data.get('email')||'').trim())) return 'Enter a valid email address.';
   const tel = qatarPhone(data.get('tel') || '');
   if (!/^[34567]\d{7}$/.test(tel)) return 'Enter a valid 8-digit Qatar mobile number.';
   if (!['house','zone','location'].every(key=>/^\d{1,6}$/.test(englishDigits(data.get(key)||'')))) return 'Enter the building, zone and street numbers.';

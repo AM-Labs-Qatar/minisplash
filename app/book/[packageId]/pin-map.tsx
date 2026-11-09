@@ -116,7 +116,7 @@ export function DeliveryPin({ value, onChange }: { value: string; onChange: (val
   return (
     <fieldset className="pin-fields full">
       <legend>Delivery pin</legend>
-      <div className="pin-actions"><button type="button" className="button small light" disabled={loading||locating} aria-expanded={open} onClick={()=>{if(!open){setOpen(true);if(!value&&!requestedLocation.current){requestedLocation.current=true;locate();}}else setOpen(false);}}><Icon name="pin"/>{loading?'Loading map…':locating?'Finding your location…':open?'Close map':'Open map'}</button></div>
+      <div className="pin-actions"><button type="button" className="button small light" disabled={loading||locating} aria-expanded={open} onClick={()=>{if(!open){setOpen(true);if(!requestedLocation.current){requestedLocation.current=true;locate();}}else setOpen(false);}}><Icon name="pin"/>{loading?'Loading map…':locating?'Finding your location…':open?'Close map':'Open map'}</button></div>
       <div ref={canvasRef} className="pin-map" hidden={!open} tabIndex={-1} aria-label="Map for choosing the party location"/>
       <p className="muted pin-status" role="status">{status}</p>
       <input type="hidden" name="pin" value={value}/>
