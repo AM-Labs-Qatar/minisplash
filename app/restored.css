@@ -207,3 +207,4 @@ html{scroll-behavior:smooth}
 .dial-flag{font-size:1.15rem;line-height:1}
 .error{color:#e10600;background:#ffe8e6;border-radius:8px;padding:8px 10px}
 @media(max-width:660px){.club .booking .field-grid{gap:12px}}
+.review-cover{display:block;width:72px;height:72px;margin:0 auto 12px;object-fit:contain;border-radius:12px;background:#f4faf7}

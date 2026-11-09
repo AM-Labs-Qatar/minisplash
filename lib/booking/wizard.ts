@@ -31,7 +31,6 @@ export const STEP_ACTION: Record<WizardStep, string> = {
   checkout: 'Open Sadad demo',
 };
 
-export const DEMO_CHECKOUT_NOTICE = 'Demo checkout · No charge';
 export const DEMO_GATEWAY_NOTE = 'Demo only. No payment will be collected.';
 export const DECLINE_COPY = 'Demo payment declined. No charge was made. Retry with the sample card or go back.';
 export const NO_MONEY_COPY = 'No money was charged.';

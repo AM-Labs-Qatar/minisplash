@@ -23,7 +23,6 @@ import {
 import { packageCover } from '../../../lib/landing';
 import {
   advanceWizard,
-  DEMO_CHECKOUT_NOTICE,
   DEMO_GATEWAY_NOTE,
   DECLINE_COPY,
   formatPartyDate,
@@ -236,18 +235,8 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
             {step === 'details' ? (
               <DetailsStep draft={draft} settings={state.custom} onDraft={setDraft} />
             ) : null}
-            {step === 'checkout' && quoted ? (
-              <>
-                <div className="review-details">
-                  <b>{single(draft, 'name')}</b>
-                  <span>{single(draft, 'tel')}</span>
-                  <span>Building {single(draft,'house')} · Zone {single(draft,'zone')} · Street {single(draft,'location')} · {single(draft,'area')}</span>
-                </div>
-                <QuoteLines lines={quoted.lines} total={quoted.total} />
-                <p className="notice">{DEMO_CHECKOUT_NOTICE}</p>
-                <div className="last-extras"><h3>Optional add-ons</h3><div className="quick-extras">{[...addonMenu(pkg,state,draft,date!).featured,...addonMenu(pkg,state,draft,date!).rest].filter(item=>!Number(single(draft,addonField(item.name)))).slice(0,4).map(item=><button type="button" className="quick-addon" key={item.name} onClick={()=>setDraft({...withSingle(draft,addonField(item.name),'1'),termsAccepted:[]})}>{productSrc(item.name)?<img src={productSrc(item.name)!} alt=""/>:<span className="addon-fallback"><Icon name="drop"/></span>}<b>{item.label||item.name}</b><span>{formatQar(item.price)}</span><small><Icon name="plus"/> Add to booking</small></button>)}</div></div>
-                <div className="booking-terms"><label><input type="checkbox" checked={single(draft,'termsAccepted')==='yes'} onChange={event=>setDraft({...draft,termsAccepted:[event.target.checked?'yes':''],policyVersion:[POLICY_VERSION]})}/><span>Check the following box to confirm you have read, understood and agree to the <a href="/policy" target="_blank" rel="noopener noreferrer">customer policy</a>.</span></label></div>
-              </>
+            {step === 'checkout' && quoted && date ? (
+              <CheckoutStep pkg={pkg} state={state} date={date} draft={draft} lines={quoted.lines} total={quoted.total} onDraft={setDraft} />
             ) : null}
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
             <div className="wizard-actions">
@@ -636,6 +625,59 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
       ) : null}
       <button type="button" className="remove-addon" aria-label={`Remove ${item.label || item.name}`} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>Remove</button>
     </div>
+  );
+}
+
+function CheckoutStep({
+  pkg,
+  state,
+  date,
+  draft,
+  lines,
+  total,
+  onDraft,
+}: {
+  pkg: PartyPackage;
+  state: AppState;
+  date: string;
+  draft: WizardDraft;
+  lines: QuoteLine[];
+  total: number;
+  onDraft: (draft: WizardDraft) => void;
+}) {
+  const menu = addonMenu(pkg, state, draft, date);
+  const extras = [...menu.featured, ...menu.rest];
+  const chosen = extras.filter((item) => Number(single(draft, addonField(item.name))) > 0);
+  const offers = extras.filter((item) => !Number(single(draft, addonField(item.name)))).slice(0, 4);
+  return (
+    <>
+      <img className="review-cover" src={packageCover(pkg.art)} alt="" />
+      <div className="review-details">
+        <b>{single(draft, 'name')}</b>
+        <span>{single(draft, 'tel')}</span>
+        <span>Building {single(draft, 'house')} · Zone {single(draft, 'zone')} · Street {single(draft, 'location')} · {single(draft, 'area')}</span>
+      </div>
+      <QuoteLines lines={lines} total={total} />
+      {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}</div> : null}
+      <div className="last-extras">
+        <h3>Optional add-ons</h3>
+        <div className="quick-extras">
+          {offers.map((item) => {
+            const src = productSrc(item.name);
+            const detail = offerDetail(item);
+            return (
+              <button type="button" className="quick-addon" key={item.name} onClick={() => onDraft(addAddon(draft, item))}>
+                {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop" /></span>}
+                <b>{item.label || item.name}</b>
+                <span>{formatQar(item.price)}{detail ? ` · ${detail}` : ''}</span>
+                <small><Icon name="plus" /> Add to booking</small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="booking-terms"><label><input type="checkbox" checked={single(draft, 'termsAccepted') === 'yes'} onChange={(event) => onDraft({ ...draft, termsAccepted: [event.target.checked ? 'yes' : ''], policyVersion: [POLICY_VERSION] })} /><span>Check the following box to confirm you have read, understood and agree to the <a href="/policy" target="_blank" rel="noopener noreferrer">customer policy</a>.</span></label></div>
+    </>
   );
 }
 
