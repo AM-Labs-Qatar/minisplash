@@ -120,10 +120,15 @@ describe('restored customer experience',()=>{
   expect(html).toContain('dial-code');
   expect(html).toContain('+974');
   expect(html).toContain('aria-label="Delivery area"');
-  expect(html).toContain('Choose an area');
+  expect(html).toContain('Search or choose an area');
+  expect(html).toContain('Search areas');
+  expect(html).toContain('Delivery is 100 QAR');
+  expect(html).toContain('150 QAR outside Doha');
   expect(html).not.toContain('Choose an option');
   expect(html).not.toContain('Doha ·');
   expect(html).not.toContain('Outside Doha ·');
+  expect(html).not.toContain('<small>Doha</small>');
+  expect(html).not.toContain('<optgroup');
  });
  it('shows inline red field errors for invalid party details',()=>{
   const state=freshState();

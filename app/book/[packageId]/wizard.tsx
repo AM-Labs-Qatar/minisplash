@@ -593,23 +593,24 @@ export function DetailsStep({
       </section>
       <section className="detail-block" aria-labelledby="delivery-details-heading">
         <h3 id="delivery-details-heading">Delivery details</h3>
+        <p className="muted delivery-fee-note">Delivery is {formatQar(settings.inside)}{settings.outside !== settings.inside ? ` · ${formatQar(settings.outside)} outside Doha` : ''}.</p>
         <div className="field-grid detail-fields">
           <label className={`field full${errors.area ? ' is-invalid' : ''}`}>
             Delivery area
             <ThemedSelect
               name="area"
               label="Delivery area"
-              placeholder="Choose an area"
+              placeholder="Search or choose an area"
+              searchable
+              emptyFallback={{ value: 'Other area outside Doha', label: 'Outside Doha' }}
               invalid={Boolean(errors.area)}
               describedBy={errors.area ? 'error-area' : undefined}
               value={single(draft, 'area')}
               onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value), 'area')}
             >
               <option value=""></option>
-              {deliveryChoices(settings).map((zone) => (
-                <optgroup key={zone.zone} label={zone.label}>
-                  {zone.areas.map((area) => <option key={area} value={area}>{area}</option>)}
-                </optgroup>
+              {deliveryChoices(settings).flatMap((zone) => zone.areas).map((area) => (
+                <option key={area} value={area}>{area}</option>
               ))}
             </ThemedSelect>
             {errors.area ? <span id="error-area" className="field-error" role="alert">{errors.area}</span> : null}

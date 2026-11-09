@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, isValidElement, useId, useRef, type ReactNode, type ChangeEvent } from 'react';
+import { Children, isValidElement, useId, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
 import { Icon } from './icons';
 
 type Props = {
@@ -14,6 +14,10 @@ type Props = {
   placeholder?: string;
   invalid?: boolean;
   describedBy?: string;
+  /** Show a filter field and narrow the option list as the guest types. */
+  searchable?: boolean;
+  /** Shown as the only choice when a search query matches nothing. */
+  emptyFallback?: { value: string; label: string };
 };
 
 type OptionProps = { value?: string; label?: string; disabled?: boolean; children?: ReactNode };
@@ -34,16 +38,44 @@ function labeled(node: ReactNode): boolean {
   return Boolean(node);
 }
 
-export function ThemedSelect({ name, value, onChange, children, label = 'Choose an option', placeholder, invalid = false, describedBy }: Props) {
+function labelText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(labelText).join(' ');
+  if (isValidElement<{ children?: ReactNode }>(node)) return labelText(node.props.children);
+  return '';
+}
+
+export function ThemedSelect({
+  name,
+  value,
+  onChange,
+  children,
+  label = 'Choose an option',
+  placeholder,
+  invalid = false,
+  describedBy,
+  searchable = false,
+  emptyFallback,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const select = useRef<HTMLSelectElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const id = useId();
+  const [query, setQuery] = useState('');
   const items = options(children);
   // Keep an empty-value row only when it has copy (e.g. "No extra seating set").
   const choices = items.filter((item) => item.value !== '' || labeled(item.label));
   const selected = items.find((item) => item.value === value);
   const empty = !value;
   const trigger = empty ? (placeholder ?? label) : selected?.label ?? placeholder ?? label;
+  const needle = query.trim().toLowerCase();
+  const filtered = searchable && needle
+    ? choices.filter((item) => labelText(item.label).toLowerCase().includes(needle))
+    : choices;
+  const showFallback = Boolean(searchable && emptyFallback && needle && filtered.length === 0);
+  const visible = showFallback && emptyFallback
+    ? [{ value: emptyFallback.value, label: emptyFallback.label, group: '', disabled: false }]
+    : filtered;
 
   function choose(next: string) {
     const element = select.current;
@@ -51,7 +83,16 @@ export function ThemedSelect({ name, value, onChange, children, label = 'Choose 
       element.value = next;
       onChange({ target: element, currentTarget: element } as ChangeEvent<HTMLSelectElement>);
     }
+    setQuery('');
     dialog.current?.close();
+  }
+
+  function open() {
+    setQuery('');
+    dialog.current?.showModal();
+    if (searchable) {
+      window.requestAnimationFrame(() => searchRef.current?.focus());
+    }
   }
 
   return (
@@ -67,7 +108,7 @@ export function ThemedSelect({ name, value, onChange, children, label = 'Choose 
         aria-controls={id}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        onClick={() => dialog.current?.showModal()}
+        onClick={open}
       >
         {trigger}
         <Icon name="down" />
@@ -77,6 +118,7 @@ export function ThemedSelect({ name, value, onChange, children, label = 'Choose 
         ref={dialog}
         className="themed-options"
         aria-label={label}
+        onClose={() => setQuery('')}
         onClick={(event) => {
           event.stopPropagation();
           if (event.target === dialog.current) dialog.current?.close();
@@ -88,10 +130,29 @@ export function ThemedSelect({ name, value, onChange, children, label = 'Choose 
             <Icon name="close" />
           </button>
         </div>
+        {searchable ? (
+          <div className="select-search">
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              placeholder="Search areas"
+              aria-label={`Search ${label.toLowerCase()}`}
+              autoComplete="off"
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  if (visible.length === 1 && !visible[0]!.disabled) choose(visible[0]!.value);
+                }
+              }}
+            />
+          </div>
+        ) : null}
         <div className="select-options">
-          {choices.map((item, index) => (
+          {visible.map((item, index) => (
             <span key={item.value + index}>
-              {item.group !== choices[index - 1]?.group && item.group ? <small>{item.group}</small> : null}
+              {!searchable && item.group !== visible[index - 1]?.group && item.group ? <small>{item.group}</small> : null}
               <button
                 type="button"
                 disabled={item.disabled}
@@ -107,6 +168,9 @@ export function ThemedSelect({ name, value, onChange, children, label = 'Choose 
               </button>
             </span>
           ))}
+          {searchable && needle && !showFallback && visible.length === 0 ? (
+            <p className="select-empty">No matching areas.</p>
+          ) : null}
         </div>
       </dialog>
     </span>
