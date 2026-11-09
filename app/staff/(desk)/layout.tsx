@@ -13,19 +13,19 @@ export default async function StaffDeskLayout({ children }: { children: ReactNod
   const token = jar.get(STAFF_SESSION_COOKIE)?.value;
   if (!sessionIsValid(token, readStaffEnv(process.env))) redirect('/staff/login');
   return (
-    <div className="shell club admin-shell">
+    <div className="shell club admin-shell staff-workspace">
       <a className="skip" href="#staff-desk">Skip to content</a>
-      <header className="top">
-        <div className="wrap top-inner">
-          <h1 className="brand">Staff desk</h1>
-          <StaffNav />
+      <header className="staff-sidebar">
+        <div className="sidebar-inner">
+          <a className="staff-brand" href="/staff/bookings"><img src="/assets/brand-logo.png" alt="Mini Splash"/><span>Staff workspace</span></a>
+          <StaffNav /><a className="customer-site-link" href="/" target="_blank" rel="noopener noreferrer">Open customer website ↗</a>
           <form action={signOutStaff}>
             <button className="button small" type="submit">Log out</button>
           </form>
         </div>
       </header>
       <main id="staff-desk" data-staff-shell className="admin" tabIndex={-1}>
-        <div className="wrap">{children}</div>
+        <div className="staff-content">{children}</div>
       </main>
     </div>
   );
