@@ -51,8 +51,12 @@ export function PackageReveals() {
       window.requestAnimationFrame(catchUp);
     });
 
+    // After View packages scroll ends, settle any cards now in view without fighting the scroll.
+    window.addEventListener('minisplash:smooth-scroll-end', catchUp);
+
     return () => {
       window.cancelAnimationFrame(frame);
+      window.removeEventListener('minisplash:smooth-scroll-end', catchUp);
       observer.disconnect();
       for (const node of nodes) node.classList.remove(REVEAL, ARRIVED);
     };
