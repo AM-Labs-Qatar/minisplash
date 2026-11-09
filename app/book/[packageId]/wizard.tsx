@@ -330,21 +330,31 @@ function ItemsStep({
   return (
     <>
       {pkg.id !== 'custom' ? (
-        <section className="included" aria-label="Included with your package"><ul>{['Floor mat','Artificial grass','Fencing','Small towels','Female supervisor'].map(feature=><li key={feature}><Icon name="check"/>{feature}</li>)}</ul></section>
+        <section className="included">
+          <h3>Included with your package</h3>
+          <ul>
+            {['Floor mat', 'Artificial grass', 'Fencing', 'Small towels', 'Female supervisor'].map((feature) => (
+              <li key={feature}><Icon name="check" />{feature}</li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       {pkg.fixed.length ? (
-        <div className="line-items product-list">
-          {pkg.fixed.map((item) => {
-            const src = productSrc(item);
-            if (!src) return <span className="pill" key={item}>{item}</span>;
-            return (
-              <figure key={item}>
-                <img src={src} alt="" />
-                <figcaption>{item}</figcaption>
-              </figure>
-            );
-          })}
-        </div>
+        <section className="package-lineup" aria-labelledby="package-lineup-heading">
+          <h3 id="package-lineup-heading">In this package</h3>
+          <div className="line-items product-list">
+            {pkg.fixed.map((item) => {
+              const src = productSrc(item);
+              if (!src) return <span className="pill" key={item}>{item}</span>;
+              return (
+                <figure key={item}>
+                  <img src={src} alt="" />
+                  <figcaption>{item}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+        </section>
       ) : null}
       {itemGroups(pkg, state.custom).map((group) => (
         <ChoiceGroup key={group.id} group={group} state={state} date={date} draft={draft} onDraft={onDraft} />

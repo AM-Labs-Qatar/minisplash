@@ -52,6 +52,8 @@ describe('restored customer experience',()=>{
   const state=freshState();const html=renderToStaticMarkup(<BookingWizard pkg={state.packages[0]!} state={state} initialDate={date()}/>);
   expect(html).toContain('Choose a package');for(const pkg of state.packages)expect(html).toContain(pkg.name);
   expect(html).toContain('Floor mat');expect(html).toContain('<ul>');expect(html).not.toContain('panel summary');
+  expect(html).toContain('Included with your package');
+  expect(html).toContain('In this package');
   expect(html).not.toContain('Qatar time');
  });
  it('offers Face Painting from 2 hours and steps the hours after it is added',()=>{
