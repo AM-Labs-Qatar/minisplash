@@ -75,12 +75,20 @@ export type AdminRequest = {
   bookings: Array<{ id: string; status: string }>;
 };
 
+export type StaffSessionRow = {
+  expiresAt: number;
+  secretTag: string;
+};
+
 export type ClubStore = {
   load(): Promise<ClubSnapshot>;
   save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
   book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
   setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
   updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot>;
+  putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void>;
+  readStaffSession(tokenHash: string): Promise<StaffSessionRow | null>;
+  deleteStaffSession(tokenHash: string): Promise<void>;
   close(): void;
 };
 

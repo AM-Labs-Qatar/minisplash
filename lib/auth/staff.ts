@@ -1,8 +1,11 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { ClubStore } from '../store/types';
 
 export const STAFF_SESSION_COOKIE = 'ms_staff';
+export const STAFF_SESSION_MAX_AGE = 60 * 60 * 12;
 
 const CREDENTIAL_HEX = /^[a-f0-9]{64}$/i;
+const SESSION_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 export type StaffEnv = {
   STAFF_USERNAME?: string;
@@ -21,7 +24,7 @@ export type StaffSessionCookie = {
   secure: boolean;
   sameSite: 'lax';
   path: '/staff';
-  maxAge?: 0;
+  maxAge: number;
 };
 
 export function readStaffEnv(source: NodeJS.ProcessEnv): StaffEnv {
@@ -43,26 +46,61 @@ function staffSecret(env: StaffEnv): Buffer | null {
   return null;
 }
 
-function presentedDigest(token: string | undefined, expected: Buffer): Buffer {
-  if (token && CREDENTIAL_HEX.test(token)) {
-    const decoded = Buffer.from(token, 'hex');
-    if (decoded.length === expected.length) return decoded;
-  }
-  return digest(token ?? '');
+function sessionTag(secret: Buffer): Buffer {
+  return createHmac('sha256', secret).update('minisplash-staff-session-v1').digest();
 }
 
-export function loginStaff(username: string, password: string, env: StaffEnv): StaffLoginResult {
+function hashToken(token: string | undefined): string | null {
+  if (!token || !SESSION_TOKEN.test(token)) return null;
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function tagMatches(expected: Buffer, stored: string): boolean {
+  if (!CREDENTIAL_HEX.test(stored)) return false;
+  const presented = Buffer.from(stored, 'hex');
+  return presented.length === expected.length && timingSafeEqual(presented, expected);
+}
+
+export async function loginStaff(
+  username: string,
+  password: string,
+  env: StaffEnv,
+  store: ClubStore,
+  now = Date.now(),
+): Promise<StaffLoginResult> {
   const expected = staffSecret(env);
   if (!expected) return { ok: false, status: 503 };
   const supplied = digest(`${username}:${password}`);
   if (!timingSafeEqual(supplied, expected)) return { ok: false, status: 401 };
-  return { ok: true, token: expected.toString('hex') };
+  const token = randomBytes(32).toString('base64url');
+  const tokenHash = hashToken(token);
+  if (!tokenHash) return { ok: false, status: 503 };
+  await store.putStaffSession(tokenHash, now + STAFF_SESSION_MAX_AGE * 1000, sessionTag(expected).toString('hex'), now);
+  return { ok: true, token };
 }
 
-export function sessionIsValid(token: string | undefined, env: StaffEnv): boolean {
-  const expected = staffSecret(env);
-  if (!expected) return false;
-  return timingSafeEqual(presentedDigest(token, expected), expected);
+export async function sessionIsValid(
+  token: string | undefined,
+  env: StaffEnv,
+  store: ClubStore,
+  now = Date.now(),
+): Promise<boolean> {
+  const secret = staffSecret(env);
+  const tokenHash = hashToken(token);
+  if (!secret || !tokenHash) return false;
+  const row = await store.readStaffSession(tokenHash);
+  if (!row) return false;
+  if (row.expiresAt <= now || !tagMatches(sessionTag(secret), row.secretTag)) {
+    await store.deleteStaffSession(tokenHash);
+    return false;
+  }
+  return true;
+}
+
+export async function revokeStaffSession(token: string | undefined, store: ClubStore): Promise<void> {
+  const tokenHash = hashToken(token);
+  if (!tokenHash) return;
+  await store.deleteStaffSession(tokenHash);
 }
 
 export function staffSessionCookie(token: string, production: boolean): StaffSessionCookie {
@@ -73,6 +111,7 @@ export function staffSessionCookie(token: string, production: boolean): StaffSes
     secure: production,
     sameSite: 'lax',
     path: '/staff',
+    maxAge: STAFF_SESSION_MAX_AGE,
   };
 }
 

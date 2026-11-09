@@ -7,3 +7,9 @@ CREATE TABLE IF NOT EXISTS club_document (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   body TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS staff_session (
+  token_hash TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  secret_tag TEXT NOT NULL
+);

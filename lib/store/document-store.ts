@@ -78,6 +78,35 @@ export function createDocumentStore(driver: SqlDriver): ClubStore {
     async updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAdmin(state, input));
     },
+    async putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void> {
+      assertSessionHash(tokenHash);
+      assertSessionTag(secretTag);
+      assertSessionTime(expiresAt);
+      assertSessionTime(now);
+      await inTx(async (tx) => {
+        await tx.run('DELETE FROM staff_session WHERE expires_at <= ?', [now]);
+        await tx.run(
+          'INSERT INTO staff_session (token_hash, expires_at, secret_tag) VALUES (?, ?, ?)',
+          [tokenHash, expiresAt, secretTag],
+        );
+      });
+    },
+    async readStaffSession(tokenHash: string): Promise<{ expiresAt: number; secretTag: string } | null> {
+      if (!SESSION_HASH.test(tokenHash)) return null;
+      return inTx(async (tx) => {
+        const row = await tx.get('SELECT expires_at, secret_tag FROM staff_session WHERE token_hash = ?', [tokenHash]);
+        if (!row || typeof row.secret_tag !== 'string') return null;
+        const expiresAt = integerValue(row.expires_at);
+        if (expiresAt == null) return null;
+        return { expiresAt, secretTag: row.secret_tag };
+      });
+    },
+    async deleteStaffSession(tokenHash: string): Promise<void> {
+      if (!SESSION_HASH.test(tokenHash)) return;
+      await inTx(async (tx) => {
+        await tx.run('DELETE FROM staff_session WHERE token_hash = ?', [tokenHash]);
+      });
+    },
     close(): void {
       driver.close();
     },
@@ -130,9 +159,28 @@ function copyState(state: ClubState): ClubState {
 }
 
 function readVersion(value: unknown): number {
-  const version = typeof value === 'bigint' ? Number(value) : value;
-  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-    throw new StoreError('Stored club version is unreadable.', 500);
-  }
+  const version = integerValue(value);
+  if (version == null || version < 1) throw new StoreError('Stored club version is unreadable.', 500);
   return version;
+}
+
+const SESSION_HASH = /^[a-f0-9]{64}$/;
+const SESSION_TAG = /^[a-f0-9]{64}$/;
+
+function assertSessionHash(tokenHash: string): void {
+  if (!SESSION_HASH.test(tokenHash)) throw new StoreError('Invalid staff session.', 400);
+}
+
+function assertSessionTag(secretTag: string): void {
+  if (!SESSION_TAG.test(secretTag)) throw new StoreError('Invalid staff session.', 400);
+}
+
+function assertSessionTime(value: number): void {
+  if (!Number.isInteger(value) || value < 0) throw new StoreError('Invalid staff session.', 400);
+}
+
+function integerValue(value: unknown): number | null {
+  if (typeof value === 'bigint' && value <= BigInt(Number.MAX_SAFE_INTEGER) && value >= 0n) return Number(value);
+  if (typeof value === 'number' && Number.isInteger(value)) return value;
+  return null;
 }

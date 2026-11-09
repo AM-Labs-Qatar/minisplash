@@ -22,7 +22,7 @@ export type DeskFormState = { ok: true; message: string } | { ok: false; status:
 
 async function requireStaff(): Promise<void> {
   const jar = await cookies();
-  if (!sessionIsValid(jar.get(STAFF_SESSION_COOKIE)?.value, readStaffEnv(process.env))) redirect('/staff/login');
+  if (!(await sessionIsValid(jar.get(STAFF_SESSION_COOKIE)?.value, readStaffEnv(process.env), sharedClubStore()))) redirect('/staff/login');
 }
 
 export async function loadStaffDesk(): Promise<ClubSnapshot> {

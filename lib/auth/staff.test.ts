@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { createMemoryStore } from '../store/memory-store';
+import type { ClubStore } from '../store/types';
 import {
   clearStaffSessionCookie,
   loginStaff,
+  revokeStaffSession,
   sessionIsValid,
+  STAFF_SESSION_MAX_AGE,
   staffSessionCookie,
   type StaffEnv,
 } from './staff';
@@ -12,56 +16,113 @@ function sha256hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+async function withStore(run: (store: ClubStore) => Promise<void>): Promise<void> {
+  const store = createMemoryStore();
+  try {
+    await run(store);
+  } finally {
+    store.close();
+  }
+}
+
 describe('staff credentials', () => {
-  it('timingSafeEqual accepts the username and password digest and rejects a mismatch', () => {
+  it('issues an expiring session token that is not the password digest', async () => {
     const env: StaffEnv = { STAFF_USERNAME: 'ada', STAFF_PASSWORD: 'secret' };
-    const token = sha256hex('ada:secret');
-    expect(loginStaff('ada', 'secret', env)).toEqual({ ok: true, token });
-    expect(sessionIsValid(token, env)).toBe(true);
-    expect(loginStaff('ada', 'nope', env)).toEqual({ ok: false, status: 401 });
-    expect(loginStaff('ada', 'secret-but-longer', env)).toEqual({ ok: false, status: 401 });
-    expect(sessionIsValid('abc', env)).toBe(false);
-    expect(sessionIsValid(undefined, env)).toBe(false);
+    const digest = sha256hex('ada:secret');
+    const issuedAt = 1_700_000_000_000;
+    await withStore(async (store) => {
+      const first = await loginStaff('ada', 'secret', env, store, issuedAt);
+      const second = await loginStaff('ada', 'secret', env, store, issuedAt);
+      expect(first).toMatchObject({ ok: true });
+      expect(second).toMatchObject({ ok: true });
+      if (!first.ok || !second.ok) return;
+      expect(first.token).not.toBe(digest);
+      expect(first.token).not.toBe(second.token);
+      expect(JSON.stringify(await store.load())).not.toContain(first.token);
+      expect(await sessionIsValid(first.token, env, store, issuedAt)).toBe(true);
+      expect(await sessionIsValid(first.token, env, store, issuedAt + STAFF_SESSION_MAX_AGE * 1000 - 1)).toBe(true);
+      expect(await sessionIsValid(first.token, env, store, issuedAt + STAFF_SESSION_MAX_AGE * 1000)).toBe(false);
+      expect(await sessionIsValid(digest, env, store, issuedAt)).toBe(false);
+      expect(await sessionIsValid('abc', env, store, issuedAt)).toBe(false);
+      expect(await sessionIsValid(undefined, env, store, issuedAt)).toBe(false);
+      expect(await loginStaff('ada', 'nope', env, store, issuedAt)).toEqual({ ok: false, status: 401 });
+      expect(await loginStaff('ada', 'secret-but-longer', env, store, issuedAt)).toEqual({ ok: false, status: 401 });
+    });
   });
 
-  it('timingSafeEqual accepts STAFF_CREDENTIAL_SHA256 ahead of the password pair', () => {
-    const token = sha256hex('other:pw');
+  it('accepts STAFF_CREDENTIAL_SHA256 ahead of the password pair and drops sessions when it changes', async () => {
+    const digest = sha256hex('other:pw');
     const env: StaffEnv = {
-      STAFF_CREDENTIAL_SHA256: token.toUpperCase(),
+      STAFF_CREDENTIAL_SHA256: digest.toUpperCase(),
       STAFF_USERNAME: 'ada',
       STAFF_PASSWORD: 'secret',
     };
-    expect(loginStaff('ada', 'secret', env)).toEqual({ ok: false, status: 401 });
-    expect(loginStaff('other', 'pw', env)).toEqual({ ok: true, token });
-    expect(sessionIsValid(token, env)).toBe(true);
-    expect(sessionIsValid('f'.repeat(64), env)).toBe(false);
+    await withStore(async (store) => {
+      expect(await loginStaff('ada', 'secret', env, store)).toEqual({ ok: false, status: 401 });
+      const login = await loginStaff('other', 'pw', env, store);
+      expect(login.ok).toBe(true);
+      if (!login.ok) return;
+      expect(login.token).not.toBe(digest);
+      expect(await sessionIsValid(login.token, env, store)).toBe(true);
+      expect(await sessionIsValid(digest, env, store)).toBe(false);
+      expect(await sessionIsValid('f'.repeat(64), env, store)).toBe(false);
+      const rotated: StaffEnv = { STAFF_CREDENTIAL_SHA256: sha256hex('other:next') };
+      expect(await sessionIsValid(login.token, rotated, store)).toBe(false);
+      expect(await sessionIsValid(login.token, env, store)).toBe(false);
+    });
   });
 
-  it('returns 503 when staff env is missing', () => {
-    expect(loginStaff('ada', 'secret', {})).toEqual({ ok: false, status: 503 });
-    expect(loginStaff('ada', 'secret', { STAFF_USERNAME: 'ada' })).toEqual({ ok: false, status: 503 });
-    expect(loginStaff('ada', 'secret', { STAFF_CREDENTIAL_SHA256: 'not-a-hash' })).toEqual({ ok: false, status: 503 });
-    expect(sessionIsValid(sha256hex('ada:secret'), {})).toBe(false);
+  it('revokes one session without ending another login', async () => {
+    const env: StaffEnv = { STAFF_USERNAME: 'ada', STAFF_PASSWORD: 'secret' };
+    await withStore(async (store) => {
+      const desk = await loginStaff('ada', 'secret', env, store);
+      const phone = await loginStaff('ada', 'secret', env, store);
+      if (!desk.ok || !phone.ok) throw new Error('expected both logins to succeed');
+      await revokeStaffSession(desk.token, store);
+      expect(await sessionIsValid(desk.token, env, store)).toBe(false);
+      expect(await sessionIsValid(phone.token, env, store)).toBe(true);
+    });
   });
 
-  it('uses the password pair when the credential hash is not 64 hex characters', () => {
+  it('returns 503 when staff env is missing and does not accept a digest as a session', async () => {
+    await withStore(async (store) => {
+      expect(await loginStaff('ada', 'secret', {}, store)).toEqual({ ok: false, status: 503 });
+      expect(await loginStaff('ada', 'secret', { STAFF_USERNAME: 'ada' }, store)).toEqual({ ok: false, status: 503 });
+      expect(await loginStaff('ada', 'secret', { STAFF_CREDENTIAL_SHA256: 'not-a-hash' }, store)).toEqual({ ok: false, status: 503 });
+      expect(await sessionIsValid(sha256hex('ada:secret'), {}, store)).toBe(false);
+    });
+  });
+
+  it('uses the password pair when the credential hash is not 64 hex characters', async () => {
     const env: StaffEnv = {
       STAFF_CREDENTIAL_SHA256: 'zz',
       STAFF_USERNAME: 'ada',
       STAFF_PASSWORD: 'secret',
     };
-    expect(loginStaff('ada', 'secret', env)).toEqual({ ok: true, token: sha256hex('ada:secret') });
+    await withStore(async (store) => {
+      const login = await loginStaff('ada', 'secret', env, store);
+      expect(login.ok).toBe(true);
+      if (!login.ok) return;
+      expect(login.token).not.toBe(sha256hex('ada:secret'));
+      expect(await sessionIsValid(login.token, env, store)).toBe(true);
+    });
   });
 
-  it('sets an httpOnly cookie and sets secure only in production', () => {
-    const token = sha256hex('ada:secret');
+  it('sets an httpOnly expiring cookie and sets secure only in production', () => {
+    const token = 'opaque-session-token';
     const production = staffSessionCookie(token, true);
     const development = staffSessionCookie(token, false);
-    expect(production.httpOnly).toBe(true);
-    expect(production.secure).toBe(true);
-    expect(production.path).toBe('/staff');
+    expect(production).toMatchObject({
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/staff',
+      maxAge: STAFF_SESSION_MAX_AGE,
+      value: token,
+    });
     expect(development.httpOnly).toBe(true);
     expect(development.secure).toBe(false);
+    expect(development.maxAge).toBe(STAFF_SESSION_MAX_AGE);
     expect(clearStaffSessionCookie(true)).toMatchObject({
       httpOnly: true,
       secure: true,
