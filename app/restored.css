@@ -251,12 +251,12 @@
 .phone-field:focus-within{border-color:#2f6f52;box-shadow:0 0 0 3px #def8e680}
 .club .booking .phone-field input,.phone-field input{flex:1;min-width:0;width:100%;border:0;background:transparent;box-shadow:none;outline:none;padding:10px 0;min-height:44px;border-radius:0}
 .error{color:#e10600;background:#ffe8e6;border-radius:8px;padding:8px 10px}
-.field-error{display:block;margin-top:6px;color:#c62828;font-size:.78rem;font-weight:600;line-height:1.35}
-.field.is-invalid input,.field.is-invalid textarea,.field.is-invalid .select-trigger,.themed-select.is-invalid .select-trigger{border-color:#d32f2f;box-shadow:0 0 0 1px #d32f2f33}
-.phone-field.is-invalid{border-color:#d32f2f;box-shadow:0 0 0 1px #d32f2f33}
-.plate-field.is-invalid input{border-color:#ff8a80;box-shadow:0 0 0 1px #ff8a8033}
-.plate-field .field-error{color:#ffcdd2;font-weight:650}
-.is-invalid .pin-actions .button{border-color:#d32f2f;color:#c62828}
+.field-error{display:block;margin-top:6px;color:#b54a4a;font-size:.78rem;font-weight:400;line-height:1.35}
+.field.is-invalid input,.field.is-invalid textarea,.field.is-invalid .select-trigger,.themed-select.is-invalid .select-trigger{border-color:#c98989;box-shadow:0 0 0 1px #c9898933}
+.phone-field.is-invalid{border-color:#c98989;box-shadow:0 0 0 1px #c9898933}
+.plate-field.is-invalid input{border-color:#e8b4ae;box-shadow:0 0 0 1px #e8b4ae40}
+.plate-field .field-error{color:#f6b8b2;font-weight:400}
+.is-invalid .pin-actions .button{border-color:#c98989;color:#b54a4a}
 @media(max-width:660px){.club .booking .field-grid{gap:12px}.details-sections{gap:18px}.detail-fields{gap:12px}}
 .review-cover{display:block;width:72px;height:72px;margin:0 auto 12px;object-fit:contain;border-radius:12px;background:#f4faf7}
 .selected-addon-list{overflow:visible}
