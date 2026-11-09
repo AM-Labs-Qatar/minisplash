@@ -217,9 +217,12 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
 .themed-options .select-options .option-side{flex:none;font-weight:500;color:var(--muted)}
 .themed-options .select-options small{font-weight:650}
 .themed-options .select-search{padding:0 14px 12px;background:#f4faf6;border-bottom:0}
-.themed-options .select-search input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fffdf7;background-clip:padding-box;color:var(--ink);padding:10px 12px;font:inherit;font-size:16px;appearance:none;-webkit-appearance:none;box-shadow:none}
+.themed-options .select-search input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fffdf7;background-clip:padding-box;color:var(--ink);padding:10px 12px;font:inherit;font-size:16px;font-weight:400;appearance:none;-webkit-appearance:none;box-shadow:none}
 .themed-options .select-search input::-webkit-search-decoration,.themed-options .select-search input::-webkit-search-cancel-button,.themed-options .select-search input::-webkit-search-results-button,.themed-options .select-search input::-webkit-search-results-decoration{-webkit-appearance:none;appearance:none;display:none}
-.themed-options .select-search input::placeholder{color:var(--muted);opacity:1}
+.themed-options .select-search input::placeholder{color:var(--muted);opacity:1;font-weight:400}
+.themed-options .select-search input::-webkit-input-placeholder{font-weight:400}
+.themed-options .select-search input::-moz-placeholder{font-weight:400;opacity:1}
+.customer-shell .select-trigger.is-placeholder{font-weight:400}
 .themed-options .select-search input:focus,.themed-options .select-search input:focus-visible{outline:none;border-color:#2f6f52;box-shadow:0 0 0 3px #def8e680}
 .themed-options .select-search input:-webkit-autofill,.themed-options .select-search input:-webkit-autofill:hover,.themed-options .select-search input:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);caret-color:var(--ink);border:1px solid var(--line);box-shadow:0 0 0 1000px #fffdf7 inset}
 .themed-options .select-empty{margin:8px 10px 12px;color:var(--muted);font-size:.84rem}
