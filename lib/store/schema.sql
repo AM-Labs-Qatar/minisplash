@@ -13,3 +13,9 @@ CREATE TABLE IF NOT EXISTS staff_session (
   expires_at INTEGER NOT NULL,
   secret_tag TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS staff_login_failure (
+  subject TEXT PRIMARY KEY,
+  failures INTEGER NOT NULL,
+  window_started INTEGER NOT NULL
+);

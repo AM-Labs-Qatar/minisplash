@@ -14,6 +14,7 @@ import {
   type ClubSnapshot,
   type ClubState,
   type ClubStore,
+  type LoginFailureRow,
 } from './types';
 
 const schemaSql = readFileSync(join(process.cwd(), 'lib/store/schema.sql'), 'utf8');
@@ -107,6 +108,48 @@ export function createDocumentStore(driver: SqlDriver): ClubStore {
         await tx.run('DELETE FROM staff_session WHERE token_hash = ?', [tokenHash]);
       });
     },
+    async bumpLoginFailure(subject: string, now: number, windowMs: number): Promise<LoginFailureRow> {
+      assertLoginSubject(subject);
+      assertSessionTime(now);
+      if (!Number.isInteger(windowMs) || windowMs < 1) throw new StoreError('Invalid login subject.', 400);
+      return inTx(async (tx) => {
+        await tx.run(
+          `INSERT INTO staff_login_failure (subject, failures, window_started) VALUES (?, 1, ?)
+           ON CONFLICT(subject) DO UPDATE SET
+             failures = CASE
+               WHEN excluded.window_started - staff_login_failure.window_started >= ? THEN 1
+               ELSE staff_login_failure.failures + 1
+             END,
+             window_started = CASE
+               WHEN excluded.window_started - staff_login_failure.window_started >= ? THEN excluded.window_started
+               ELSE staff_login_failure.window_started
+             END`,
+          [subject, now, windowMs, windowMs],
+        );
+        const row = await tx.get('SELECT failures, window_started FROM staff_login_failure WHERE subject = ?', [subject]);
+        const failures = integerValue(row?.failures);
+        const windowStarted = integerValue(row?.window_started);
+        if (failures == null || windowStarted == null) throw new StoreError('Invalid login subject.', 500);
+        return { failures, windowStarted };
+      });
+    },
+    async readLoginFailure(subject: string): Promise<LoginFailureRow | null> {
+      if (!LOGIN_SUBJECT.test(subject)) return null;
+      return inTx(async (tx) => {
+        const row = await tx.get('SELECT failures, window_started FROM staff_login_failure WHERE subject = ?', [subject]);
+        if (!row) return null;
+        const failures = integerValue(row.failures);
+        const windowStarted = integerValue(row.window_started);
+        if (failures == null || windowStarted == null) return null;
+        return { failures, windowStarted };
+      });
+    },
+    async clearLoginFailure(subject: string): Promise<void> {
+      if (!LOGIN_SUBJECT.test(subject)) return;
+      await inTx(async (tx) => {
+        await tx.run('DELETE FROM staff_login_failure WHERE subject = ?', [subject]);
+      });
+    },
     close(): void {
       driver.close();
     },
@@ -166,6 +209,11 @@ function readVersion(value: unknown): number {
 
 const SESSION_HASH = /^[a-f0-9]{64}$/;
 const SESSION_TAG = /^[a-f0-9]{64}$/;
+const LOGIN_SUBJECT = /^(u:|ip:)[A-Za-z0-9_-]{0,120}$/;
+
+function assertLoginSubject(subject: string): void {
+  if (!LOGIN_SUBJECT.test(subject)) throw new StoreError('Invalid login subject.', 400);
+}
 
 function assertSessionHash(tokenHash: string): void {
   if (!SESSION_HASH.test(tokenHash)) throw new StoreError('Invalid staff session.', 400);
@@ -180,7 +228,10 @@ function assertSessionTime(value: number): void {
 }
 
 function integerValue(value: unknown): number | null {
-  if (typeof value === 'bigint' && value <= BigInt(Number.MAX_SAFE_INTEGER) && value >= 0n) return Number(value);
+  if (typeof value === 'bigint') {
+    if (value < BigInt(0) || value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    return Number(value);
+  }
   if (typeof value === 'number' && Number.isInteger(value)) return value;
   return null;
 }

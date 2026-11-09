@@ -82,6 +82,11 @@ export type StaffSessionRow = {
   secretTag: string;
 };
 
+export type LoginFailureRow = {
+  failures: number;
+  windowStarted: number;
+};
+
 export type ClubStore = {
   load(): Promise<ClubSnapshot>;
   save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
@@ -91,6 +96,9 @@ export type ClubStore = {
   putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void>;
   readStaffSession(tokenHash: string): Promise<StaffSessionRow | null>;
   deleteStaffSession(tokenHash: string): Promise<void>;
+  bumpLoginFailure(subject: string, now: number, windowMs: number): Promise<LoginFailureRow>;
+  readLoginFailure(subject: string): Promise<LoginFailureRow | null>;
+  clearLoginFailure(subject: string): Promise<void>;
   close(): void;
 };
 

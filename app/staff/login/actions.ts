@@ -1,10 +1,10 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { clientIp, judgeStaffSignIn } from '../../../lib/auth/login-limit';
 import {
   clearStaffSessionCookie,
-  loginStaff,
   readStaffEnv,
   revokeStaffSession,
   staffSessionCookie,
@@ -12,7 +12,7 @@ import {
 } from '../../../lib/auth/staff';
 import { sharedClubStore } from '../../../lib/store/load-public';
 
-export type StaffSignInState = { status: 401 | 503 } | null;
+export type StaffSignInState = { status: 401 | 429 | 503 } | null;
 
 function productionCookie(): boolean {
   return process.env.NODE_ENV === 'production';
@@ -21,8 +21,14 @@ function productionCookie(): boolean {
 export async function signInStaff(_previous: StaffSignInState, formData: FormData): Promise<StaffSignInState> {
   const username = String(formData.get('username') ?? '');
   const password = String(formData.get('password') ?? '');
-  const store = sharedClubStore();
-  const result = await loginStaff(username, password, readStaffEnv(process.env), store);
+  const headerList = await headers();
+  const result = await judgeStaffSignIn(
+    sharedClubStore(),
+    username,
+    password,
+    clientIp(headerList.get('x-forwarded-for'), headerList.get('x-real-ip')),
+    readStaffEnv(process.env),
+  );
   if (!result.ok) return { status: result.status };
   const cookie = staffSessionCookie(result.token, productionCookie());
   const jar = await cookies();
