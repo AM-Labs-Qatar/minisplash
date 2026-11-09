@@ -53,7 +53,10 @@
 .booking-guide li{display:flex;min-inline-size:0;white-space:normal;overflow-wrap:anywhere;align-items:center;gap:8px;padding:8px 10px;background:#def8e6;border-radius:10px;font-weight:750;font-size:.84rem}
 .booking-guide li b{min-width:0;line-height:1.4;white-space:normal;overflow-wrap:normal}
 .booking-guide li span{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:#fffefa;color:#267656}
-.booking-guide + #packages{padding-top:24px}
+.booking-guide + #packages{padding-top:18px}
+.customer-shell #packages.section{padding:14px 0 20px}
+.customer-shell #packages .section-head{margin:0 0 16px;padding:0 0 10px;gap:0}
+.customer-shell #packages .section-head h2{margin:0;line-height:1.15}
 @media(max-width:760px){
   .booking-guide ol{grid-template-columns:minmax(0,1fr);gap:5px}
   .booking-guide li{padding:6px 9px}
