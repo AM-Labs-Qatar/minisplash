@@ -204,6 +204,9 @@
 .addon-offer{padding:8px;gap:4px}
 .addon-offer img,.addon-offer .addon-fallback{height:74px}
 .addon-offer .addon-fallback svg{width:36px;height:36px}
+.quick-addon .addon-price{display:block;font-weight:750;line-height:1.2}
+.quick-addon .addon-meta{display:block;margin-top:1px;font-weight:500;font-size:.7rem;color:var(--muted);line-height:1.25}
+.addon-offer .addon-cta{margin-top:2px}
 @media(prefers-reduced-motion:reduce){
   .included li .ui-icon path{animation:none;stroke-dashoffset:0}
   .added-addon-row,.added-addon-row .addon-thumb{animation:none}

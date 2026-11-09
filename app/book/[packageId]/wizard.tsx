@@ -624,8 +624,9 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
     <button type="button" className="quick-addon addon-offer" onClick={() => onDraft(addAddon(draft, item))}>
       {picture}
       <b>{item.label || item.name}</b>
-      <span>{formatQar(item.price)}{detail ? ` · ${detail}` : ''}</span>
-      <small><Icon name="plus" /> Add to party</small>
+      <span className="addon-price">{formatQar(item.price)}</span>
+      {detail ? <span className="addon-meta">{detail}</span> : null}
+      <small className="addon-cta"><Icon name="plus" /> Add to party</small>
     </button>
   );
   const quoted = item.hourly ? hourlyQuote(item, value) : null;
@@ -703,8 +704,9 @@ export function CheckoutStep({
               <button type="button" className="quick-addon" key={item.name} onClick={() => onDraft(addAddon(draft, item))}>
                 {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop" /></span>}
                 <b>{item.label || item.name}</b>
-                <span>{formatQar(item.price)}{detail ? ` · ${detail}` : ''}</span>
-                <small><Icon name="plus" /> Add to booking</small>
+                <span className="addon-price">{formatQar(item.price)}</span>
+                {detail ? <span className="addon-meta">{detail}</span> : null}
+                <small className="addon-cta"><Icon name="plus" /> Add to booking</small>
               </button>
             );
           })}
