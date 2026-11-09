@@ -66,6 +66,7 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
       price,
       fixed: form.has('fixed') ? lines(String(form.get('fixed') ?? '')) : [],
       groups,
+      recommendedAddons:form.getAll('recommendedAddons').map(String),
     }),
     'Package saved.',
   );

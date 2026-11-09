@@ -15,7 +15,10 @@ export function DeliveryPin({ value, onChange }: { value: string; onChange: (val
   const mapRef = useRef<Handle | null>(null);
   const onChangeRef = useRef(onChange);
   const valueRef = useRef(value);
-  const [open, setOpen] = useState(false);
+  const [open,setOpen]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const [locating,setLocating]=useState(false);
+  const requestedLocation=useRef(false);
   const [status, setStatus] = useState(() => pinStatus(value));
   onChangeRef.current = onChange;
   valueRef.current = value;
@@ -25,7 +28,7 @@ export function DeliveryPin({ value, onChange }: { value: string; onChange: (val
     const canvas = canvasRef.current;
     let cancelled = false;
     let created: Handle | null = null;
-    setStatus('Loading map…');
+    setLoading(true);setStatus('Loading map…');
     (async () => {
       try {
         ensureLeafletCss();
@@ -72,8 +75,8 @@ export function DeliveryPin({ value, onChange }: { value: string; onChange: (val
         map.invalidateSize();
         canvas.focus();
       } catch {
-        if (!cancelled) setStatus('Map unavailable. Use your location or paste coordinates below.');
-      }
+        if(!cancelled)setStatus('Map unavailable. Close and reopen the map to try again.');
+      } finally {if(!cancelled)setLoading(false);}
     })();
     return () => {
       cancelled = true;
@@ -84,17 +87,19 @@ export function DeliveryPin({ value, onChange }: { value: string; onChange: (val
 
   useEffect(() => {
     const handle = mapRef.current;
-    if (handle) paint(handle, value);
+    if(handle){paint(handle,value);const pin=parseLocationPin(value);if(pin)handle.map.setView([pin.lat,pin.lng],Math.max(16,handle.map.getZoom()));}
     setStatus(pinStatus(value));
   }, [value]);
 
   function locate() {
+    if(locating)return;
     if (!navigator.geolocation) {
-      setStatus('Location unavailable. Tap the map or enter coordinates.');
+      setStatus('Location unavailable. Tap the map to place your pin.');
       return;
     }
-    setStatus('Finding your location…');
+    setLocating(true);setStatus('Finding your location…');
     navigator.geolocation.getCurrentPosition((position) => {
+      setLocating(false);
       const next = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
       if (!parseLocationPin(next)) {
         setStatus('Choose a delivery point in Qatar.');
@@ -104,32 +109,17 @@ export function DeliveryPin({ value, onChange }: { value: string; onChange: (val
       const handle = mapRef.current;
       if (handle) handle.map.setView([position.coords.latitude, position.coords.longitude], Math.max(16, handle.map.getZoom()));
     }, () => {
-      setStatus('Location unavailable. Tap the map or enter coordinates.');
+      setLocating(false);setStatus('Location unavailable. Tap the map to place your pin.');
     }, { enableHighAccuracy: true, timeout: 12000 });
   }
 
   return (
     <fieldset className="pin-fields full">
       <legend>Delivery pin</legend>
-      <div className="pin-actions">
-        <button type="button" className="button small light" onClick={() => setOpen(true)}>
-          <Icon name="pin" /> Open map
-        </button>
-        <button type="button" className="button small light" onClick={locate}>Use my location</button>
-      </div>
-      <div ref={canvasRef} className="pin-map" hidden={!open} tabIndex={-1} aria-label="Map for choosing the party location" />
+      <div className="pin-actions"><button type="button" className="button small light" disabled={loading||locating} aria-expanded={open} onClick={()=>{if(!open){setOpen(true);if(!requestedLocation.current){requestedLocation.current=true;locate();}}else setOpen(false);}}><Icon name="pin"/>{loading?'Loading map…':locating?'Finding your location…':open?'Close map':'Open map'}</button></div>
+      <div ref={canvasRef} className="pin-map" hidden={!open} tabIndex={-1} aria-label="Map for choosing the party location"/>
       <p className="muted pin-status" role="status">{status}</p>
-      <label className="field">
-        Coordinates
-        <input
-          name="pin"
-          maxLength={64}
-          placeholder="25.2854, 51.5310"
-          value={value}
-          autoComplete="off"
-          onChange={(event) => onChange(event.target.value)}
-        />
-      </label>
+      <input type="hidden" name="pin" value={value}/>
     </fieldset>
   );
 }
@@ -145,7 +135,7 @@ function paint(handle: Handle, value: string) {
 
 function pinStatus(value: string): string {
   if (parseLocationPin(value)) return 'Delivery pin saved.';
-  if (value.trim()) return 'Enter latitude and longitude in Qatar.';
+  if (value.trim()) return 'Open the map to choose a delivery point in Qatar.';
   return 'Tap the map where the party will take place.';
 }
 

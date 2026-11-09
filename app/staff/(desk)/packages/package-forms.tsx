@@ -1,11 +1,12 @@
 'use client';
 
-import { useActionState } from 'react';
-import type { CustomMenu, PartyPackage } from '../../../../lib/catalog';
+import { useActionState, useState } from 'react';
+import {ADDONS,FEATURED,type CustomMenu,type PartyPackage} from '../../../../lib/catalog';
 import { saveCustomAction, savePackageAction, type DeskFormState } from '../actions';
 
 export function PackageForm({ pkg, version }: { pkg: PartyPackage; version: number }) {
   const [state, action, pending] = useActionState(savePackageAction, null satisfies DeskFormState);
+  const [recommended,setRecommended]=useState(pkg.recommendedAddons??FEATURED[pkg.id as keyof typeof FEATURED]??[]);
   const label = pkg.id === 'custom' || !pkg.no ? 'Custom package' : `Package ${Number(pkg.no)}`;
   return (
     <form action={action} className="panel admin-form">
@@ -45,6 +46,7 @@ export function PackageForm({ pkg, version }: { pkg: PartyPackage; version: numb
           </label>
         ))}
       </div>
+      <fieldset className="recommendation-settings"><legend>Recommended add-ons · choose up to 4</legend>{ADDONS.map(item=><label className="check" key={item.name}><input type="checkbox" name="recommendedAddons" value={item.name} checked={recommended.includes(item.name)} disabled={!recommended.includes(item.name)&&recommended.length>=4} onChange={e=>setRecommended(e.target.checked?[...recommended,item.name]:recommended.filter(name=>name!==item.name))}/>{item.label||item.name} · {item.price} QAR</label>)}</fieldset>
       <label className="check">
         <input name="hidden" type="checkbox" defaultChecked={Boolean(pkg.hidden)} /> Hide from customer site
       </label>

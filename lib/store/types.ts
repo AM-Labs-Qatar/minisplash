@@ -11,6 +11,8 @@ export type ClubBooking = StoredBooking & {
   email?: string;
   location?: string;
   notes?: string;
+  policyAcceptance?:{version:string;acceptedAt:string;name:string}|null;
+  address?:{building:string;zone:string;street:string};
   delivery?: DeliveryQuote | null;
   pin?: { lat: number; lng: number } | null;
 };

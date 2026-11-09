@@ -23,7 +23,8 @@ function party(total = 1250): BookingRequest {
     total,
     draft: {
       name: ['Sara'],
-      location: ['The Pearl'],
+      location: ['87'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
       tel: ['+974 5555 1234'],
       email: ['sara@example.com'],
       area: ['West Bay'],
@@ -108,7 +109,7 @@ for (const [name, open] of openers()) {
         });
         expect(booked.state.bookings).toHaveLength(1);
         expect(booked.state.bookings[0]?.name).toBe('Sara');
-        expect(booked.state.bookings[0]?.tel).toBe('+974 5555 1234');
+        expect(booked.state.bookings[0]?.tel).toBe('+974 55551234');
         const view = JSON.stringify(publicState(booked.state));
         expect(view).not.toContain('Sara');
         expect(view).not.toContain('+974 5555 1234');
@@ -164,7 +165,7 @@ for (const [name, open] of openers()) {
           bookings: [{ id: 'MS-1122334455', status: 'Confirmed' }],
         });
         expect(confirmed.state.bookings[0]?.status).toBe('Confirmed');
-        expect(confirmed.state.bookings[0]?.tel).toBe('+974 5555 1234');
+        expect(confirmed.state.bookings[0]?.tel).toBe('+974 55551234');
         expect(JSON.stringify(publicState(confirmed.state))).not.toContain('+974 5555 1234');
       } finally {
         store.close();

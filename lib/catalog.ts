@@ -70,5 +70,5 @@ export const FEATURED = {
   custom:['Space Sprinkler','Face Painting','Water Guns (5)']
 };
 
-export type PartyPackage = (typeof CATALOG)[number] & { hidden?: boolean };
+export type PartyPackage = (typeof CATALOG)[number] & { hidden?: boolean; recommendedAddons?: string[] };
 export type CustomMenu = typeof CUSTOM;

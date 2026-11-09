@@ -1,3 +1,5 @@
+import {Footer} from './footer';
+import {PackageReveals} from './package-reveals';
 import type { LandingModel } from '../lib/landing';
 import { HeroStage } from './hero-stage';
 import { Icon } from './icons';
@@ -20,19 +22,19 @@ export function HomeView({ model }: { model: LandingModel }) {
           <nav className="navigation" aria-label="Main menu">
             <a href="#packages">Packages</a>
             <a href="#how">How it works</a>
-            <a className="button small dark" href="#packages">Plan a party <Icon name="arrow" /></a>
+            <a className="button small dark" href="/book">Plan a party <Icon name="arrow" /></a>
           </nav>
         </div>
       </header>
-      <main id="main-content" tabIndex={-1}>
+      <PackageReveals/><main id="main-content" tabIndex={-1}>
         <section className="hero wrap" aria-labelledby="hero-heading">
           <div className="hero-layout">
             <div className="hero-copy">
-              <span className="party-kicker"><i /> KIDS’ PARTIES IN QATAR</span>
+              <span className="party-kicker">KIDS’ PARTIES IN QATAR</span>
               <h1 id="hero-heading"><strong>Make a <em>splash.</em></strong></h1>
               <p>Inflatables, sprinklers and games. We bring the setup to you.</p>
               <div className="hero-actions">
-                <a href="#packages" className="button dark">Check availability <Icon name="arrow" /></a>
+                <a href="/book" className="button dark">Check availability <Icon name="arrow" /></a>
                 <a href="#packages" className="party-link">View packages <Icon name="down" /></a>
               </div>
             </div>
@@ -57,6 +59,14 @@ export function HomeView({ model }: { model: LandingModel }) {
             </ul>
           </section>
         ) : null}
+        <section className="how wrap booking-guide" id="how" aria-labelledby="how-heading">
+          <h2 id="how-heading">Your party, in three steps</h2>
+          <ol>
+            {STEPS.map(([number, label]) => (
+              <li key={number}><span className="guide-number">{number}</span><b>{label}</b></li>
+            ))}
+          </ol>
+        </section>
         <section className="section wrap" id="packages">
           <div className="section-head"><h2>Party packages</h2></div>
           <div className="cards">
@@ -77,23 +87,9 @@ export function HomeView({ model }: { model: LandingModel }) {
             ))}
           </div>
         </section>
-        <section className="section wrap" id="how" aria-labelledby="how-heading">
-          <div className="section-head"><h2 id="how-heading">How it works</h2></div>
-          <div className="how">
-            {STEPS.map(([number, label]) => (
-              <div key={number}><span className="eyebrow">{number}</span><b>{label}</b></div>
-            ))}
-          </div>
-        </section>
+
       </main>
-      <footer className="foot">
-        <div className="wrap">
-          <a className="brand" href="/" aria-label="Mini Splash home">
-            <img src="/assets/brand-logo.png" alt="" width={350} height={322} />
-          </a>
-          <p>Big fun for little people · Qatar</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

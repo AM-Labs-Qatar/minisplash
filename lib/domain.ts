@@ -1,3 +1,4 @@
+import {englishDigits,qatarPhone,POLICY_VERSION} from './customer-policy';
 import { ADDONS, CATALOG, CUSTOM, FEATURED, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
 
 declare const bookingIdBrand: unique symbol;
@@ -296,7 +297,8 @@ export function bookingDetails(data: FieldBag, delivery: DeliveryQuote | null) {
   const fields = Object.fromEntries(
     ['name', 'tel', 'email', 'location', 'notes'].map((key) => [key, (data.get(key) || '').trim()]),
   );
-  return { ...fields, delivery, pin: parseLocationPin(data.get('pin')) };
+  const address={building:englishDigits(data.get('house')||'').trim(),zone:englishDigits(data.get('zone')||'').trim(),street:englishDigits(data.get('location')||'').trim()};
+  return { ...fields, tel:'+974 '+qatarPhone(fields.tel||''),address,location:`Building ${address.building} · Zone ${address.zone} · Street ${address.street}`, policyAcceptance:data.get('termsAccepted')==='yes'?{version:POLICY_VERSION,acceptedAt:new Date().toISOString(),name:fields.name}:null,delivery, pin: parseLocationPin(data.get('pin')) };
 }
 
 export function itemOpenOn(state: AppState, date: string, name: string): boolean {
@@ -310,11 +312,11 @@ export function openGameCount(state: AppState, date: string): number {
 
 export function addonMenu(pkg: PartyPackage, state: AppState, draft: Record<string, string[]>, date: string): { featured: Addon[]; seating: Addon[]; rest: Addon[] } {
   const options = availableAddons(pkg, dataView(draft), dailyStock(state, date), state.custom);
-  const favorites = FEATURED[pkg.id as keyof typeof FEATURED] ?? [];
+  const favorites = pkg.recommendedAddons ?? FEATURED[pkg.id as keyof typeof FEATURED] ?? [];
   const priority = favorites
     .map((name) => options.find((item) => item.name === name))
     .filter((item): item is Addon => Boolean(item));
-  const featured = [...priority, ...options.filter((item) => !favorites.includes(item.name) && !seatingItem(item.name))].slice(0, 3);
+  const featured = [...priority, ...options.filter((item) => !favorites.includes(item.name) && !seatingItem(item.name))].slice(0, 4);
   const seating = options.filter((item) => seatingItem(item.name));
   const featuredNames = new Set(featured.map((item) => item.name));
   const rest = options.filter((item) => !featuredNames.has(item.name) && !seatingItem(item.name));
@@ -400,10 +402,12 @@ export function canRestore(state: AppState, booking: BookingHold): boolean {
 
 export function validDetails(data: FieldBag): string {
   if (!data.get('name')?.trim() || !data.get('location')?.trim()) return 'Enter a name and a party location.';
-  const tel = data.get('tel') || '';
-  if (!/^\+?[\d ().-]+$/.test(tel) || tel.replace(/\D/g, '').length < 8 || tel.replace(/\D/g, '').length > 15) return 'Enter a valid phone number.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((data.get('email')||'').trim())) return 'Enter a valid email address.';
+  const tel = qatarPhone(data.get('tel') || '');
+  if (!/^[34567]\d{7}$/.test(tel)) return 'Enter a valid 8-digit Qatar mobile number.';
+  if (!['house','zone','location'].every(key=>/^\d{1,6}$/.test(englishDigits(data.get(key)||'')))) return 'Enter the building, zone and street numbers.';
   if (!Object.values(DELIVERY_AREAS).some((areas) => areas.includes(data.get('area') || ''))) return 'Select a delivery area.';
-  if (!parseLocationPin(data.get('pin'))) return 'Drop a map pin or enter valid coordinates in Qatar.';
+  if (!parseLocationPin(data.get('pin'))) return 'Open the map and choose a delivery pin in Qatar.';
   return '';
 }
 
