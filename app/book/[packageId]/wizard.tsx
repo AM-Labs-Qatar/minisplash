@@ -806,6 +806,8 @@ export function CheckoutStep({
   const chosen = extras.filter((item) => Number(single(draft, addonField(item.name))) > 0);
   const offers = extras.filter((item) => !Number(single(draft, addonField(item.name)))).slice(0, 4);
   const packageLabel = pkg.id === 'custom' || !pkg.no ? 'Custom package' : `Package ${Number(pkg.no)}`;
+  const phone = single(draft, 'tel');
+  const address = `Building ${single(draft, 'house')}, Zone ${single(draft, 'zone')}, Street ${single(draft, 'location')}, ${single(draft, 'area')}`;
   return (
     <>
       <div className="review-details">
@@ -816,11 +818,10 @@ export function CheckoutStep({
             <b>{pkg.name}</b>
           </div>
         </div>
-        <p className="review-contact">
-          <b>{single(draft, 'name')}</b>
-          <span>{single(draft, 'tel')}</span>
-          <span>Building {single(draft, 'house')}, Zone {single(draft, 'zone')}, Street {single(draft, 'location')}, {single(draft, 'area')}</span>
-        </p>
+        <div className="review-date">
+          <span className="review-date-label">Delivery date</span>
+          <strong>{formatPartyDate(date)}</strong>
+        </div>
       </div>
       <QuoteLines lines={lines} total={total} />
       {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}</div> : null}
@@ -842,6 +843,15 @@ export function CheckoutStep({
           })}
         </div>
       </div>
+      <details className="review-customer">
+        <summary>Customer and delivery details</summary>
+        <dl className="review-customer-list">
+          <div><dt>Name</dt><dd>{single(draft, 'name')}</dd></div>
+          <div><dt>Phone</dt><dd>+974 {phone}</dd></div>
+          <div><dt>Address</dt><dd>{address}</dd></div>
+          <div><dt>Delivery date</dt><dd>{formatPartyDate(date)}</dd></div>
+        </dl>
+      </details>
       <div className="booking-terms"><label><input type="checkbox" checked={single(draft, 'termsAccepted') === 'yes'} onChange={(event) => onDraft({ ...draft, termsAccepted: [event.target.checked ? 'yes' : ''], policyVersion: [POLICY_VERSION] })} /><span>Check the following box to confirm you have read, understood and agree to the <a href="/policy" target="_blank" rel="noopener noreferrer">customer policy</a>.</span></label></div>
     </>
   );

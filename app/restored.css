@@ -272,4 +272,16 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
 .is-invalid .pin-actions .button{border-color:#c98989;color:#b54a4a}
 @media(max-width:660px){.club .booking .field-grid{gap:12px}.details-sections{gap:18px}.detail-fields{gap:12px}}
 .review-cover{display:block;width:136px;height:100px;flex:none;margin:0;object-fit:contain;border-radius:12px;background:#fffdf8}
+.review-date{display:grid;gap:2px;margin:0;padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid #d7ebdd}
+.review-date-label{font-size:.72rem;font-weight:600;letter-spacing:.02em;color:#3d6a55;text-transform:uppercase}
+.review-date strong{font-size:1.05rem;font-weight:700;color:#1f3d32;line-height:1.25}
+.review-customer{margin:16px 0 0;padding:0;border:1px solid #d7ebdd;border-radius:12px;background:#fffdf8;overflow:hidden}
+.review-customer>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:650;color:#244538;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.review-customer>summary::-webkit-details-marker{display:none}
+.review-customer>summary::after{content:"";width:8px;height:8px;border-right:2px solid #5a7468;border-bottom:2px solid #5a7468;transform:rotate(45deg);transition:transform 140ms ease;flex:none;margin-top:-4px}
+.review-customer[open]>summary::after{transform:rotate(-135deg);margin-top:2px}
+.review-customer-list{display:grid;gap:10px;margin:0;padding:0 14px 14px;border-top:1px solid #e4f0e7}
+.review-customer-list>div{display:grid;gap:2px;padding-top:10px}
+.review-customer-list dt{margin:0;font-size:.72rem;font-weight:600;color:#5a7468}
+.review-customer-list dd{margin:0;font-size:.9rem;font-weight:500;color:#1f3d32;line-height:1.35;overflow-wrap:anywhere}
 .selected-addon-list{overflow:visible}
