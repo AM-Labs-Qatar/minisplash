@@ -802,13 +802,22 @@ export function CheckoutStep({
   const extras = [...menu.featured, ...menu.rest];
   const chosen = extras.filter((item) => Number(single(draft, addonField(item.name))) > 0);
   const offers = extras.filter((item) => !Number(single(draft, addonField(item.name)))).slice(0, 4);
+  const packageLabel = pkg.id === 'custom' || !pkg.no ? 'Custom package' : `Package ${Number(pkg.no)}`;
   return (
     <>
-      <img className="review-cover" src={packageCover(pkg.art)} alt="" />
       <div className="review-details">
-        <b>{single(draft, 'name')}</b>
-        <span>{single(draft, 'tel')}</span>
-        <span>Building {single(draft, 'house')}, Zone {single(draft, 'zone')}, Street {single(draft, 'location')}, {single(draft, 'area')}</span>
+        <div className="review-package">
+          <img className="review-cover" src={packageCover(pkg.art)} alt="" />
+          <div>
+            <small>{packageLabel}</small>
+            <b>{pkg.name}</b>
+          </div>
+        </div>
+        <p className="review-contact">
+          <b>{single(draft, 'name')}</b>
+          <span>{single(draft, 'tel')}</span>
+          <span>Building {single(draft, 'house')}, Zone {single(draft, 'zone')}, Street {single(draft, 'location')}, {single(draft, 'area')}</span>
+        </p>
       </div>
       <QuoteLines lines={lines} total={total} />
       {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}</div> : null}

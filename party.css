@@ -184,7 +184,12 @@
 .all-addons{margin-top:13px;border:1px solid var(--line);border-radius:10px;padding:.65rem}
 .all-addons summary{cursor:pointer;font-size:.85rem;font-weight:850}.all-addons .addon-grid{margin:10px 0 0}
 .last-extras,.review-details{margin:.8rem 0;padding:.75rem;background:#edf8f2;border-radius:11px;text-align:center}
-.review-details{display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;font-size:.85rem}
+.review-details{display:grid;justify-items:stretch;gap:10px;text-align:left;font-size:.85rem}
+.review-package{display:flex;align-items:center;gap:12px;min-width:0}
+.review-package div{min-width:0;text-align:left}
+.review-package small{display:block;font-size:.72rem;font-weight:800;color:#23483f}
+.review-package b{display:block;font-size:1.05rem;line-height:1.2}
+.review-contact{display:flex;justify-content:center;flex-wrap:wrap;gap:.6rem;margin:0;text-align:center}
 .quick-extras{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:9px}
 .summary h2+.muted{margin-bottom:9px}
 .gateway{max-width:560px;margin:0 auto;padding:clamp(14px,4vw,30px);border:1px solid #d9e1e2;background:#fff}

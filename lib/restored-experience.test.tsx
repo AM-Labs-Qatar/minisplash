@@ -97,7 +97,10 @@ describe('restored customer experience',()=>{
   const draft={[addonField('Water Filter')]:['1']};
   const quoted=bookingQuote(pkg,state,draft,date());
   const html=renderToStaticMarkup(<CheckoutStep pkg={pkg} state={state} date={date()} draft={draft} lines={quoted.lines} total={quoted.total} onDraft={()=>{}}/>);
-  expect(html).toContain(packageCover(pkg.art));
+  const summary=html.slice(html.indexOf('class="review-package"'), html.indexOf('class="review-contact"'));
+  expect(summary).toContain(packageCover(pkg.art));
+  expect(summary).toContain(pkg.name);
+  expect(summary).toContain(pkg.id==='custom'?'Custom package':`Package ${Number(pkg.no)}`);
   expect(html).toContain('Remove Water Filter');
   expect(html).toContain('Add to booking');
   expect(html).not.toContain('Demo checkout · No charge');

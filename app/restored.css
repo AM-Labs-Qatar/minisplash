@@ -261,5 +261,5 @@
 .plate-field .field-error{color:#f6b8b2;font-weight:400}
 .is-invalid .pin-actions .button{border-color:#c98989;color:#b54a4a}
 @media(max-width:660px){.club .booking .field-grid{gap:12px}.details-sections{gap:18px}.detail-fields{gap:12px}}
-.review-cover{display:block;width:72px;height:72px;margin:0 auto 12px;object-fit:contain;border-radius:12px;background:#f4faf7}
+.review-cover{display:block;width:136px;height:100px;flex:none;margin:0;object-fit:contain;border-radius:12px;background:#fffdf8}
 .selected-addon-list{overflow:visible}
