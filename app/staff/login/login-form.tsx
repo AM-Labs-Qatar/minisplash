@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { signInStaff, type StaffSignInState } from './actions';
 
 const MESSAGES: Record<NonNullable<StaffSignInState>['status'], string> = {
-  401: 'Staff sign-in required.',
+  401: 'The username or password is incorrect.',
   503: 'Staff credentials are unavailable.',
 };
 
@@ -14,7 +14,7 @@ export function StaffLoginForm() {
     <form action={action} className="panel">
       <label className="field">
         Username
-        <input name="username" autoComplete="username" required />
+        <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       </label>
       <label className="field">
         Password

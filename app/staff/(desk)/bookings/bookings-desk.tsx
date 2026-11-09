@@ -7,6 +7,8 @@ import { saveBookingStatusAction, type DeskFormState } from '../actions';
 
 export type BookingRow = {
   id: string;
+  date: string;
+  amount: number;
   when: string;
   packageLabel: string;
   packageName: string;
@@ -37,9 +39,17 @@ export function BookingsDesk({
   blocks: number;
 }) {
   const [filter, setFilter] = useState('all');
-  const visible = rows.filter((row) => filter === 'all' || row.status === filter);
+  const [search,setSearch]=useState('');
+  const [sort,setSort]=useState('date-asc');
+  const [packageFilter,setPackageFilter]=useState('all');
+  const [from,setFrom]=useState('');const [to,setTo]=useState('');
+  const visible=rows.filter(row=>(filter==='all'||row.status===filter)&&(packageFilter==='all'||row.packageName===packageFilter)&&(!from||row.date>=from)&&(!to||row.date<=to)&&[row.id,row.name,row.tel,row.email,row.packageName].join(' ').toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>{
+    const order=sort==='date-desc'?b.date.localeCompare(a.date):sort==='name'?a.name.localeCompare(b.name):sort==='amount-desc'?b.amount-a.amount:a.date.localeCompare(b.date);
+    return order||a.id.localeCompare(b.id);
+  });
   return (
     <>
+      <div className="staff-page-title"><h1>Bookings</h1><p>Find a booking, review party details and update its status.</p></div>
       <div className="metrics">
         <div className="panel"><strong>{requested}</strong><small>New requests</small></div>
         <div className="panel"><strong>{confirmed}</strong><small>Upcoming confirmed</small></div>
@@ -47,7 +57,7 @@ export function BookingsDesk({
       </div>
       <section className="panel staff-bookings">
         <div className="section-head">
-          <h2>Booking requests</h2>
+          <h2>All bookings <small>({visible.length})</small></h2>
           <label className="field">
             Status filter
             <select id="booking-filter" className="filter" value={filter} onChange={(event) => setFilter(event.target.value)}>
@@ -55,6 +65,13 @@ export function BookingsDesk({
               {BOOKING_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
           </label>
+        </div>
+        <div className="booking-toolbar">
+          <label className="field">Search<input type="search" placeholder="Name, phone or booking reference" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+          <label className="field">Package<select value={packageFilter} onChange={e=>setPackageFilter(e.target.value)}><option value="all">All packages</option>{Array.from(new Set(rows.map(row=>row.packageName))).map(name=><option key={name}>{name}</option>)}</select></label>
+          <label className="field">Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="date-asc">Party date: earliest first</option><option value="date-desc">Party date: latest first</option><option value="name">Customer: A–Z</option><option value="amount-desc">Total: highest first</option></select></label>
+          <label className="field">From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="field">To<input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label>
+          <button type="button" className="button small light" onClick={()=>{setSearch('');setFilter('all');setPackageFilter('all');setFrom('');setTo('');setSort('date-asc')}}>Reset filters</button>
         </div>
         {visible.length === 0 ? <p className="empty">No booking requests match this filter.</p> : (
           <div className="table-wrap">
