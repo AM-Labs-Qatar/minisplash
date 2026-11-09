@@ -364,7 +364,7 @@ function ItemsStep({
   );
 }
 
-function AddonsStep({
+export function AddonsStep({
   pkg,
   state,
   date,
@@ -379,17 +379,22 @@ function AddonsStep({
 }) {
   const menu = addonMenu(pkg, state, draft, date);
   const gamesReady = openGameCount(state, date) >= GAMES_BUNDLE.min;
-  const restOpen = menu.rest.some((item) => Number(single(draft, addonField(item.name))) > 0);
+  const all = [...menu.featured, ...menu.rest];
+  const selected = all.filter(item => Number(single(draft, addonField(item.name))) > 0);
+  const remaining = all.filter(item => !Number(single(draft, addonField(item.name))));
+  const recommended = remaining.slice(0, 4);
+  const other = remaining.slice(4);
   return (
     <>
-      {menu.featured.length ? (
+      {recommended.length ? (
         <>
           <h3 className="wizard-subtitle">Recommended add-ons</h3>
           <div className="addon-grid">
-            {menu.featured.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}
+            {recommended.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}
           </div>
         </>
       ) : <p className="notice">No additional items are available for this date.</p>}
+      {selected.length ? <section className="selected-addons" aria-label="Added to your party"><h3 className="wizard-subtitle">Added to your party</h3><div className="addon-grid">{selected.map(item=><AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft}/>)}</div></section> : null}
       {pkg.id === 'custom' ? (
         <>
           <fieldset className="choices">
@@ -451,11 +456,11 @@ function AddonsStep({
           </ThemedSelect>
         </label>
       ) : null}
-      {menu.rest.length ? (
-        <details className="all-addons" open={restOpen || undefined}>
-          <summary>All available add-ons ({menu.rest.length})</summary>
+      {other.length ? (
+        <details className="all-addons">
+          <summary>More add-ons ({other.length})</summary>
           <div className="addon-grid">
-            {menu.rest.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}
+            {other.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}
           </div>
         </details>
       ) : null}
@@ -575,8 +580,12 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
   const field = addonField(item.name);
   const value = Number(single(draft, field) || 0);
   const src = productSrc(item.name);
+  if (!value) return <button type="button" className="quick-addon addon-offer" onClick={()=>onDraft({...withSingle(draft,field,'1'),termsAccepted:[]})}>
+    {src ? <img src={src} alt=""/> : <span className="addon-fallback"><Icon name="drop"/></span>}
+    <b>{item.label || item.name}</b><span>{formatQar(item.price)}{item.unit ? ` · ${item.unit}` : ''}</span><small><Icon name="plus"/> Add to party</small>
+  </button>;
   return (
-    <label className="addon-card">
+    <div className="addon-card added-addon">
       {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop"/></span>}
       <b>{item.label || item.name}</b>
       <span>{formatQar(item.price)}</span>
@@ -605,19 +614,8 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
           />
         </span>
       ) : null}
-      {item.name !== 'Face Painting' && !item.max ? (
-        <span className="addon-select">
-          <input
-            type="checkbox"
-            name={field}
-            value="1"
-            checked={value > 0}
-            onChange={(event) => onDraft(withSingle(draft, field, event.target.checked ? '1' : ''))}
-          />
-          Add to party
-        </span>
-      ) : null}
-    </label>
+      <button type="button" className="remove-addon" aria-label={`Remove ${item.label || item.name}`} onClick={()=>onDraft({...withSingle(draft,field,''),termsAccepted:[]})}>Remove</button>
+    </div>
   );
 }
 

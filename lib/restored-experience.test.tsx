@@ -2,12 +2,12 @@ import {describe,it,expect,vi} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
-import {addonMenu,freshState,dataView,validDetails,bookingDetails,today} from './domain';
+import {addonField,addonMenu,freshState,dataView,validDetails,bookingDetails,today} from './domain';
 import {englishDigits,POLICY_VERSION} from './customer-policy';
 import {createMemoryStore} from './store/memory-store';
 import {checkoutBooking} from './booking/checkout';
 import {patchPackage} from './staff/desk';
-import {BookingWizard,productSrc} from '../app/book/[packageId]/wizard';
+import {AddonsStep,BookingWizard,productSrc} from '../app/book/[packageId]/wizard';
 import {HomeView} from '../app/home';
 import {landingModel} from './landing';
 import {publicState} from './store/types';
@@ -31,6 +31,18 @@ describe('restored customer experience',()=>{
   state.daily[date()]={items:['space-sprinkler'],packages:[]};
   expect(addonMenu(updated,state,{},date()).featured).toHaveLength(4);
   expect(addonMenu(updated,state,{},date()).featured.map(item=>item.name)).not.toContain('Space Sprinkler');
+ });
+ it('replaces added recommendations and keeps them removable without checkbox controls',()=>{
+  const state=freshState(),pkg=state.packages[0]!;
+  const before=addonMenu(pkg,state,{},date());
+  const picked=before.featured[0]!;
+  const render=(draft:Record<string,string[]>)=>renderToStaticMarkup(<AddonsStep pkg={pkg} state={state} date={date()} draft={draft} onDraft={()=>{}}/>);
+  const html=render({[addonField(picked.name)]:['1']});
+  const recommendations=html.split('Added to your party')[0]!;
+  expect((recommendations.match(/Add to party/g)||[])).toHaveLength(4);
+  expect(recommendations).not.toContain(`>${picked.label||picked.name}</b>`);
+  expect(html).toContain(`Remove ${picked.label||picked.name}`);
+  expect(html).not.toContain('type="checkbox"');
  });
  it('has an image asset for every recommended add-on',()=>{
   const state=freshState();for(const pkg of state.packages)for(const item of addonMenu(pkg,state,{},date()).featured){const src=productSrc(item.name);expect(src).not.toBeNull();expect(existsSync(join(process.cwd(),'public',src!))).toBe(true);}
