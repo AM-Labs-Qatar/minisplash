@@ -1,5 +1,6 @@
 import {Footer} from './footer';
 import {PackageReveals} from './package-reveals';
+import {SmoothPackages} from './smooth-packages';
 import type { LandingModel } from '../lib/landing';
 import { HeroStage } from './hero-stage';
 import { Icon } from './icons';
@@ -26,7 +27,7 @@ export function HomeView({ model }: { model: LandingModel }) {
           </nav>
         </div>
       </header>
-      <PackageReveals/><main id="main-content" tabIndex={-1}>
+      <PackageReveals/><SmoothPackages/><main id="main-content" tabIndex={-1}>
         <section className="hero wrap" aria-labelledby="hero-heading">
           <div className="hero-layout">
             <div className="hero-copy">

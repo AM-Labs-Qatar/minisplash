@@ -167,9 +167,7 @@
 .browsing-addons{padding-bottom:95px}
 @media(max-width:600px){.date-entry{padding-top:20px}.date-entry>.panel{padding:18px}.date-entry .calendar-grid{row-gap:6px}.date-entry .day{min-height:42px}.date-entry .calendar{margin-bottom:28px}.added-addon-row{gap:6px 10px}.added-addon-row .remove-addon{margin-left:auto}.browsing-addons .wizard-actions .button{min-height:48px}}
 
-html{scroll-behavior:smooth}
 #packages{scroll-margin-top:80px}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .site-footer .footer-section a{gap:6px}
 .site-footer .footer-section a .ui-icon{width:16px;height:16px;flex:none}
 

@@ -1,8 +1,62 @@
 'use client';
+
 import { useEffect } from 'react';
-export function PackageReveals(){useEffect(()=>{
- if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
- const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(!entry.isIntersecting)return;entry.target.classList.add('package-arrived');observer.unobserve(entry.target);}),{threshold:[0,.12]});
- document.querySelectorAll('.party-card, .booking-guide li').forEach(card=>{card.classList.add('package-reveal');observer.observe(card)});
- return()=>{observer.disconnect();document.querySelectorAll('.package-reveal').forEach(card=>card.classList.remove('package-reveal'));};
- },[]);return null;}
+
+const REVEAL = 'package-reveal';
+const ARRIVED = 'package-arrived';
+const TARGETS = '.party-card, .booking-guide li';
+
+function markArrived(node: Element) {
+  if (node.classList.contains(ARRIVED)) return;
+  node.classList.add(ARRIVED);
+}
+
+export function PackageReveals() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!('IntersectionObserver' in window)) return;
+
+    const nodes = Array.from(document.querySelectorAll(TARGETS));
+    for (const node of nodes) {
+      node.classList.remove(ARRIVED, REVEAL);
+      node.classList.add(REVEAL);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          markArrived(entry.target);
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: [0, 0.12] },
+    );
+
+    for (const node of nodes) observer.observe(node);
+
+    // First paint / already-in-view: IO can miss a frame after we hide the nodes.
+    const catchUp = () => {
+      const viewBottom = window.innerHeight;
+      for (const node of nodes) {
+        if (node.classList.contains(ARRIVED)) continue;
+        const box = node.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < viewBottom) {
+          markArrived(node);
+          observer.unobserve(node);
+        }
+      }
+    };
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(catchUp);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      for (const node of nodes) node.classList.remove(REVEAL, ARRIVED);
+    };
+  }, []);
+
+  return null;
+}
