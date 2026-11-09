@@ -85,3 +85,12 @@
 .selected-addons{margin-block:20px}
 .remove-addon{border:0;background:transparent;color:#8d3150;text-decoration:underline;font:inherit;min-height:44px;cursor:pointer}
 @media(max-width:380px){.wizard-panel > .package-picker{gap:4px}.wizard-panel > .package-picker b{font-size:.68rem}.wizard-panel > .package-picker small,.wizard-panel > .package-picker span{font-size:.6rem}}
+
+/* A compact introduction directly above the package collection. */
+.customer-shell .booking-guide.how{margin:30px auto 0;padding:20px;border:1px solid #b8dfc5;border-radius:22px;background:#eff9ef;box-shadow:0 4px 0 #cbe6d1}
+.customer-shell .booking-guide h2{margin:0 0 14px;text-align:center;color:#245a40;font-size:1.05rem;line-height:1.4}
+.customer-shell .booking-guide ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0}
+.customer-shell .booking-guide li{box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:10px;margin:0;padding:16px 10px;border:1px solid #b8dfc5;border-radius:16px;background:#dff2df;min-width:0;text-align:center;box-shadow:0 2px 0 #c4dfc8}
+.customer-shell .booking-guide .guide-number{display:grid;place-items:center;position:static;flex:none;width:34px;height:34px;border-radius:50%;background:#fffdf2;color:#25764b;font-size:.8rem;font-weight:850;border:1px solid #b4d8bc}
+.customer-shell .booking-guide li b{display:block;font-size:.88rem;font-weight:750;line-height:1.45;overflow-wrap:normal;white-space:normal;min-width:0}
+@media(max-width:600px){.customer-shell .booking-guide.how{padding:14px 10px;border-radius:18px;margin-top:22px}.customer-shell .booking-guide ol{gap:6px}.customer-shell .booking-guide li{padding:12px 6px;gap:8px;border-radius:12px}.customer-shell .booking-guide li b{font-size:.74rem}.customer-shell .booking-guide h2{font-size:.94rem;margin-bottom:12px}.customer-shell .booking-guide .guide-number{width:29px;height:29px;font-size:.72rem}}

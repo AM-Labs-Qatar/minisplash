@@ -59,6 +59,14 @@ export function HomeView({ model }: { model: LandingModel }) {
             </ul>
           </section>
         ) : null}
+        <section className="how wrap booking-guide" id="how" aria-labelledby="how-heading">
+          <h2 id="how-heading">Your party, in three steps</h2>
+          <ol>
+            {STEPS.map(([number, label]) => (
+              <li key={number}><span className="guide-number">{number}</span><b>{label}</b></li>
+            ))}
+          </ol>
+        </section>
         <section className="section wrap" id="packages">
           <div className="section-head"><h2>Party packages</h2></div>
           <div className="cards">
@@ -79,13 +87,7 @@ export function HomeView({ model }: { model: LandingModel }) {
             ))}
           </div>
         </section>
-        <section className="how wrap booking-guide" id="how" aria-label="How it works">
-          <ol>
-            {STEPS.map(([number, label]) => (
-              <li key={number}><span className="eyebrow">{number}</span><b>{label}</b></li>
-            ))}
-          </ol>
-        </section>
+
       </main>
       <Footer />
     </div>
