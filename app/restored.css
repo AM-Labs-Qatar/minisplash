@@ -204,7 +204,11 @@ html{scroll-behavior:smooth}
 }
 .field-grid{gap:18px}
 .dial-code{display:inline-flex;align-items:center;gap:6px;flex:none}
-.dial-flag{font-size:1.15rem;line-height:1}
+.dial-flag{width:22px;height:15px;flex:none;border-radius:2px;box-shadow:0 0 0 1px #20343b33}
+.field:has(.phone-field){grid-column:1/-1}
+.phone-field{min-width:0}
+.phone-field input{flex:1;min-width:0}
 .error{color:#e10600;background:#ffe8e6;border-radius:8px;padding:8px 10px}
 @media(max-width:660px){.club .booking .field-grid{gap:12px}}
 .review-cover{display:block;width:72px;height:72px;margin:0 auto 12px;object-fit:contain;border-radius:12px;background:#f4faf7}
+.selected-addon-list{overflow:visible}

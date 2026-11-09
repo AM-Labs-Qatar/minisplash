@@ -474,7 +474,7 @@ function DetailsStep({
       </label>
       <label className="field">
         Phone number
-        <span className="phone-field"><span className="dial-code"><span className="dial-flag" aria-hidden="true">🇶🇦</span><span>+974</span></span><input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/></span>
+        <span className="phone-field"><span className="dial-code"><svg className="dial-flag" viewBox="0 0 30 20" aria-hidden="true" focusable="false"><rect width="30" height="20" fill="#8A1538"/><path fill="#fff" d="M0 0h10l2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2H0z"/></svg><span>+974</span></span><input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/></span>
       </label>
       <label className="field">
         Email
@@ -571,7 +571,7 @@ function offerDetail(item: Addon): string {
   return item.unit ?? '';
 }
 
-function addAddon(draft: WizardDraft, item: Addon): WizardDraft {
+export function addAddon(draft: WizardDraft, item: Addon): WizardDraft {
   const field = addonField(item.name);
   const current = single(draft, field);
   const quantity = Number(current);
@@ -628,7 +628,7 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
   );
 }
 
-function CheckoutStep({
+export function CheckoutStep({
   pkg,
   state,
   date,
