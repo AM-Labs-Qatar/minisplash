@@ -272,9 +272,14 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
 .is-invalid .pin-actions .button{border-color:#c98989;color:#b54a4a}
 @media(max-width:660px){.club .booking .field-grid{gap:12px}.details-sections{gap:18px}.detail-fields{gap:12px}}
 .review-cover{display:block;width:136px;height:100px;flex:none;margin:0;object-fit:contain;border-radius:12px;background:#fffdf8}
-.review-date{display:grid;gap:2px;margin:0;padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid #d7ebdd}
-.review-date-label{font-size:.72rem;font-weight:600;letter-spacing:.02em;color:#3d6a55;text-transform:uppercase}
-.review-date strong{font-size:1.05rem;font-weight:700;color:#1f3d32;line-height:1.25}
+.customer-shell .review-package small{font-weight:500;color:#5a7468;letter-spacing:0}
+.customer-shell .review-package b{font-weight:600}
+.review-date{display:grid;gap:3px;margin:0;padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid #e4efe7}
+.review-date-label{font-size:.78rem;font-weight:500;letter-spacing:0;color:#5a7468;text-transform:none}
+.review-date strong{font-size:1rem;font-weight:600;color:#2a4538;line-height:1.3}
+.customer-shell .wizard-panel .summary-row b{font-weight:500}
+.customer-shell .wizard-panel .summary-row.total{font-weight:600}
+.customer-shell .wizard-panel .summary-row.total span{font-weight:600}
 .review-customer{margin:16px 0 0;padding:0;border:1px solid #d7ebdd;border-radius:12px;background:#fffdf8;overflow:hidden}
 .review-customer>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:650;color:#244538;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .review-customer>summary::-webkit-details-marker{display:none}
