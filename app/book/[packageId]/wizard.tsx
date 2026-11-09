@@ -640,19 +640,28 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
   const amount = quoted ? quoted.amount : item.price * value;
   const countLabel = quoted ? quoted.hoursLabel : String(value);
   return (
-    <div className="added-addon-row">
+    <div className={`added-addon-row${stepped ? ' is-stepped' : ''}`}>
       {src ? <img className="addon-thumb" src={src} alt="" /> : <span className="addon-fallback addon-thumb"><Icon name="drop" /></span>}
-      <b>{item.label || item.name}</b>
-      {stepped ? (
-        <div className="face-hours">
-          <button type="button" disabled={value <= 1} aria-label={lessLabel} onClick={() => onDraft(withSingle(draft, field, String(value - 1)))}>−</button>
-          <strong aria-live="polite">{countLabel}</strong>
-          <button type="button" disabled={value >= cap} aria-label={moreLabel} onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
-          <span>{formatQar(amount)}</span>
+      <div className="addon-row-main">
+        <div className="addon-row-top">
+          <b>{item.label || item.name}</b>
+          <button type="button" className="remove-addon" aria-label={`Remove ${item.label || item.name}`} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>Remove</button>
         </div>
-      ) : <span>{formatQar(item.price)}</span>}
-      {!quoted && item.unit ? <small>{item.unit}</small> : null}
-      <button type="button" className="remove-addon" aria-label={`Remove ${item.label || item.name}`} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>Remove</button>
+        {stepped ? (
+          <div className="face-hours">
+            <button type="button" disabled={value <= 1} aria-label={lessLabel} onClick={() => onDraft(withSingle(draft, field, String(value - 1)))}>−</button>
+            <strong aria-live="polite">{countLabel}</strong>
+            <button type="button" disabled={value >= cap} aria-label={moreLabel} onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
+            <span className="addon-row-price">{formatQar(amount)}</span>
+            {!quoted && item.unit ? <small>{item.unit}</small> : null}
+          </div>
+        ) : (
+          <div className="addon-row-price-line">
+            <span className="addon-row-price">{formatQar(item.price)}</span>
+            {item.unit ? <small>{item.unit}</small> : null}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
