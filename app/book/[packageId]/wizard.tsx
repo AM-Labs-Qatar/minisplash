@@ -78,7 +78,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
 
   useEffect(() => {
     document.getElementById('wizard-heading')?.focus();
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [step, gateway]);
 
   useEffect(() => {
