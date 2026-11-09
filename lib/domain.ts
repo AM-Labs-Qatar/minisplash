@@ -421,7 +421,7 @@ export function validDetails(data: FieldBag): string {
   if (!/^[34567]\d{7}$/.test(tel)) return 'Enter a valid 8-digit Qatar mobile number.';
   if (!['house','zone','location'].every(key=>/^\d{1,6}$/.test(englishDigits(data.get(key)||'')))) return 'Enter the building, zone and street numbers.';
   if (!Object.values(DELIVERY_AREAS).some((areas) => areas.includes(data.get('area') || ''))) return 'Select a delivery area.';
-  if (!parseLocationPin(data.get('pin'))) return 'Open the map and choose a delivery pin in Qatar.';
+  if (!parseLocationPin(data.get('pin'))) return 'Drop a delivery pin on the map in Qatar.';
   return '';
 }
 
