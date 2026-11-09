@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, isValidElement, useId, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
+import { Children, isValidElement, useEffect, useId, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
 import { Icon } from './icons';
 
 type Props = {
@@ -62,6 +62,46 @@ export function ThemedSelect({
   const searchRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    const node = dialog.current;
+    const viewport = window.visualViewport;
+    if (!node || !searchable || !viewport) return;
+
+    // Keep the shell in the visible viewport (above the iOS keyboard).
+    // Height comes from that viewport, never from how many options match.
+    function place() {
+      if (!node?.open) return;
+      const margin = 12;
+      const visible = viewport?.height ?? 0;
+      if (visible <= 0) return;
+      const available = visible - margin * 2;
+      const roomy = Math.min(560, visible * 0.75);
+      const height = Math.round(Math.min(available, Math.max(roomy, Math.min(available, 340))));
+      const top = Math.round((viewport?.offsetTop ?? 0) + (visible - height) / 2);
+      const heightPx = `${height}px`;
+      const topPx = `${top}px`;
+      if (node.style.getPropertyValue('--picker-height') !== heightPx) node.style.setProperty('--picker-height', heightPx);
+      if (node.style.getPropertyValue('--picker-top') !== topPx) node.style.setProperty('--picker-top', topPx);
+    }
+
+    function onToggle() {
+      if (node?.open) place();
+      else {
+        node?.style.removeProperty('--picker-height');
+        node?.style.removeProperty('--picker-top');
+      }
+    }
+
+    viewport.addEventListener('resize', place);
+    viewport.addEventListener('scroll', place);
+    node.addEventListener('toggle', onToggle);
+    return () => {
+      viewport.removeEventListener('resize', place);
+      viewport.removeEventListener('scroll', place);
+      node.removeEventListener('toggle', onToggle);
+    };
+  }, [searchable]);
   const items = options(children);
   // Keep an empty-value row only when it has copy (e.g. "No extra seating set").
   const choices = items.filter((item) => item.value !== '' || labeled(item.label));
@@ -91,7 +131,7 @@ export function ThemedSelect({
     setQuery('');
     dialog.current?.showModal();
     if (searchable) {
-      window.requestAnimationFrame(() => searchRef.current?.focus());
+      window.requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true }));
     }
   }
 
@@ -116,7 +156,7 @@ export function ThemedSelect({
       <dialog
         id={id}
         ref={dialog}
-        className="themed-options"
+        className={searchable ? 'themed-options is-searchable' : 'themed-options'}
         aria-label={label}
         onClose={() => setQuery('')}
         onClick={(event) => {
@@ -134,11 +174,17 @@ export function ThemedSelect({
           <div className="select-search">
             <input
               ref={searchRef}
-              type="search"
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              role="searchbox"
               value={query}
               placeholder="Search areas"
               aria-label={`Search ${label.toLowerCase()}`}
               autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
