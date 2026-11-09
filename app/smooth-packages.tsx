@@ -31,13 +31,21 @@ function scrollToId(id: string) {
 
 export function SmoothPackages() {
   useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (hash === 'packages' || hash === 'how') {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      if (!nav || nav.type === 'reload') {
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+        window.scrollTo(0, 0);
+      }
+    }
+
     function onClick(event: MouseEvent) {
       const link = (event.target as Element | null)?.closest?.('a[href="#packages"], a[href="#how"]');
       if (!(link instanceof HTMLAnchorElement)) return;
       const id = link.hash.slice(1);
       if (id !== 'packages' && id !== 'how') return;
       event.preventDefault();
-      history.pushState(null, '', `#${id}`);
       scrollToId(id);
     }
     document.addEventListener('click', onClick);

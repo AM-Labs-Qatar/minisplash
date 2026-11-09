@@ -457,7 +457,7 @@ export function AddonsStep({
   );
 }
 
-function DetailsStep({
+export function DetailsStep({
   draft,
   settings,
   onDraft,
@@ -467,36 +467,52 @@ function DetailsStep({
   onDraft: (draft: WizardDraft) => void;
 }) {
   return (
-    <div className="field-grid">
-      <label className="field">
-        Full name
-        <input name="name" maxLength={100} autoComplete="name" value={single(draft, 'name')} onChange={(event) => onDraft(withSingle(draft, 'name', event.target.value))} />
-      </label>
-      <label className="field">
-        Phone number
-        <span className="phone-field"><span className="dial-code"><svg className="dial-flag" viewBox="0 0 30 20" aria-hidden="true" focusable="false"><rect width="30" height="20" fill="#8A1538"/><path fill="#fff" d="M0 0h10l2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2H0z"/></svg><span>+974</span></span><input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/></span>
-      </label>
-      <label className="field">
-        Email
-        <input name="email" required type="email" maxLength={100} autoComplete="email" value={single(draft, 'email')} onChange={(event) => onDraft(withSingle(draft, 'email', event.target.value))} />
-      </label>
-      <label className="field">
-        Delivery area
-        <ThemedSelect name="area" value={single(draft, 'area')} onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value))}>
-          <option value="">Choose an area</option>
-          {deliveryChoices(settings).map((zone) => (
-            <optgroup key={zone.zone} label={`${zone.label} · ${formatQar(zone.fee)}`}>
-              {zone.areas.map((area) => <option key={area} value={area}>{area}</option>)}
-            </optgroup>
-          ))}
-        </ThemedSelect>
-      </label>
-      <fieldset className="address-plate full"><legend>Delivery address</legend><p>Use the numbers on your blue address plate.</p><div className="plate-grid">{[['house','Building No.','رقم المبنى'],['zone','Zone','منطقة'],['location','Street','شارع']].map(([key,label,arabic])=><label className="plate-field" key={key}>{label}<span lang="ar" dir="rtl">{arabic}</span><input name={key} inputMode="numeric" maxLength={6} required placeholder="0" value={single(draft,key!)} onChange={event=>onDraft(withSingle(draft,key!,englishDigits(event.target.value).replace(/[^0-9]/g,'')))}/></label>)}</div></fieldset>
-      <DeliveryPin value={single(draft, 'pin')} onChange={(value) => onDraft(withSingle(draft, 'pin', value))} />
-      <label className="field full">
-        Party notes (optional)
-        <textarea name="notes" maxLength={600} value={single(draft, 'notes')} onChange={(event) => onDraft(withSingle(draft, 'notes', event.target.value))} />
-      </label>
+    <div className="details-sections">
+      <section className="detail-block" aria-labelledby="customer-details-heading">
+        <h3 id="customer-details-heading">Customer details</h3>
+        <div className="field-grid detail-fields">
+          <label className="field full">
+            Full name
+            <input name="name" maxLength={100} autoComplete="name" value={single(draft, 'name')} onChange={(event) => onDraft(withSingle(draft, 'name', event.target.value))} />
+          </label>
+          <label className="field full">
+            Phone number
+            <span className="phone-field">
+              <span className="dial-code" aria-hidden="true">
+                <svg className="dial-flag" viewBox="0 0 30 20" focusable="false"><rect width="30" height="20" fill="#8A1538"/><path fill="#fff" d="M0 0h10l2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2H0z"/></svg>
+                <span>+974</span>
+              </span>
+              <input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/>
+            </span>
+          </label>
+          <label className="field full">
+            Email
+            <input name="email" required type="email" maxLength={100} autoComplete="email" value={single(draft, 'email')} onChange={(event) => onDraft(withSingle(draft, 'email', event.target.value))} />
+          </label>
+        </div>
+      </section>
+      <section className="detail-block" aria-labelledby="delivery-details-heading">
+        <h3 id="delivery-details-heading">Delivery details</h3>
+        <div className="field-grid detail-fields">
+          <label className="field full">
+            Delivery area
+            <ThemedSelect name="area" value={single(draft, 'area')} onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value))}>
+              <option value="">Choose an area</option>
+              {deliveryChoices(settings).map((zone) => (
+                <optgroup key={zone.zone} label={`${zone.label} · ${formatQar(zone.fee)}`}>
+                  {zone.areas.map((area) => <option key={area} value={area}>{area}</option>)}
+                </optgroup>
+              ))}
+            </ThemedSelect>
+          </label>
+          <fieldset className="address-plate full"><legend>Delivery address</legend><p>Use the numbers on your blue address plate.</p><div className="plate-grid">{[['house','Building No.','رقم المبنى'],['zone','Zone','منطقة'],['location','Street','شارع']].map(([key,label,arabic])=><label className="plate-field" key={key}>{label}<span lang="ar" dir="rtl">{arabic}</span><input name={key} inputMode="numeric" maxLength={6} required placeholder="0" value={single(draft,key!)} onChange={event=>onDraft(withSingle(draft,key!,englishDigits(event.target.value).replace(/[^0-9]/g,'')))}/></label>)}</div></fieldset>
+          <DeliveryPin value={single(draft, 'pin')} onChange={(value) => onDraft(withSingle(draft, 'pin', value))} />
+          <label className="field full">
+            Party notes (optional)
+            <textarea name="notes" maxLength={600} value={single(draft, 'notes')} onChange={(event) => onDraft(withSingle(draft, 'notes', event.target.value))} />
+          </label>
+        </div>
+      </section>
     </div>
   );
 }

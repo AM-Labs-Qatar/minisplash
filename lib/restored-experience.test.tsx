@@ -8,7 +8,7 @@ import {englishDigits,POLICY_VERSION} from './customer-policy';
 import {createMemoryStore} from './store/memory-store';
 import {checkoutBooking} from './booking/checkout';
 import {patchPackage} from './staff/desk';
-import {AddonsStep,BookingWizard,CheckoutStep,addAddon,productSrc} from '../app/book/[packageId]/wizard';
+import {AddonsStep,BookingWizard,CheckoutStep,DetailsStep,addAddon,productSrc} from '../app/book/[packageId]/wizard';
 import {HomeView} from '../app/home';
 import {landingModel, packageCover} from './landing';
 import {publicState} from './store/types';
@@ -93,8 +93,20 @@ describe('restored customer experience',()=>{
  it('includes the date-first entry and the policy and contact footer',()=>{
   const html=renderToStaticMarkup(<HomeView model={landingModel(publicState(freshState()))}/>);
   expect(html).toContain('href="/book"');expect(html).toContain('href="/policy"');expect(html).toContain('https://wa.me/97470070313');expect(html).toContain('minisplash.qa');expect(html).toContain('booking-guide');
+  expect(html).toContain('Pick a package');
+  expect(html).not.toContain('Pick a package and extras');
+  expect(html).not.toContain('Closed dates');
   expect(html).toMatch(/href="https:\/\/wa\.me\/97470070313"[^>]*>\s*<svg/);
   expect(html).toMatch(/href="https:\/\/www\.instagram\.com\/minisplash\.qa\/"[^>]*>\s*<svg/);
+ });
+ it('splits party details into customer and delivery sections with an in-field dial code',()=>{
+  const state=freshState();
+  const html=renderToStaticMarkup(<DetailsStep draft={{}} settings={state.custom} onDraft={()=>{}}/>);
+  expect(html).toContain('Customer details');
+  expect(html).toContain('Delivery details');
+  expect(html).toContain('phone-field');
+  expect(html).toContain('dial-code');
+  expect(html).toContain('+974');
  });
  it('rejects booking without acceptance and persists acceptance on a successful demo booking',async()=>{
   const store=createMemoryStore();try{

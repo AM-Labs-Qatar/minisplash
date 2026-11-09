@@ -7,7 +7,7 @@ import { Icon } from './icons';
 
 const STEPS = [
   ['01', 'Choose a date'],
-  ['02', 'Pick a package and extras'],
+  ['02', 'Pick a package'],
   ['03', 'Book your party'],
 ] as const;
 
@@ -50,16 +50,6 @@ export function HomeView({ model }: { model: LandingModel }) {
             <span><Icon name="shield" /> Female supervisor</span>
           </div>
         </div>
-        {model.closedDays.length > 0 ? (
-          <section className="section wrap" id="closed" aria-labelledby="closed-heading">
-            <h2 id="closed-heading" className="eyebrow">Closed dates</h2>
-            <ul className="closed-list">
-              {model.closedDays.map((date) => (
-                <li className="notice warn" key={date}><time dateTime={date}>{`${date} is unavailable`}</time></li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
         <section className="how wrap booking-guide" id="how" aria-labelledby="how-heading">
           <h2 id="how-heading">Your party, in three steps</h2>
           <ol>

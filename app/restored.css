@@ -172,15 +172,19 @@
 .site-footer .footer-section a .ui-icon{width:16px;height:16px;flex:none}
 
 .booking-grid{--addon-land:#fff4b8}
-.included ul{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;gap:8px}
-.included li{flex:0 0 auto;max-width:none;justify-content:flex-start;text-align:start;gap:10px;padding:2px 0;background:none;border-radius:0;font-weight:750}
-.included li .ui-icon{width:22px;height:22px;stroke:#0f7a45;stroke-width:2.6;flex:none}
+.customer-shell .booking-guide li{min-height:118px}
+.customer-shell .booking-guide li b{font-weight:650;font-size:.86rem}
+@media(max-width:600px){.customer-shell .booking-guide li{min-height:104px}.customer-shell .booking-guide li b{font-size:.72rem}}
+.included ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;width:100%;align-items:stretch;justify-content:stretch}
+.included li{flex:none;max-width:none;width:100%;justify-content:flex-start;text-align:start;gap:8px;padding:4px 2px;background:none;border-radius:0;font-weight:550;font-size:.9rem;color:#2d4a3c}
+.included li .ui-icon{width:18px;height:18px;stroke:#3aa86a;stroke-width:2.2;flex:none;opacity:.9}
 .included li .ui-icon path{stroke-dasharray:24;animation:included-tick 280ms ease-out both}
 .included li:nth-child(2) .ui-icon path{animation-delay:40ms}
 .included li:nth-child(3) .ui-icon path{animation-delay:80ms}
 .included li:nth-child(4) .ui-icon path{animation-delay:120ms}
 .included li:nth-child(5) .ui-icon path{animation-delay:160ms}
 @keyframes included-tick{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+@media(max-width:420px){.included ul{grid-template-columns:minmax(0,1fr)}}
 .addon-offer:active{transform:translateY(4px) scale(.98);background:var(--addon-land);border-color:#1f8a4c}
 @keyframes addon-land{from{background-color:var(--addon-land);transform:translateY(-16px)}to{background-color:transparent;transform:none}}
 @keyframes addon-thumb{from{transform:scale(1.8)}to{transform:none}}
@@ -200,13 +204,18 @@
   .added-addon-row,.added-addon-row .addon-thumb{animation:none}
   .addon-offer:active{transform:none}
 }
+.details-sections{display:grid;gap:22px}
+.detail-block{display:grid;gap:12px;padding:0}
+.detail-block h3{margin:0;font-size:1.02rem;font-weight:750;letter-spacing:-.02em;color:#1f3d32}
+.detail-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.detail-fields .field.full,.detail-fields .address-plate.full,.detail-fields .pin-fields{grid-column:1/-1}
 .field-grid{gap:18px}
-.dial-code{display:inline-flex;align-items:center;gap:6px;flex:none}
+.dial-code{display:inline-flex;align-items:center;gap:6px;flex:none;color:#20343b;font-weight:650;font-size:.92rem}
 .dial-flag{width:22px;height:15px;flex:none;border-radius:2px;box-shadow:0 0 0 1px #20343b33}
-.field:has(.phone-field){grid-column:1/-1}
-.phone-field{min-width:0}
-.phone-field input{flex:1;min-width:0}
+.phone-field{display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fffdf7}
+.phone-field:focus-within{border-color:#2f6f52;box-shadow:0 0 0 3px #def8e680}
+.club .booking .phone-field input,.phone-field input{flex:1;min-width:0;width:100%;border:0;background:transparent;box-shadow:none;outline:none;padding:10px 0;min-height:44px;border-radius:0}
 .error{color:#e10600;background:#ffe8e6;border-radius:8px;padding:8px 10px}
-@media(max-width:660px){.club .booking .field-grid{gap:12px}}
+@media(max-width:660px){.club .booking .field-grid{gap:12px}.details-sections{gap:18px}.detail-fields{gap:12px}}
 .review-cover{display:block;width:72px;height:72px;margin:0 auto 12px;object-fit:contain;border-radius:12px;background:#f4faf7}
 .selected-addon-list{overflow:visible}

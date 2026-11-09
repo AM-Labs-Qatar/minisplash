@@ -60,9 +60,9 @@ describe('public landing', () => {
       expect(html).toContain('From 1,150 QAR');
       expect(html).toContain('How it works');
       expect(html).toContain('Qatar');
-      expect(html).toContain('2026-12-01');
-      expect(html).toContain(`${CLOSED_FIXTURE_DATE} is unavailable`);
-      expect(html).toContain('Closed dates');
+      expect(html).not.toContain('2026-12-01');
+      expect(html).not.toContain(`${CLOSED_FIXTURE_DATE} is unavailable`);
+      expect(html).not.toContain('Closed dates');
       expect(html).not.toContain('Staff dashboard');
       expect(html).not.toContain('>Bookings<');
       expect(html).not.toContain('>Availability<');
@@ -81,7 +81,8 @@ describe('public landing', () => {
     expect(model.closedDays).toEqual(['2026-12-24']);
     expect(model.packages.map((pkg) => pkg.id)).toEqual(['mini', 'max', 'custom']);
     const html = renderToStaticMarkup(<HomeView model={model} />);
-    expect(html).toContain('2026-12-24 is unavailable');
+    expect(html).not.toContain('2026-12-24 is unavailable');
+    expect(html).not.toContain('Closed dates');
     expect(html).not.toContain('2020-01-01');
     expect(html).not.toContain('Let’s Play');
   });
