@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {POLICY_VERSION} from '../customer-policy';
 import {
   availability,
@@ -18,6 +19,7 @@ const STATUSES = new Set(['Requested', 'Confirmed', 'Completed', 'Cancelled']);
 export type BookingOutcome = {
   state: ClubState;
   receipt: BookingReceipt;
+  confirm: string;
   changed: boolean;
 };
 
@@ -31,6 +33,7 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
     return {
       state,
       changed: false,
+      confirm: typeof duplicate.confirmToken === 'string' ? duplicate.confirmToken : '',
       receipt: {
         id: duplicate.id,
         packageName: duplicate.packageName ?? '',
@@ -58,9 +61,11 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
     quote: quoted.total,
     payment: 'Simulated',
   };
+  const confirm = randomBytes(32).toString('base64url');
   const next = structuredClone(state);
   next.bookings.push({
     ...receipt,
+    confirmToken: confirm,
     packageId,
     status: 'Requested',
     lines: quoted.lines,
@@ -68,7 +73,7 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
     items: quoted.items,
     ...fields,
   });
-  return { state: next, receipt, changed: true };
+  return { state: next, receipt, confirm, changed: true };
 }
 
 export function applyAvailability(state: ClubState, input: AvailabilityRequest): ClubState {

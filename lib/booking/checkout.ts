@@ -1,25 +1,41 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { StaleVersionError, StoreError, type BookedClub, type BookingReceipt, type BookingRequest, type ClubStore } from '../store/types';
 
+export const BOOKING_CONFIRM_COOKIE = 'ms_confirm';
+export const BOOKING_CONFIRM_MAX_AGE = 60 * 60 * 24 * 7;
+
+const CONFIRM_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
 export type CheckoutResult =
-  | { ok: true; receipt: BookingReceipt }
+  | { ok: true; receipt: BookingReceipt; confirm: string }
   | { ok: false; status: number; message: string };
+
+export type BookingConfirmCookie = {
+  name: typeof BOOKING_CONFIRM_COOKIE;
+  value: string;
+  httpOnly: true;
+  secure: boolean;
+  sameSite: 'lax';
+  path: '/book';
+  maxAge: number;
+};
 
 export async function checkoutBooking(store: ClubStore, raw: unknown): Promise<CheckoutResult> {
   if (!isBookingRequest(raw)) return { ok: false, status: 400, message: 'Invalid booking request.' };
   try {
     const booked = await writeBooking(store, raw);
-    return { ok: true, receipt: booked.receipt };
+    return { ok: true, receipt: booked.receipt, confirm: booked.confirm };
   } catch (error) {
     if (error instanceof StoreError) return { ok: false, status: error.status, message: error.message };
     throw error;
   }
 }
 
-export async function readReceipt(store: ClubStore, id: string): Promise<BookingReceipt | null> {
-  if (!/^MS-[A-F0-9]{10}$/.test(id)) return null;
+export async function readReceipt(store: ClubStore, id: string, confirm: string | undefined): Promise<BookingReceipt | null> {
+  if (!/^MS-[A-F0-9]{10}$/.test(id) || !CONFIRM_TOKEN.test(confirm ?? '')) return null;
   const snapshot = await store.load();
   const booking = snapshot.state.bookings.find((item) => item.id === id);
-  if (!booking) return null;
+  if (!booking || !confirmMatches(booking.confirmToken, confirm)) return null;
   return {
     id: booking.id,
     packageName: booking.packageName ?? '',
@@ -27,6 +43,25 @@ export async function readReceipt(store: ClubStore, id: string): Promise<Booking
     quote: typeof booking.quote === 'number' ? booking.quote : 0,
     payment: 'Simulated',
   };
+}
+
+export function bookingConfirmCookie(token: string, production: boolean): BookingConfirmCookie {
+  return {
+    name: BOOKING_CONFIRM_COOKIE,
+    value: token,
+    httpOnly: true,
+    secure: production,
+    sameSite: 'lax',
+    path: '/book',
+    maxAge: BOOKING_CONFIRM_MAX_AGE,
+  };
+}
+
+function confirmMatches(expected: string | undefined, presented: string | undefined): boolean {
+  if (!expected || !presented || !CONFIRM_TOKEN.test(expected) || !CONFIRM_TOKEN.test(presented)) return false;
+  const left = createHash('sha256').update(expected).digest();
+  const right = createHash('sha256').update(presented).digest();
+  return timingSafeEqual(left, right);
 }
 
 async function writeBooking(store: ClubStore, input: BookingRequest): Promise<BookedClub> {

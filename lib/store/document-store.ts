@@ -66,10 +66,10 @@ export function createDocumentStore(driver: SqlDriver): ClubStore {
       return inTx(async (tx) => {
         const current = await readOrSeed(tx);
         const outcome = applyBooking(current.state, input);
-        if (!outcome.changed) return { state: current.state, version: current.version, receipt: outcome.receipt };
+        if (!outcome.changed) return { state: current.state, version: current.version, receipt: outcome.receipt, confirm: outcome.confirm };
         if (current.version !== expectedVersion) throw new StaleVersionError();
         await persist(tx, expectedVersion, outcome.state);
-        return { state: outcome.state, version: expectedVersion + 1, receipt: outcome.receipt };
+        return { state: outcome.state, version: expectedVersion + 1, receipt: outcome.receipt, confirm: outcome.confirm };
       });
     },
     async setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot> {

@@ -15,6 +15,7 @@ export type ClubBooking = StoredBooking & {
   address?:{building:string;zone:string;street:string};
   delivery?: DeliveryQuote | null;
   pin?: { lat: number; lng: number } | null;
+  confirmToken?: string;
 };
 
 export type ClubState = Omit<AppState, 'bookings'> & {
@@ -53,6 +54,7 @@ export type BookingReceipt = {
 
 export type BookedClub = ClubSnapshot & {
   receipt: BookingReceipt;
+  confirm: string;
 };
 
 export type DaySnapshot = {
