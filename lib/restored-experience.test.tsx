@@ -2,14 +2,15 @@ import {describe,it,expect,vi} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
-import {addonField,addonMenu,freshState,dataView,validDetails,bookingDetails,today} from './domain';
+import {ADDONS} from './catalog';
+import {addonField,addonMenu,freshState,dataView,validDetails,bookingDetails,today,bookingQuote} from './domain';
 import {englishDigits,POLICY_VERSION} from './customer-policy';
 import {createMemoryStore} from './store/memory-store';
 import {checkoutBooking} from './booking/checkout';
 import {patchPackage} from './staff/desk';
-import {AddonsStep,BookingWizard,productSrc} from '../app/book/[packageId]/wizard';
+import {AddonsStep,BookingWizard,CheckoutStep,addAddon,productSrc} from '../app/book/[packageId]/wizard';
 import {HomeView} from '../app/home';
-import {landingModel} from './landing';
+import {landingModel, packageCover} from './landing';
 import {publicState} from './store/types';
 vi.mock('next/navigation',()=>({useRouter:()=>({push:vi.fn()})}));
 const date=()=>{const now=new Date(today()+'T12:00:00Z');now.setUTCDate(now.getUTCDate()+60);return now.toISOString().slice(0,10)};
@@ -51,10 +52,49 @@ describe('restored customer experience',()=>{
   const state=freshState();const html=renderToStaticMarkup(<BookingWizard pkg={state.packages[0]!} state={state} initialDate={date()}/>);
   expect(html).toContain('Choose a package');for(const pkg of state.packages)expect(html).toContain(pkg.name);
   expect(html).toContain('Floor mat');expect(html).toContain('<ul>');expect(html).not.toContain('panel summary');
+  expect(html).not.toContain('Qatar time');
+ });
+ it('offers Face Painting from 2 hours and steps the hours after it is added',()=>{
+  const state=freshState(),pkg=state.packages[0]!;
+  const offer=renderToStaticMarkup(<AddonsStep pkg={pkg} state={state} date={date()} draft={{}} onDraft={()=>{}}/>);
+  expect(offer).toContain('from 2 hours');
+  expect(offer).not.toContain('+50 QAR per extra hour');
+  expect(offer).not.toContain('Skip face painting');
+  const added=renderToStaticMarkup(<AddonsStep pkg={pkg} state={state} date={date()} draft={{'addon-face-painting':['3']}} onDraft={()=>{}}/>);
+  expect(added).toContain('4 hours');
+  expect(added).toContain('400 QAR');
+  expect(added).toContain('Fewer hours');
+  expect(added).toContain('More hours');
+  expect(added).not.toContain('Skip face painting');
+  expect(added).not.toContain('from 2 hours');
+  const floor=renderToStaticMarkup(<AddonsStep pkg={pkg} state={state} date={date()} draft={{'addon-face-painting':['1']}} onDraft={()=>{}}/>);
+  expect(floor).toContain('2 hours');
+  expect(floor).toContain('300 QAR');
+  expect(floor).toMatch(/<button(?=[^>]*disabled)(?=[^>]*aria-label="Fewer hours")[^>]*>/);
+  const cap=renderToStaticMarkup(<AddonsStep pkg={pkg} state={state} date={date()} draft={{'addon-face-painting':['8']}} onDraft={()=>{}}/>);
+  expect(cap).toContain('9 hours');
+  expect(cap).toContain('650 QAR');
+  expect(cap).toMatch(/<button(?=[^>]*disabled)(?=[^>]*aria-label="More hours")[^>]*>/);
+  const face=ADDONS.find(item=>item.name==='Face Painting');
+  if(!face) throw new Error('missing Face Painting');
+  expect(addAddon({'addon-face-painting':['3'],termsAccepted:['yes']},face)).toMatchObject({'addon-face-painting':['3'],termsAccepted:[]});
+  expect(addAddon({},face)['addon-face-painting']).toEqual(['1']);
+ });
+ it('shows package art at checkout and removes an optional add-on without the demo notice',()=>{
+  const state=freshState(),pkg=state.packages[0]!;
+  const draft={[addonField('Water Filter')]:['1']};
+  const quoted=bookingQuote(pkg,state,draft,date());
+  const html=renderToStaticMarkup(<CheckoutStep pkg={pkg} state={state} date={date()} draft={draft} lines={quoted.lines} total={quoted.total} onDraft={()=>{}}/>);
+  expect(html).toContain(packageCover(pkg.art));
+  expect(html).toContain('Remove Water Filter');
+  expect(html).toContain('Add to booking');
+  expect(html).not.toContain('Demo checkout · No charge');
  });
  it('includes the date-first entry and the policy and contact footer',()=>{
   const html=renderToStaticMarkup(<HomeView model={landingModel(publicState(freshState()))}/>);
   expect(html).toContain('href="/book"');expect(html).toContain('href="/policy"');expect(html).toContain('https://wa.me/97470070313');expect(html).toContain('minisplash.qa');expect(html).toContain('booking-guide');
+  expect(html).toMatch(/href="https:\/\/wa\.me\/97470070313"[^>]*>\s*<svg/);
+  expect(html).toMatch(/href="https:\/\/www\.instagram\.com\/minisplash\.qa\/"[^>]*>\s*<svg/);
  });
  it('rejects booking without acceptance and persists acceptance on a successful demo booking',async()=>{
   const store=createMemoryStore();try{

@@ -3,6 +3,7 @@ import { ADDONS, CUSTOM } from './catalog';
 import {
   availability,
   bookingQuote,
+  hourlyQuote,
   canRestore,
   dataView,
   freshState,
@@ -107,6 +108,22 @@ describe('booking domain', () => {
     }, date);
     expect(quoted.items).toContain('seating-set');
     expect(quoted.items.filter((id) => id === 'seating-set')).toHaveLength(1);
+  });
+
+  it('quotes Face Painting from the catalog hourly rate', () => {
+    const face = ADDONS.find((item) => item.name === 'Face Painting');
+    if (!face) throw new Error('missing Face Painting');
+    expect(hourlyQuote(face, 1)).toEqual({ hours: 2, amount: 300, hoursLabel: '2 hours' });
+    expect(hourlyQuote(face, 3)).toEqual({ hours: 4, amount: 400, hoursLabel: '4 hours' });
+    expect(hourlyQuote(face, 8)).toEqual({ hours: 9, amount: 650, hoursLabel: '9 hours' });
+    expect(hourlyQuote(face, 0)).toBeNull();
+    expect(face.unit).toBeUndefined();
+    const state = freshState();
+    const mini = state.packages.find((pkg) => pkg.id === 'mini');
+    if (!mini) throw new Error('missing Mini Play');
+    const quoted = bookingQuote(mini, state, { 'addon-face-painting': ['3'] }, futureDate());
+    expect(quoted.errors).toEqual([]);
+    expect(quoted.lines).toContainEqual({ name: 'Face Painting · 4 hours', amount: 400 });
   });
 
   it('Chair Only maps to chair-only', () => {
