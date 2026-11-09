@@ -344,6 +344,20 @@ export function availability(state: AppState, date: string): Availability {
   return state.packages.some((pkg) => packageAvailable(pkg, state.custom, stock)) ? 'Available' : 'Unavailable';
 }
 
+export type HourlyQuote = {
+  hours: number;
+  amount: number;
+  hoursLabel: string;
+};
+
+export function hourlyQuote(addon: Addon, quantity: number): HourlyQuote | null {
+  if (!addon.hourly) return null;
+  if (!Number.isInteger(quantity) || quantity < 1) return null;
+  const hours = addon.hourly.baseHours + quantity - 1;
+  const amount = addon.price + (quantity - 1) * addon.hourly.extraQar;
+  return { hours, amount, hoursLabel: String(hours) + ' hours' };
+}
+
 export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<string, string[]>, date: string): BookingQuote {
   const data = dataView(draft);
   const stock = dailyStock(state, date);
@@ -372,10 +386,10 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
       errors.push('Review the quantity for ' + item.name + '.');
       continue;
     }
-    const face = item.name === 'Face Painting';
-    const suffix = face ? ' · ' + (quantity + 1) + ' hours' : quantity > 1 ? ' × ' + quantity : '';
+    const hourly = hourlyQuote(available, quantity);
+    const suffix = hourly ? ' · ' + hourly.hoursLabel : quantity > 1 ? ' × ' + quantity : '';
+    const amount = hourly ? hourly.amount : available.price * quantity;
     const label = (available.label || item.name) + suffix;
-    const amount = face ? available.price + (quantity - 1) * 50 : available.price * quantity;
     result.lines.push({ name: label, amount });
     result.chosen.push('Add-on · ' + label);
     names.push(item.name);

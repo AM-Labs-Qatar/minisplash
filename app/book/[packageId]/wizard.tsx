@@ -12,6 +12,7 @@ import {
   addonMenu,
   availability,
   bookingQuote,
+  hourlyQuote,
   deliveryChoices,
   GAMES_BUNDLE,
   itemOpenOn,
@@ -203,7 +204,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
         <a className="crumb" href="/#packages"><Icon name="back" /> All packages</a>
         <div className="booking-title">
           <h1 id="wizard-heading" tabIndex={-1}>{STEP_HEADING[step]}</h1>
-          {date && step !== 'date' ? <p>{formatPartyDate(date)} · Qatar time</p> : null}
+          {date && step !== 'date' ? <p>{formatPartyDate(date)}</p> : null}
         </div>
         <ol className="wizard-progress" aria-label="Booking steps">
           {STEP_LABEL.map((label, index) => {
@@ -575,30 +576,51 @@ function ChoiceGroup({
   );
 }
 
+function offerDetail(item: Addon): string {
+  const base = item.hourly ? hourlyQuote(item, 1) : null;
+  if (base) return 'from ' + base.hoursLabel;
+  return item.unit ?? '';
+}
+
+function addAddon(draft: WizardDraft, item: Addon): WizardDraft {
+  const field = addonField(item.name);
+  const current = single(draft, field);
+  const quantity = Number(current);
+  const next = Number.isInteger(quantity) && quantity >= 1 ? current : '1';
+  return { ...withSingle(draft, field, next), termsAccepted: [] };
+}
+
 function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; onDraft: (draft: WizardDraft) => void }) {
   const field = addonField(item.name);
-  const value = Number(single(draft, field) || 0);
+  const value = Number(single(draft, field));
+  const selected = Number.isInteger(value) && value >= 1;
   const src = productSrc(item.name);
-  if (!value) return <button type="button" className="quick-addon addon-offer" onClick={()=>onDraft({...withSingle(draft,field,'1'),termsAccepted:[]})}>
-    {src ? <img src={src} alt=""/> : <span className="addon-fallback"><Icon name="drop"/></span>}
-    <b>{item.label || item.name}</b><span>{formatQar(item.price)}{item.unit ? ` · ${item.unit}` : ''}</span><small><Icon name="plus"/> Add to party</small>
-  </button>;
+  const detail = offerDetail(item);
+  const picture = src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop" /></span>;
+  if (!selected) return (
+    <button type="button" className="quick-addon addon-offer" onClick={() => onDraft(addAddon(draft, item))}>
+      {picture}
+      <b>{item.label || item.name}</b>
+      <span>{formatQar(item.price)}{detail ? ` · ${detail}` : ''}</span>
+      <small><Icon name="plus" /> Add to party</small>
+    </button>
+  );
+  const quoted = item.hourly ? hourlyQuote(item, value) : null;
+  const cap = item.max ?? 1;
   return (
     <div className="added-addon-row">
+      {src ? <img className="addon-thumb" src={src} alt="" /> : <span className="addon-fallback addon-thumb"><Icon name="drop" /></span>}
       <b>{item.label || item.name}</b>
-      <span>{formatQar(item.price)}</span>
-      {item.unit ? <small>{item.unit}</small> : null}
-      {item.name === 'Face Painting' ? (
-        <ThemedSelect name={field} value={String(value)} onChange={(event) => onDraft(withSingle(draft, field, event.target.value === '0' ? '' : event.target.value))}>
-          <option value="0">Skip face painting</option>
-          {Array.from({ length: item.max ?? 0 }, (_, index) => (
-            <option key={index + 1} value={String(index + 1)}>
-              {index + 2} hours · {formatQar(item.price + 50 * index)}
-            </option>
-          ))}
-        </ThemedSelect>
-      ) : null}
-      {item.name !== 'Face Painting' && item.max ? (
+      {quoted ? (
+        <div className="face-hours">
+          <button type="button" disabled={value <= 1} aria-label="Fewer hours" onClick={() => onDraft(withSingle(draft, field, String(value - 1)))}>−</button>
+          <strong aria-live="polite">{quoted.hoursLabel}</strong>
+          <button type="button" disabled={value >= cap} aria-label="More hours" onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
+          <span>{formatQar(quoted.amount)}</span>
+        </div>
+      ) : <span>{formatQar(item.price)}</span>}
+      {!quoted && item.unit ? <small>{item.unit}</small> : null}
+      {!item.hourly && item.max ? (
         <span className="addon-select">
           Quantity
           <input
@@ -612,7 +634,7 @@ function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; 
           />
         </span>
       ) : null}
-      <button type="button" className="remove-addon" aria-label={`Remove ${item.label || item.name}`} onClick={()=>onDraft({...withSingle(draft,field,''),termsAccepted:[]})}>Remove</button>
+      <button type="button" className="remove-addon" aria-label={`Remove ${item.label || item.name}`} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>Remove</button>
     </div>
   );
 }

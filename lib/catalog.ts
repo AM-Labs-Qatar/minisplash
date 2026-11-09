@@ -1,9 +1,15 @@
+export type HourlyRate = {
+  baseHours: number;
+  extraQar: number;
+};
+
 export type Addon = {
   name: string;
   price: number;
   unit?: string;
   max?: number;
   label?: string;
+  hourly?: HourlyRate;
 };
 
 export const GAMES = ['Slide','Shaded Pool','Little Seesaw','Sand & Water Table','Table & 2 Chairs','Roller Coaster','Waterfall Wall','Corner House','Ball Pit'];
@@ -50,7 +56,7 @@ export const ADDONS: Addon[] = [
   {name:'Sunshade Pool',price:90},
   {name:'Dinosaur Sprinkler',price:50},
   {name:'Gorilla Sprinkler',price:50},
-  {name:'Face Painting',price:300,unit:'2 hours · +50 QAR per extra hour',max:8},
+  {name:'Face Painting',price:300,max:8,hourly:{baseHours:2,extraQar:50}},
   ...CUSTOM.seating.map(item=>({...item,label:'Tables & Chairs · '+item.name})),
   {name:'Chair Only',price:25,unit:'per chair',max:100},
   {name:'Table Only',price:50,unit:'per table',max:20},

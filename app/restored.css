@@ -172,3 +172,33 @@ html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .site-footer .footer-section a{gap:6px}
 .site-footer .footer-section a .ui-icon{width:16px;height:16px;flex:none}
+
+.booking-grid{--addon-land:#fff4b8}
+.included ul{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;gap:8px}
+.included li{flex:0 0 auto;max-width:none;justify-content:flex-start;text-align:start;gap:10px;padding:2px 0;background:none;border-radius:0;font-weight:750}
+.included li .ui-icon{width:22px;height:22px;stroke:#0f7a45;stroke-width:2.6;flex:none}
+.included li .ui-icon path{stroke-dasharray:24;animation:included-tick 280ms ease-out both}
+.included li:nth-child(2) .ui-icon path{animation-delay:40ms}
+.included li:nth-child(3) .ui-icon path{animation-delay:80ms}
+.included li:nth-child(4) .ui-icon path{animation-delay:120ms}
+.included li:nth-child(5) .ui-icon path{animation-delay:160ms}
+@keyframes included-tick{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.addon-offer:active{transform:translateY(4px) scale(.98);background:var(--addon-land);border-color:#1f8a4c}
+@keyframes addon-land{from{background-color:var(--addon-land);transform:translateY(-16px)}to{background-color:transparent;transform:none}}
+@keyframes addon-thumb{from{transform:scale(1.8)}to{transform:none}}
+.added-addon-row{animation:addon-land 240ms cubic-bezier(.2,.7,.2,1) both}
+.added-addon-row .addon-thumb{width:36px;height:36px;flex:none;object-fit:contain;animation:addon-thumb 240ms cubic-bezier(.2,.7,.2,1) both}
+.added-addon-row .addon-fallback.addon-thumb{height:36px;border-radius:8px}
+.added-addon-row .addon-fallback.addon-thumb svg{width:22px;height:22px}
+.face-hours{display:flex;align-items:center;gap:6px;flex:1 1 220px}
+.face-hours button{min-width:40px;min-height:40px;border:2px solid var(--ink);border-radius:10px;background:var(--addon-land);font:inherit;font-weight:800;cursor:pointer}
+.face-hours button:disabled{opacity:.35;cursor:default}
+.face-hours strong{min-width:4.8rem;text-align:center}
+.addon-offer{padding:8px;gap:4px}
+.addon-offer img,.addon-offer .addon-fallback{height:74px}
+.addon-offer .addon-fallback svg{width:36px;height:36px}
+@media(prefers-reduced-motion:reduce){
+  .included li .ui-icon path{animation:none;stroke-dashoffset:0}
+  .added-addon-row,.added-addon-row .addon-thumb{animation:none}
+  .addon-offer:active{transform:none}
+}
