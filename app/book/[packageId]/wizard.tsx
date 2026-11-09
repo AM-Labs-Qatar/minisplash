@@ -485,7 +485,7 @@ function DetailsStep({
       </label>
       <label className="field">
         Phone number
-        <span className="phone-field"><span>+974</span><input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/></span>
+        <span className="phone-field"><span className="dial-code"><span className="dial-flag" aria-hidden="true">🇶🇦</span><span>+974</span></span><input name="tel" type="tel" inputMode="numeric" maxLength={8} autoComplete="tel-national" pattern="[34567][0-9]{7}" placeholder="8-digit mobile number" value={single(draft,'tel')} onChange={event=>onDraft(withSingle(draft,'tel',qatarPhone(event.target.value).replace(/\D/g,'').slice(0,8)))}/></span>
       </label>
       <label className="field">
         Email

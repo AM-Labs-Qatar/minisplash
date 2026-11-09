@@ -202,3 +202,8 @@ html{scroll-behavior:smooth}
   .added-addon-row,.added-addon-row .addon-thumb{animation:none}
   .addon-offer:active{transform:none}
 }
+.field-grid{gap:18px}
+.dial-code{display:inline-flex;align-items:center;gap:6px;flex:none}
+.dial-flag{font-size:1.15rem;line-height:1}
+.error{color:#e10600;background:#ffe8e6;border-radius:8px;padding:8px 10px}
+@media(max-width:660px){.club .booking .field-grid{gap:12px}}
