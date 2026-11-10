@@ -2,15 +2,15 @@
 
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { clientIp, judgeStaffSignIn } from '../../../lib/auth/login-limit';
+import { clientIp, judgeStaffSignIn } from '../../../lib/infrastructure/auth/login-limit';
 import {
   clearStaffSessionCookie,
   readStaffEnv,
   revokeStaffSession,
   staffSessionCookie,
   STAFF_SESSION_COOKIE,
-} from '../../../lib/auth/staff';
-import { sharedClubStore } from '../../../lib/store/load-public';
+} from '../../../lib/infrastructure/auth/staff';
+import { sharedClubStore } from '../../../lib/infrastructure/store/load-public';
 
 export type StaffSignInState = { status: 401 | 429 | 503 } | null;
 

@@ -1,6 +1,6 @@
-import type { CustomMenu } from './catalog';
-import { today } from './domain';
-import type { PublicClubState } from './store/types';
+import type { CustomMenu } from '../domain/catalog';
+import { today } from '../domain/booking';
+import type { PublicClubState } from '../infrastructure/store/types';
 
 export const CLOSED_FIXTURE_DATE = '2026-12-24';
 

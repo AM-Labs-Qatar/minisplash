@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { BOOKING_CONFIRM_COOKIE, readReceipt } from '../../../../../lib/booking/checkout';
-import { sharedClubStore } from '../../../../../lib/store/load-public';
+import { sharedClubStore } from '../../../../../lib/infrastructure/store/load-public';
 import { DoneView } from '../../../done-view';
 import { BookFrame } from '../../../shell';
 

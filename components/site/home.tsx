@@ -1,9 +1,9 @@
 import {Footer} from './footer';
 import {PackageReveals} from './package-reveals';
 import {SmoothPackages} from './smooth-packages';
-import type { LandingModel } from '../lib/landing';
+import type { LandingModel } from '../../lib/marketing/landing';
 import { HeroStage } from './hero-stage';
-import { Icon } from './icons';
+import { Icon } from '../ui/icons';
 
 const STEPS = [
   ['01', 'Choose a date'],

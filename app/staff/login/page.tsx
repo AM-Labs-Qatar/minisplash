@@ -9,10 +9,10 @@ export const metadata = {
 
 export default function StaffLoginPage() {
   return (
-    <div className="shell admin-shell">
+    <div className="shell admin-shell staff-login">
       <main className="admin">
         <div className="wrap">
-          <h1>Staff sign-in</h1>
+          <div className="login-intro"><img src="/assets/brand-logo.png" alt="Mini Splash"/><h1>Staff sign-in</h1><p>Manage bookings, packages and availability.</p></div>
           <StaffLoginForm />
         </div>
       </main>

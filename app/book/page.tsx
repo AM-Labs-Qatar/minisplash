@@ -1,4 +1,4 @@
-import {loadRequestClub} from '../../lib/store/load-public';
+import {loadRequestClub} from '../../lib/infrastructure/store/load-public';
 import {quoteState} from '../../lib/booking/wizard';
 import {BookFrame} from './shell';
 import {DateEntry} from './date-entry';

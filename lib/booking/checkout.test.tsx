@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { DoneView } from '../../app/book/done-view';
-import { today } from '../domain';
-import { createMemoryStore } from '../store/memory-store';
-import { publicState, type BookingRequest } from '../store/types';
+import { today } from '../domain/booking';
+import { createMemoryStore } from '../infrastructure/store/memory-store';
+import { publicState, type BookingRequest } from '../infrastructure/store/types';
 import { BOOKING_CONFIRM_MAX_AGE, bookingConfirmCookie, checkoutBooking, readReceipt } from './checkout';
 
 function futureDate(days = 40): string {

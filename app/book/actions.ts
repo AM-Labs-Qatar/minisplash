@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { bookingConfirmCookie, checkoutBooking, type CheckoutResult } from '../../lib/booking/checkout';
-import { sharedClubStore } from '../../lib/store/load-public';
+import { sharedClubStore } from '../../lib/infrastructure/store/load-public';
 
 function productionCookie(): boolean {
   return process.env.NODE_ENV === 'production';

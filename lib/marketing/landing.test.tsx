@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { HomeView } from '../app/home';
-import { freshState } from './domain';
+import { HomeView } from '../../components/site/home';
+import { freshState } from '../domain/booking';
 import { CLOSED_FIXTURE_DATE, clubForLanding, landingModel } from './landing';
-import { createMemoryStore } from './store/memory-store';
-import { loadPublicClub } from './store/load-public';
-import { publicState, type ClubState } from './store/types';
+import { createMemoryStore } from '../infrastructure/store/memory-store';
+import { loadPublicClub } from '../infrastructure/store/load-public';
+import { publicState, type ClubState } from '../infrastructure/store/types';
 
 const PHONE = '+974 5555 0199';
 const EMAIL = 'nora@example.com';

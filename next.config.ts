@@ -1,9 +1,11 @@
 import type { NextConfig } from 'next';
 import os from 'os';
 
-const lanHosts = Object.values(os.networkInterfaces())
+let interfaces:ReturnType<typeof os.networkInterfaces>={};
+try{interfaces=os.networkInterfaces();}catch{}
+const lanHosts = Object.values(interfaces)
   .flat()
-  .filter((iface): iface is NonNullable<typeof iface> => Boolean(iface) && !iface.internal && iface.family === 'IPv4')
+  .filter((iface): iface is NonNullable<typeof iface> => Boolean(iface) && !iface?.internal && iface?.family === 'IPv4')
   .map((iface) => iface.address);
 
 const nextConfig: NextConfig = {

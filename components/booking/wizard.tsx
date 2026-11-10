@@ -1,12 +1,12 @@
 'use client';
-import {ThemedSelect} from '../../themed-select';
-import {POLICY_VERSION,englishDigits,qatarPhone} from '../../../lib/customer-policy';
+import {ThemedSelect} from '../ui/themed-select';
+import {POLICY_VERSION,englishDigits,qatarPhone} from '../../lib/domain/customer-policy';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Addon, CustomMenu, PartyPackage } from '../../../lib/catalog';
-import { GAMES } from '../../../lib/catalog';
-import { placeBooking } from '../actions';
+import type { Addon, CustomMenu, PartyPackage } from '../../lib/domain/catalog';
+import { GAMES } from '../../lib/domain/catalog';
+import { placeBooking } from '../../app/book/actions';
 import {
   addonField,
   addonMenu,
@@ -22,8 +22,8 @@ import {
   type AppState,
   type DetailField,
   type QuoteLine,
-} from '../../../lib/domain';
-import { packageCover } from '../../../lib/landing';
+} from '../../lib/domain/booking';
+import { packageCover } from '../../lib/marketing/landing';
 import {
   advanceWizard,
   DEMO_GATEWAY_NOTE,
@@ -38,8 +38,8 @@ import {
   WIZARD_STEPS,
   type WizardDraft,
   type WizardStep,
-} from '../../../lib/booking/wizard';
-import { Icon } from '../../icons';
+} from '../../lib/booking/wizard';
+import { Icon } from '../ui/icons';
 import { DeliveryPin } from './pin-map';
 
 const PHOTOS = new Set([
@@ -107,7 +107,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
 
   useEffect(() => {
     document.getElementById('wizard-heading')?.focus();
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [step, gateway]);
 
   useEffect(() => {

@@ -1,6 +1,6 @@
-import {Footer} from '../footer';
+import {Footer} from '../../components/site/footer';
 import type { ReactNode } from 'react';
-import { Icon } from '../icons';
+import { Icon } from '../../components/ui/icons';
 
 export function BookFrame({ children }: { children: ReactNode }) {
   return (

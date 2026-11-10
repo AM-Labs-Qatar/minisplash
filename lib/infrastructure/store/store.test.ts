@@ -2,12 +2,12 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { today } from '../domain';
+import { today } from '../../domain/booking';
 import { createMemoryStore } from './memory-store';
 import { createTursoStore } from './turso-store';
 import { publicState, StaleVersionError, StoreError, type BookingRequest, type ClubState, type ClubStore } from './types';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const libsqlMarker = '@' + 'libsql/client';
 
 function futureDate(days = 40): string {
@@ -231,15 +231,15 @@ describe('turso env', () => {
 
 describe('store boundary', () => {
   it('reads the club schema from a filesystem path', () => {
-    const source = readFileSync(join(root, 'lib/store/document-store.ts'), 'utf8');
-    expect(source).toContain("join(process.cwd(), 'lib/store/schema.sql')");
+    const source = readFileSync(join(root, 'lib/infrastructure/store/document-store.ts'), 'utf8');
+    expect(source).toContain("join(process.cwd(), 'lib/infrastructure/store/schema.sql')");
     expect(source).not.toContain('new URL');
   });
 
   it('keeps the libsql import in the turso adapter', () => {
     const importFrom = new RegExp(`from\\s+['"]${libsqlMarker.replace('/', '\\/')}['"]`);
     const hits = sourceFiles(root).filter((file) => importFrom.test(readFileSync(file, 'utf8')));
-    expect(hits.map((file) => relative(root, file))).toEqual(['lib/store/turso-store.ts']);
+    expect(hits.map((file) => relative(root, file))).toEqual(['lib/infrastructure/store/turso-store.ts']);
   });
 
   it('lists only placeholder Turso env values', () => {

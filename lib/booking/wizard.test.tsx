@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { BookingWizard } from '../../app/book/[packageId]/wizard';
-import { freshState, today } from '../domain';
+import { BookingWizard } from '../../components/booking/wizard';
+import { freshState, today } from '../domain/booking';
 import { advanceWizard, newBookingId } from './wizard';
 
 vi.mock('next/navigation', () => ({

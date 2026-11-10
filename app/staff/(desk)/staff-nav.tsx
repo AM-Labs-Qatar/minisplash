@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {Icon} from '../../../components/ui/icons';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [
@@ -15,7 +16,7 @@ export function StaffNav() {
     <nav className="staff-nav" aria-label="Staff">
       {LINKS.map(([href, label]) => (
         <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
-          {label}
+          <Icon name={label==='Bookings'?'people':label==='Packages'?'sparkle':'clock'}/>{label}
         </Link>
       ))}
     </nav>

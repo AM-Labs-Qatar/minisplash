@@ -1,4 +1,4 @@
-import { Icon } from './icons';
+import { Icon } from '../ui/icons';
 
 export function Footer() {
   return <footer className="foot site-footer"><div className="wrap footer-grid">

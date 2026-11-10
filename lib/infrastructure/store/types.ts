@@ -1,4 +1,4 @@
-import type { AppState, DeliveryQuote, QuoteLine, StoredBooking } from '../domain';
+import type { AppState, DeliveryQuote, QuoteLine, StoredBooking } from '../../domain/booking';
 
 export type ClubBooking = StoredBooking & {
   packageName?: string;

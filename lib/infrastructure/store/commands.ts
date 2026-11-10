@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import {POLICY_VERSION} from '../customer-policy';
+import {POLICY_VERSION} from '../../domain/customer-policy';
 import {
   availability,
   bookingDetails,
@@ -10,7 +10,7 @@ import {
   parseIsoDate,
   today,
   validDetails,
-} from '../domain';
+} from '../../domain/booking';
 import type { AdminRequest, AvailabilityRequest, BookingReceipt, BookingRequest, ClubState, DaySnapshot } from './types';
 import { StoreError } from './types';
 

@@ -12,7 +12,7 @@ import {
   parseIsoDate,
   today,
   validDetails,
-} from './domain';
+} from './booking';
 
 function futureDate(): string {
   const [year, month, day] = today().split('-').map(Number) as [number, number, number];

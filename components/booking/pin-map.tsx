@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { CircleMarker, Map as LeafletMap } from 'leaflet';
-import { parseLocationPin, QATAR_BOUNDS } from '../../../lib/domain';
-import { Icon } from '../../icons';
+import { parseLocationPin, QATAR_BOUNDS } from '../../lib/domain/booking';
+import { Icon } from '../ui/icons';
 
 const LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
 const LEAFLET_SRI = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';

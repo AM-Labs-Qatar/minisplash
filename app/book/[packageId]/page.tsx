@@ -1,9 +1,9 @@
-import {parseIsoDate,today} from '../../../lib/domain';
+import {parseIsoDate,today} from '../../../lib/domain/booking';
 import { notFound } from 'next/navigation';
 import { quoteState } from '../../../lib/booking/wizard';
-import { loadRequestClub } from '../../../lib/store/load-public';
+import { loadRequestClub } from '../../../lib/infrastructure/store/load-public';
 import { BookFrame } from '../shell';
-import { BookingWizard } from './wizard';
+import { BookingWizard } from '../../../components/booking/wizard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

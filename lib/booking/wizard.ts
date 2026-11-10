@@ -1,4 +1,4 @@
-import type { PartyPackage } from '../catalog';
+import type { PartyPackage } from '../domain/catalog';
 import {
   availability,
   bookingQuote,
@@ -6,8 +6,8 @@ import {
   today,
   validDetails,
   type AppState,
-} from '../domain';
-import type { PublicClubState } from '../store/types';
+} from '../domain/booking';
+import type { PublicClubState } from '../infrastructure/store/types';
 
 export const WIZARD_STEPS = ['date', 'items', 'addons', 'details', 'checkout'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];

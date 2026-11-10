@@ -1,6 +1,6 @@
-import { today } from '../../../../lib/domain';
+import { today } from '../../../../lib/domain/booking';
 import { holdState, staffDate, staffMoney } from '../../../../lib/staff/desk';
-import type { ClubBooking } from '../../../../lib/store/types';
+import type { ClubBooking } from '../../../../lib/infrastructure/store/types';
 import { loadStaffDesk } from '../actions';
 import { BookingsDesk, type BookingRow } from './bookings-desk';
 
@@ -29,6 +29,8 @@ function bookingRow(packages: { id: string; no?: string }[], booking: ClubBookin
   const pin = booking.pin ? `${booking.pin.lat},${booking.pin.lng}` : '';
   return {
     id: booking.id,
+    date: booking.date,
+    amount: booking.quote ?? 0,
     when: staffDate(booking.date),
     packageLabel: pkg?.id === 'custom' || !pkg?.no ? 'Custom package' : `Package ${Number(pkg.no)}`,
     packageName: booking.packageName ?? pkg?.id ?? '',

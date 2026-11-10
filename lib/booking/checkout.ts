@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { StaleVersionError, StoreError, type BookedClub, type BookingReceipt, type BookingRequest, type ClubStore } from '../store/types';
+import { StaleVersionError, StoreError, type BookedClub, type BookingReceipt, type BookingRequest, type ClubStore } from '../infrastructure/store/types';
 
 export const BOOKING_CONFIRM_COOKIE = 'ms_confirm';
 export const BOOKING_CONFIRM_MAX_AGE = 60 * 60 * 24 * 7;

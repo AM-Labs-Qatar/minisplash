@@ -1,4 +1,4 @@
-import { clubForLanding } from '../landing';
+import { clubForLanding } from '../../marketing/landing';
 import { createMemoryStore } from './memory-store';
 import { createTursoStore } from './turso-store';
 import { publicState, type ClubStore, type PublicClubState } from './types';

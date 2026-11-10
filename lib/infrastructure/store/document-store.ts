@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { freshState } from '../domain';
+import { freshState } from '../../domain/booking';
 import { applyAdmin, applyAvailability, applyBooking } from './commands';
 import {
   assertVersion,
@@ -17,7 +17,7 @@ import {
   type LoginFailureRow,
 } from './types';
 
-const schemaSql = readFileSync(join(process.cwd(), 'lib/store/schema.sql'), 'utf8');
+const schemaSql = readFileSync(join(process.cwd(), 'lib/infrastructure/store/schema.sql'), 'utf8');
 
 export type SqlValue = string | number | bigint | null;
 
