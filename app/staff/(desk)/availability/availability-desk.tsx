@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { useActionState } from 'react';
-import { availability, dayStock, inventory, type AppState } from '../../../../lib/domain';
+import { availability, dayStock, inventory, type AppState } from '../../../../lib/domain/booking';
 import { daySnapshot, staffDate, staffMonthTitle, stageHolds, toggleHold } from '../../../../lib/staff/desk';
-import type { AvailabilityRequest } from '../../../../lib/store/types';
+import type { AvailabilityRequest } from '../../../../lib/infrastructure/store/types';
 import { saveAvailabilityAction, type DeskFormState } from '../actions';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS meta (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  version INTEGER NOT NULL CHECK (version >= 1)
+);
+
+CREATE TABLE IF NOT EXISTS club_document (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  body TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS staff_session (
+  token_hash TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  secret_tag TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS staff_login_failure (
+  subject TEXT PRIMARY KEY,
+  failures INTEGER NOT NULL,
+  window_started INTEGER NOT NULL
+);

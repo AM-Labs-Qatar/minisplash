@@ -1,4 +1,4 @@
-import { today } from '../../../../lib/domain';
+import { today } from '../../../../lib/domain/booking';
 import { holdState } from '../../../../lib/staff/desk';
 import { loadStaffDesk } from '../actions';
 import { AvailabilityDesk } from './availability-desk';

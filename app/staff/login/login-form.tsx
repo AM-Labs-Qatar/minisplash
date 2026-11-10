@@ -5,6 +5,7 @@ import { signInStaff, type StaffSignInState } from './actions';
 
 const MESSAGES: Record<NonNullable<StaffSignInState>['status'], string> = {
   401: 'The username or password is incorrect.',
+  429: 'Too many sign-in attempts. Try again shortly.',
   503: 'Staff credentials are unavailable.',
 };
 

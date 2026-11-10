@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { parseBookingId } from '../../../lib/domain';
-import { readStaffEnv, sessionIsValid, STAFF_SESSION_COOKIE } from '../../../lib/auth/staff';
+import { parseBookingId } from '../../../lib/domain/booking';
+import { readStaffEnv, sessionIsValid, STAFF_SESSION_COOKIE } from '../../../lib/infrastructure/auth/staff';
 import {
   BOOKING_STATUSES,
   ensureDemoRequest,
@@ -15,14 +15,14 @@ import {
   type BookingStatus,
   type DeskResult,
 } from '../../../lib/staff/desk';
-import { sharedClubStore } from '../../../lib/store/load-public';
-import type { AvailabilityRequest, ClubSnapshot, DaySnapshot } from '../../../lib/store/types';
+import { sharedClubStore } from '../../../lib/infrastructure/store/load-public';
+import type { AvailabilityRequest, ClubSnapshot, DaySnapshot } from '../../../lib/infrastructure/store/types';
 
 export type DeskFormState = { ok: true; message: string } | { ok: false; status: number; message: string } | null;
 
 async function requireStaff(): Promise<void> {
   const jar = await cookies();
-  if (!sessionIsValid(jar.get(STAFF_SESSION_COOKIE)?.value, readStaffEnv(process.env))) redirect('/staff/login');
+  if (!(await sessionIsValid(jar.get(STAFF_SESSION_COOKIE)?.value, readStaffEnv(process.env), sharedClubStore()))) redirect('/staff/login');
 }
 
 export async function loadStaffDesk(): Promise<ClubSnapshot> {

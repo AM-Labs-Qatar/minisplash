@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import {Icon} from '../../icons';
+import {Icon} from '../../../components/ui/icons';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [

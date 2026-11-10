@@ -1,5 +1,5 @@
-import { availability, bookingQuote, today, type AppState } from '../domain';
-import { daySnapshot } from '../store/commands';
+import { availability, bookingQuote, today, type AppState } from '../domain/booking';
+import { daySnapshot } from '../infrastructure/store/commands';
 import {
   StaleVersionError,
   StoreError,
@@ -7,8 +7,8 @@ import {
   type ClubState,
   type ClubStore,
   type DaySnapshot,
-} from '../store/types';
-import { ADDONS, type CustomMenu, type PartyPackage } from '../catalog';
+} from '../infrastructure/store/types';
+import { ADDONS, type CustomMenu, type PartyPackage } from '../domain/catalog';
 
 export const BOOKING_STATUSES = ['Requested', 'Confirmed', 'Completed', 'Cancelled'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];

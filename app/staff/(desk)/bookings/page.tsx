@@ -1,6 +1,6 @@
-import { today } from '../../../../lib/domain';
+import { today } from '../../../../lib/domain/booking';
 import { holdState, staffDate, staffMoney } from '../../../../lib/staff/desk';
-import type { ClubBooking } from '../../../../lib/store/types';
+import type { ClubBooking } from '../../../../lib/infrastructure/store/types';
 import { loadStaffDesk } from '../actions';
 import { BookingsDesk, type BookingRow } from './bookings-desk';
 

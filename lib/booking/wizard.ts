@@ -1,4 +1,4 @@
-import type { PartyPackage } from '../catalog';
+import type { PartyPackage } from '../domain/catalog';
 import {
   availability,
   bookingQuote,
@@ -6,8 +6,8 @@ import {
   today,
   validDetails,
   type AppState,
-} from '../domain';
-import type { PublicClubState } from '../store/types';
+} from '../domain/booking';
+import type { PublicClubState } from '../infrastructure/store/types';
 
 export const WIZARD_STEPS = ['date', 'items', 'addons', 'details', 'checkout'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
@@ -31,7 +31,6 @@ export const STEP_ACTION: Record<WizardStep, string> = {
   checkout: 'Open Sadad demo',
 };
 
-export const DEMO_CHECKOUT_NOTICE = 'Demo checkout · No charge';
 export const DEMO_GATEWAY_NOTE = 'Demo only. No payment will be collected.';
 export const DECLINE_COPY = 'Demo payment declined. No charge was made. Retry with the sample card or go back.';
 export const NO_MONEY_COPY = 'No money was charged.';

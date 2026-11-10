@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { readStaffEnv, sessionIsValid, STAFF_SESSION_COOKIE } from '../../../lib/auth/staff';
+import { readStaffEnv, sessionIsValid, STAFF_SESSION_COOKIE } from '../../../lib/infrastructure/auth/staff';
+import { sharedClubStore } from '../../../lib/infrastructure/store/load-public';
 import { signOutStaff } from '../login/actions';
 import { StaffNav } from './staff-nav';
 
@@ -11,7 +12,7 @@ export const runtime = 'nodejs';
 export default async function StaffDeskLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
   const token = jar.get(STAFF_SESSION_COOKIE)?.value;
-  if (!sessionIsValid(token, readStaffEnv(process.env))) redirect('/staff/login');
+  if (!(await sessionIsValid(token, readStaffEnv(process.env), sharedClubStore()))) redirect('/staff/login');
   return (
     <div className="shell club admin-shell staff-workspace">
       <a className="skip" href="#staff-desk">Skip to content</a>

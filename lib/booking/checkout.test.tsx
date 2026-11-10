@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { DoneView } from '../../app/book/done-view';
-import { today } from '../domain';
-import { createMemoryStore } from '../store/memory-store';
-import type { BookingRequest } from '../store/types';
-import { checkoutBooking, readReceipt } from './checkout';
+import { today } from '../domain/booking';
+import { createMemoryStore } from '../infrastructure/store/memory-store';
+import { publicState, type BookingRequest } from '../infrastructure/store/types';
+import { BOOKING_CONFIRM_MAX_AGE, bookingConfirmCookie, checkoutBooking, readReceipt } from './checkout';
 
 function futureDate(days = 40): string {
   const [year, month, day] = today().split('-').map(Number) as [number, number, number];
@@ -40,6 +40,7 @@ describe('simulated checkout', () => {
       const second = await checkoutBooking(store, request);
       expect(first).toEqual({
         ok: true,
+        confirm: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
         receipt: {
           id: 'MS-AABBCCDDEE',
           packageName: 'Mini Play',
@@ -49,6 +50,13 @@ describe('simulated checkout', () => {
         },
       });
       expect(second).toEqual(first);
+      if (!first.ok) return;
+      expect(await readReceipt(store, request.id, first.confirm)).toEqual(first.receipt);
+      expect(await readReceipt(store, request.id, undefined)).toBeNull();
+      expect(await readReceipt(store, request.id, 'a'.repeat(43))).toBeNull();
+      const loaded = await store.load();
+      expect(JSON.stringify(loaded.state)).toContain(first.confirm);
+      expect(JSON.stringify(publicState(loaded.state))).not.toContain(first.confirm);
       const after = await store.load();
       expect(after.version).toBe(2);
       expect(after.state.bookings.map((booking) => booking.id)).toEqual(['MS-AABBCCDDEE']);
@@ -111,12 +119,16 @@ describe('simulated checkout', () => {
           pin: ['25.285447,51.531040'],
         },
       });
-      expect((await checkoutBooking(store, first)).ok).toBe(true);
-      expect((await checkoutBooking(store, second)).ok).toBe(true);
+      const booked = await checkoutBooking(store, first);
+      const other = await checkoutBooking(store, second);
+      expect(booked.ok).toBe(true);
+      expect(other.ok).toBe(true);
+      if (!booked.ok || !other.ok) return;
       const stored = JSON.stringify((await store.load()).state);
       expect(stored).toContain('+974 '+otherPhone.replace(/\D/g,'').replace(/^974/,''));
       expect(stored).toContain('nora@example.com');
-      const receipt = await readReceipt(store, 'MS-AAAAAAAAAA');
+      expect(await readReceipt(store, 'MS-AAAAAAAAAA', other.confirm)).toBeNull();
+      const receipt = await readReceipt(store, 'MS-AAAAAAAAAA', booked.confirm);
       expect(receipt).toEqual({
         id: 'MS-AAAAAAAAAA',
         packageName: 'Mini Play',
@@ -131,8 +143,23 @@ describe('simulated checkout', () => {
       expect(html).not.toContain('+974 5555 1234');
       expect(html).not.toContain('nora@example.com');
       expect(html).not.toContain('sara@example.com');
+      expect(html).not.toContain(booked.confirm);
     } finally {
       store.close();
     }
+  });
+
+  it('sets an httpOnly confirmation cookie scoped to the booking flow', () => {
+    const token = 'a'.repeat(43);
+    expect(bookingConfirmCookie(token, true)).toMatchObject({
+      name: 'ms_confirm',
+      value: token,
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/book',
+      maxAge: BOOKING_CONFIRM_MAX_AGE,
+    });
+    expect(bookingConfirmCookie(token, false).secure).toBe(false);
   });
 });

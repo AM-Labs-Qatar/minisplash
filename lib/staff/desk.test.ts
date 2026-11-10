@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { availability, today } from '../domain';
-import { createMemoryStore } from '../store/memory-store';
-import { daySnapshot } from '../store/commands';
-import { publicState, type BookingRequest } from '../store/types';
+import { availability, today } from '../domain/booking';
+import { createMemoryStore } from '../infrastructure/store/memory-store';
+import { daySnapshot } from '../infrastructure/store/commands';
+import { publicState, type BookingRequest } from '../infrastructure/store/types';
 import {
   DASHBOARD_CONFLICT,
   ensureDemoRequest,

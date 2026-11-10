@@ -1,0 +1,237 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { freshState } from '../../domain/booking';
+import { applyAdmin, applyAvailability, applyBooking } from './commands';
+import {
+  assertVersion,
+  parseClubState,
+  StaleVersionError,
+  StoreError,
+  type AdminRequest,
+  type AvailabilityRequest,
+  type BookingRequest,
+  type BookedClub,
+  type ClubSnapshot,
+  type ClubState,
+  type ClubStore,
+  type LoginFailureRow,
+} from './types';
+
+const schemaSql = readFileSync(join(process.cwd(), 'lib/infrastructure/store/schema.sql'), 'utf8');
+
+export type SqlValue = string | number | bigint | null;
+
+export type SqlTx = {
+  get(sql: string, args?: readonly SqlValue[]): Promise<Record<string, unknown> | undefined>;
+  run(sql: string, args?: readonly SqlValue[]): Promise<number>;
+};
+
+export type SqlDriver = {
+  migrate(sql: string): Promise<void>;
+  transaction<T>(run: (tx: SqlTx) => Promise<T>): Promise<T>;
+  close(): void;
+};
+
+export function createDocumentStore(driver: SqlDriver): ClubStore {
+  const ready = driver.migrate(schemaSql);
+  let tail: Promise<void> = Promise.resolve();
+
+  function inTx<T>(run: (tx: SqlTx) => Promise<T>): Promise<T> {
+    const result = tail.then(async () => {
+      await ready;
+      return driver.transaction(run);
+    });
+    tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
+  return {
+    async load(): Promise<ClubSnapshot> {
+      return inTx(readOrSeed);
+    },
+    async save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot> {
+      assertVersion(expectedVersion);
+      const next = copyState(state);
+      return inTx(async (tx) => {
+        const current = await readOrSeed(tx);
+        if (current.version !== expectedVersion) throw new StaleVersionError();
+        await persist(tx, expectedVersion, next);
+        return { state: next, version: expectedVersion + 1 };
+      });
+    },
+    async book(expectedVersion: number, input: BookingRequest): Promise<BookedClub> {
+      assertVersion(expectedVersion);
+      return inTx(async (tx) => {
+        const current = await readOrSeed(tx);
+        const outcome = applyBooking(current.state, input);
+        if (!outcome.changed) return { state: current.state, version: current.version, receipt: outcome.receipt, confirm: outcome.confirm };
+        if (current.version !== expectedVersion) throw new StaleVersionError();
+        await persist(tx, expectedVersion, outcome.state);
+        return { state: outcome.state, version: expectedVersion + 1, receipt: outcome.receipt, confirm: outcome.confirm };
+      });
+    },
+    async setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot> {
+      return replace(expectedVersion, (state) => applyAvailability(state, input));
+    },
+    async updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot> {
+      return replace(expectedVersion, (state) => applyAdmin(state, input));
+    },
+    async putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void> {
+      assertSessionHash(tokenHash);
+      assertSessionTag(secretTag);
+      assertSessionTime(expiresAt);
+      assertSessionTime(now);
+      await inTx(async (tx) => {
+        await tx.run('DELETE FROM staff_session WHERE expires_at <= ?', [now]);
+        await tx.run(
+          'INSERT INTO staff_session (token_hash, expires_at, secret_tag) VALUES (?, ?, ?)',
+          [tokenHash, expiresAt, secretTag],
+        );
+      });
+    },
+    async readStaffSession(tokenHash: string): Promise<{ expiresAt: number; secretTag: string } | null> {
+      if (!SESSION_HASH.test(tokenHash)) return null;
+      return inTx(async (tx) => {
+        const row = await tx.get('SELECT expires_at, secret_tag FROM staff_session WHERE token_hash = ?', [tokenHash]);
+        if (!row || typeof row.secret_tag !== 'string') return null;
+        const expiresAt = integerValue(row.expires_at);
+        if (expiresAt == null) return null;
+        return { expiresAt, secretTag: row.secret_tag };
+      });
+    },
+    async deleteStaffSession(tokenHash: string): Promise<void> {
+      if (!SESSION_HASH.test(tokenHash)) return;
+      await inTx(async (tx) => {
+        await tx.run('DELETE FROM staff_session WHERE token_hash = ?', [tokenHash]);
+      });
+    },
+    async bumpLoginFailure(subject: string, now: number, windowMs: number): Promise<LoginFailureRow> {
+      assertLoginSubject(subject);
+      assertSessionTime(now);
+      if (!Number.isInteger(windowMs) || windowMs < 1) throw new StoreError('Invalid login subject.', 400);
+      return inTx(async (tx) => {
+        await tx.run(
+          `INSERT INTO staff_login_failure (subject, failures, window_started) VALUES (?, 1, ?)
+           ON CONFLICT(subject) DO UPDATE SET
+             failures = CASE
+               WHEN excluded.window_started - staff_login_failure.window_started >= ? THEN 1
+               ELSE staff_login_failure.failures + 1
+             END,
+             window_started = CASE
+               WHEN excluded.window_started - staff_login_failure.window_started >= ? THEN excluded.window_started
+               ELSE staff_login_failure.window_started
+             END`,
+          [subject, now, windowMs, windowMs],
+        );
+        const row = await tx.get('SELECT failures, window_started FROM staff_login_failure WHERE subject = ?', [subject]);
+        const failures = integerValue(row?.failures);
+        const windowStarted = integerValue(row?.window_started);
+        if (failures == null || windowStarted == null) throw new StoreError('Invalid login subject.', 500);
+        return { failures, windowStarted };
+      });
+    },
+    async readLoginFailure(subject: string): Promise<LoginFailureRow | null> {
+      if (!LOGIN_SUBJECT.test(subject)) return null;
+      return inTx(async (tx) => {
+        const row = await tx.get('SELECT failures, window_started FROM staff_login_failure WHERE subject = ?', [subject]);
+        if (!row) return null;
+        const failures = integerValue(row.failures);
+        const windowStarted = integerValue(row.window_started);
+        if (failures == null || windowStarted == null) return null;
+        return { failures, windowStarted };
+      });
+    },
+    async clearLoginFailure(subject: string): Promise<void> {
+      if (!LOGIN_SUBJECT.test(subject)) return;
+      await inTx(async (tx) => {
+        await tx.run('DELETE FROM staff_login_failure WHERE subject = ?', [subject]);
+      });
+    },
+    close(): void {
+      driver.close();
+    },
+  };
+
+  async function replace(expectedVersion: number, change: (state: ClubState) => ClubState): Promise<ClubSnapshot> {
+    assertVersion(expectedVersion);
+    return inTx(async (tx) => {
+      const current = await readOrSeed(tx);
+      if (current.version !== expectedVersion) throw new StaleVersionError();
+      const next = change(current.state);
+      await persist(tx, expectedVersion, next);
+      return { state: next, version: expectedVersion + 1 };
+    });
+  }
+}
+
+async function readOrSeed(tx: SqlTx): Promise<ClubSnapshot> {
+  const meta = await tx.get('SELECT version FROM meta WHERE id = 1');
+  const doc = await tx.get('SELECT body FROM club_document WHERE id = 1');
+  if (!meta && !doc) {
+    const state = freshState();
+    await tx.run('INSERT INTO meta (id, version) VALUES (1, 1)');
+    await tx.run('INSERT INTO club_document (id, body) VALUES (1, ?)', [JSON.stringify(state)]);
+    return { state, version: 1 };
+  }
+  if (!meta || !doc || typeof doc.body !== 'string') throw new StoreError('Stored club state is unreadable.', 500);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(doc.body);
+  } catch {
+    throw new StoreError('Stored club state is unreadable.', 500);
+  }
+  return { state: parseClubState(parsed), version: readVersion(meta.version) };
+}
+
+async function persist(tx: SqlTx, expectedVersion: number, state: ClubState): Promise<void> {
+  const versionChanges = await tx.run('UPDATE meta SET version = version + 1 WHERE id = 1 AND version = ?', [expectedVersion]);
+  if (versionChanges !== 1) throw new StaleVersionError();
+  await tx.run('UPDATE club_document SET body = ? WHERE id = 1', [JSON.stringify(state)]);
+}
+
+function copyState(state: ClubState): ClubState {
+  try {
+    return parseClubState(JSON.parse(JSON.stringify(state)));
+  } catch (error) {
+    if (error instanceof StoreError) throw error;
+    throw new StoreError('Invalid club state.', 400);
+  }
+}
+
+function readVersion(value: unknown): number {
+  const version = integerValue(value);
+  if (version == null || version < 1) throw new StoreError('Stored club version is unreadable.', 500);
+  return version;
+}
+
+const SESSION_HASH = /^[a-f0-9]{64}$/;
+const SESSION_TAG = /^[a-f0-9]{64}$/;
+const LOGIN_SUBJECT = /^(u:|ip:)[A-Za-z0-9_-]{0,120}$/;
+
+function assertLoginSubject(subject: string): void {
+  if (!LOGIN_SUBJECT.test(subject)) throw new StoreError('Invalid login subject.', 400);
+}
+
+function assertSessionHash(tokenHash: string): void {
+  if (!SESSION_HASH.test(tokenHash)) throw new StoreError('Invalid staff session.', 400);
+}
+
+function assertSessionTag(secretTag: string): void {
+  if (!SESSION_TAG.test(secretTag)) throw new StoreError('Invalid staff session.', 400);
+}
+
+function assertSessionTime(value: number): void {
+  if (!Number.isInteger(value) || value < 0) throw new StoreError('Invalid staff session.', 400);
+}
+
+function integerValue(value: unknown): number | null {
+  if (typeof value === 'bigint') {
+    if (value < BigInt(0) || value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    return Number(value);
+  }
+  if (typeof value === 'number' && Number.isInteger(value)) return value;
+  return null;
+}

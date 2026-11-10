@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import {ADDONS,FEATURED,type CustomMenu,type PartyPackage} from '../../../../lib/catalog';
+import {ADDONS,FEATURED,type CustomMenu,type PartyPackage} from '../../../../lib/domain/catalog';
 import { saveCustomAction, savePackageAction, type DeskFormState } from '../actions';
 
 export function PackageForm({ pkg, version }: { pkg: PartyPackage; version: number }) {

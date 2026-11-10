@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import '../style.css';
-import '../party.css';
-import './landing.css';
-import './restored.css';
+import '../styles/global.css';
+import '../styles/party.css';
+import '../styles/landing.css';
+import '../styles/booking.css';
 
 export const metadata = {
   title: 'Mini Splash · The backyard party club',

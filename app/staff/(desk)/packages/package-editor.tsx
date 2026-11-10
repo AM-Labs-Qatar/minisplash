@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import type {PartyPackage,CustomMenu} from '../../../../lib/catalog';
+import type {PartyPackage,CustomMenu} from '../../../../lib/domain/catalog';
 import {PackageForm,CustomForm} from './package-forms';
 export function PackageEditor({packages,custom,version}:{packages:PartyPackage[];custom:CustomMenu;version:number}){
  const [selected,setSelected]=useState(packages[0]?.id??'pricing');
