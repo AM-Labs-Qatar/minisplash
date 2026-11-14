@@ -537,6 +537,10 @@ export function DetailsStep({
     <div className="details-sections">
       <section className="detail-block" aria-labelledby="customer-details-heading">
         <h3 id="customer-details-heading">Customer details</h3>
+        <label className="field">Party start time (Qatar, optional)
+          <input type="time" name="eventTime" value={single(draft, 'eventTime')}
+            onChange={event => onDraft(withSingle(draft, 'eventTime', event.target.value))} />
+        </label>
         <div className="field-grid detail-fields">
           <label className={`field full${errors.name ? ' is-invalid' : ''}`}>
             Full name

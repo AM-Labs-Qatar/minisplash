@@ -1,3 +1,4 @@
+import { applyOperation } from '../../operations/commands';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { freshState } from '../../domain/booking';
@@ -75,6 +76,15 @@ export function createDocumentStore(driver: SqlDriver): ClubStore {
     },
     async setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAvailability(state, input));
+    },
+    async operate(command, actor, now = Date.now()): Promise<ClubSnapshot> {
+      return inTx(async tx => {
+        const current = await readOrSeed(tx);
+        const next = applyOperation(current.state, command, actor, now);
+        if (next === current.state) return current;
+        await persist(tx, current.version, next);
+        return { state: next, version: current.version + 1 };
+      });
     },
     async updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAdmin(state, input));

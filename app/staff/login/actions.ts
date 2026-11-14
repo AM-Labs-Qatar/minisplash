@@ -39,7 +39,7 @@ export async function signInStaff(_previous: StaffSignInState, formData: FormDat
     path: cookie.path,
     maxAge: cookie.maxAge,
   });
-  redirect('/staff/bookings');
+  redirect('/staff/overview');
 }
 
 export async function signOutStaff(): Promise<void> {

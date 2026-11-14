@@ -18,7 +18,7 @@ export default async function StaffDeskLayout({ children }: { children: ReactNod
       <a className="skip" href="#staff-desk">Skip to content</a>
       <header className="staff-sidebar">
         <div className="sidebar-inner">
-          <a className="staff-brand" href="/staff/bookings"><img src="/assets/brand-logo.png" alt="Mini Splash"/><span>Staff workspace</span></a>
+          <a className="staff-brand" href="/staff/overview"><img src="/assets/brand-logo.png" alt="Mini Splash"/><span>Staff workspace</span></a>
           <StaffNav /><a className="customer-site-link" href="/" target="_blank" rel="noopener noreferrer">Open customer website ↗</a>
           <form action={signOutStaff}>
             <button className="button small" type="submit">Log out</button>

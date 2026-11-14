@@ -67,6 +67,7 @@ export type BookingQuote = {
   delivery: DeliveryQuote | null;
   total: number;
   items: string[];
+  inventorySources: Array<{ key: string; quantity: number }>;
 };
 
 export type Pin = { lat: number; lng: number };
@@ -117,7 +118,7 @@ function seatingItem(name: string): boolean {
   return /^\d+ kids$/i.test(name);
 }
 
-function itemKey(name: string): string {
+export function itemKey(name: string): string {
   if (seatingItem(name) || name === 'Table & 6 Chairs') return 'seating-set';
   if (name === 'Chair Only') return 'chair-only';
   return name.toLowerCase().replace(/\s*\(1 bottle\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -363,6 +364,7 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
   const stock = dailyStock(state, date);
   const result = quote(pkg, state.custom, data);
   const names = bookingItems(pkg, data);
+  const inventorySources = names.map(name => ({ key: 'item:' + name, quantity: 1 }));
   const errors = [...result.errors];
   if (!packageAvailable(pkg, state.custom, stock)) errors.push('This package is unavailable for your date.');
   if (names.some((name) => !openItem(stock, name))) errors.push('Some of your items are no longer available for this date.');
@@ -393,17 +395,20 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
     result.lines.push({ name: label, amount });
     result.chosen.push('Add-on: ' + label);
     names.push(item.name);
+    inventorySources.push({ key: 'item:' + item.name, quantity: hourly ? 1 : quantity });
   }
   if (pkg.id === 'custom') {
     const customExtras = [...data.getAll('opt-seating').filter(Boolean)];
     if (Number(data.get('chairs') || 0) > 0) customExtras.push('Chair Only');
     if (customExtras.some((name) => !openItem(stock, name))) errors.push('Your selected seating is unavailable for this date.');
     names.push(...customExtras);
+    inventorySources.push(...customExtras.map(name => ({key: 'item:' + name, quantity: name === 'Chair Only' ? Number(data.get('chairs')) : 1})));
   }
   return {
     ...result,
     errors: [...new Set(errors)],
     items: [...new Set(names.map(itemKey))],
+    inventorySources,
     total: lineTotal(result.lines),
   };
 }

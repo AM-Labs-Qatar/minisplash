@@ -10,6 +10,10 @@ const lanHosts = Object.values(interfaces)
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  serverExternalPackages: ['pdfkit'],
+  outputFileTracingIncludes: {
+    '/staff/invoices/*/pdf': ['./node_modules/@fontsource/noto-sans-arabic/files/*arabic-400-normal.woff'],
+  },
   allowedDevOrigins: ['127.0.0.1', 'localhost', ...lanHosts],
   devIndicators: false,
 };

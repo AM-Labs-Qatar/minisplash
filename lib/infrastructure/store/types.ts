@@ -1,3 +1,5 @@
+import type { Operation } from '../../operations/commands';
+import type { Operations, Quantity, Schedule, Source } from '../../operations/model';
 import type { AppState, DeliveryQuote, QuoteLine, StoredBooking } from '../../domain/booking';
 
 export type ClubBooking = StoredBooking & {
@@ -16,10 +18,16 @@ export type ClubBooking = StoredBooking & {
   delivery?: DeliveryQuote | null;
   pin?: { lat: number; lng: number } | null;
   confirmToken?: string;
+  eventTime?: string;
+  createdAt?: string;
+  schedule?: Schedule;
+  inventorySources?: Source[];
+  inventoryOverride?: Quantity[];
 };
 
 export type ClubState = Omit<AppState, 'bookings'> & {
   bookings: ClubBooking[];
+  operations?: Operations;
 };
 
 export type PublicBooking = {
@@ -27,7 +35,7 @@ export type PublicBooking = {
   items?: string[];
 };
 
-export type PublicClubState = Omit<ClubState, 'bookings'> & {
+export type PublicClubState = Omit<ClubState, 'bookings' | 'operations'> & {
   bookings: PublicBooking[];
 };
 
@@ -92,6 +100,7 @@ export type ClubStore = {
   save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
   book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
   setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
+  operate(command: Operation, actor: string, now?: number): Promise<ClubSnapshot>;
   updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot>;
   putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void>;
   readStaffSession(tokenHash: string): Promise<StaffSessionRow | null>;
