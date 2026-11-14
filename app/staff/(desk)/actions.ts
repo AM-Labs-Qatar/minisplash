@@ -3,16 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { parseBookingId } from '../../../lib/domain/booking';
 import { readStaffEnv, sessionIsValid, STAFF_SESSION_COOKIE } from '../../../lib/infrastructure/auth/staff';
 import {
-  BOOKING_STATUSES,
   ensureDemoRequest,
   saveAvailabilityChanges,
-  saveBookingStatus,
   saveCustomEdit,
   savePackageEdit,
-  type BookingStatus,
   type DeskResult,
 } from '../../../lib/staff/desk';
 import { sharedClubStore } from '../../../lib/infrastructure/store/load-public';
@@ -30,15 +26,6 @@ export async function loadStaffDesk(): Promise<ClubSnapshot> {
   const store = sharedClubStore();
   if (!process.env.TURSO_DATABASE_URL?.trim()) await ensureDemoRequest(store);
   return store.load();
-}
-
-export async function saveBookingStatusAction(_previous: DeskFormState, form: FormData): Promise<DeskFormState> {
-  await requireStaff();
-  const version = readVersion(form);
-  const id = parseBookingId(String(form.get('id') ?? ''));
-  const status = String(form.get('status') ?? '');
-  if (version == null || !id || !isStatus(status)) return { ok: false, status: 400, message: 'Invalid booking status.' };
-  return finish(await saveBookingStatus(sharedClubStore(), version, id, status), 'Booking status saved.');
 }
 
 export async function savePackageAction(_previous: DeskFormState, form: FormData): Promise<DeskFormState> {
@@ -103,10 +90,6 @@ export async function saveAvailabilityAction(_previous: DeskFormState, form: For
 function finish(result: DeskResult, message: string): DeskFormState {
   if (result.ok) revalidatePath('/staff', 'layout');
   return result.ok ? { ok: true, message } : result;
-}
-
-function isStatus(value: string): value is BookingStatus {
-  return (BOOKING_STATUSES as readonly string[]).includes(value);
 }
 
 function readVersion(form: FormData): number | null {

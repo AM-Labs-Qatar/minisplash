@@ -65,12 +65,15 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
   const next = structuredClone(state);
   next.bookings.push({
     ...receipt,
+    createdAt: new Date().toISOString(),
     confirmToken: confirm,
     packageId,
     status: 'Requested',
     lines: quoted.lines,
     chosen: quoted.chosen,
     items: quoted.items,
+    inventorySources: quoted.inventorySources,
+    eventTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(view.get('eventTime') ?? '') ? view.get('eventTime')! : undefined,
     ...fields,
   });
   return { state: next, receipt, confirm, changed: true };
@@ -111,6 +114,7 @@ export function applyAdmin(state: ClubState, input: AdminRequest): ClubState {
   for (const booking of next.bookings) {
     const status = input.bookings.find((item) => item.id === booking.id)?.status;
     if (!status || !STATUSES.has(status)) throw new StoreError('Invalid booking status.', 400);
+    if (next.operations && booking.status !== status) throw new StoreError('Use the booking fulfillment screen to change booking status.', 409);
     if (booking.status === 'Cancelled' && status !== 'Cancelled' && !canRestore(next, booking)) {
       throw new StoreError('The items for that booking are no longer available.', 409);
     }

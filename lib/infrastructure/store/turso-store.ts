@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { createClient, type Client, type Transaction } from '@libsql/client';
 import { createDocumentStore, type SqlDriver, type SqlTx, type SqlValue } from './document-store';
 import { StoreError, type ClubStore } from './types';
@@ -11,10 +12,10 @@ export function createTursoStore(env?: TursoEnv): ClubStore {
   const client = createClient({
     url,
     intMode: 'number',
-    timeout: 5000,
+    timeout: isRemote(url) ? 5000 : 0,
     ...(authToken ? { authToken } : {}),
   });
-  return createDocumentStore(new LibsqlDriver(client));
+  return createDocumentStore(new LibsqlDriver(client, !isRemote(url)));
 }
 
 type TursoEnv = {
@@ -27,20 +28,30 @@ function isRemote(url: string): boolean {
 }
 
 class LibsqlDriver implements SqlDriver {
-  constructor(private readonly client: Client) {}
+  constructor(private readonly client: Client, private readonly local: boolean) {}
 
   async migrate(sql: string): Promise<void> {
+    if (this.local) await this.client.execute('PRAGMA journal_mode = WAL');
     await this.client.executeMultiple(sql);
   }
 
   async transaction<T>(run: (tx: SqlTx) => Promise<T>): Promise<T> {
-    const transaction = await this.client.transaction('write');
-    try {
-      const value = await run(new LibsqlTx(transaction));
-      await transaction.commit();
-      return value;
-    } finally {
-      transaction.close();
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const transaction = await this.client.transaction('write');
+        try {
+          const value = await run(new LibsqlTx(transaction));
+          await transaction.commit();
+          return value;
+        } finally {
+          transaction.close();
+        }
+      } catch (error) {
+        const busy = error instanceof Error && 'code' in error && error.code === 'SQLITE_BUSY';
+        if (!busy) throw error;
+        if (attempt >= 5) throw new StoreError('The database is busy. Retry this action.', 409);
+        await setTimeout(20 * (attempt + 1));
+      }
     }
   }
 

@@ -1,0 +1,41 @@
+import type { Operation } from './commands';
+import type { Quantity, StockKind } from './model';
+import { requireCondition } from './stock';
+
+export function readOperation(form: FormData): Operation {
+  const get = (key: string) => String(form.get(key) ?? '').trim();
+  const id = get('operationId');
+  const bookingId = get('bookingId');
+  const number = (key: string) => get(key) ? Number(get(key)) : NaN;
+  const quantities = (): Quantity[] => get('quantities').split('\n').filter(line => line.trim()).map(line => {
+    const [sku, quantity, extra] = line.split(',').map(value => value.trim());
+    requireCondition(sku && quantity && extra === undefined, 'Enter each stock line as SKU, quantity.');
+    return { sku: sku.toUpperCase(), quantity: Number(quantity) };
+  });
+  switch (get('operation')) {
+    case 'stock': return { id, type: 'stock', item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low') } };
+    case 'movement': return { id, type: 'movement', sku: get('sku').toUpperCase(), quantity: number('quantity'), reason: get('reason'), bookingId: bookingId || undefined };
+    case 'buffers': return { id, type: 'buffers', setup: number('setup'), turnaround: number('turnaround') };
+    case 'recipe': return { id, type: 'recipe', source: get('source'), items: quantities() };
+    case 'resolve': return { id, type: 'resolve', exceptionId: get('exceptionId'), reason: get('reason'), retire: get('resolution') === 'retire' };
+    case 'schedule': return { id, type: 'schedule', bookingId, schedule: { eventTime: get('eventTime'), delivery: get('delivery'), collection: get('collection') }, items: get('manual') === 'yes' ? quantities() : undefined, recalculate: get('manual') === 'mapping' };
+    case 'confirm': return { id, type: 'confirm', bookingId };
+    case 'cancel': return { id, type: 'cancel', bookingId };
+    case 'complete': return { id, type: 'complete', bookingId };
+    case 'fulfil': {
+      const phase = get('phase');
+      requireCondition(phase === 'packed' || phase === 'delivered' || phase === 'collected', 'Choose a fulfillment step.');
+      return { id, type: 'fulfil', bookingId, phase };
+    }
+    case 'return': return { id, type: 'return', bookingId, items: form.getAll('sku').map(value => String(value)).map(sku => ({ sku, quantity: number(`good-${sku}`), damaged: number(`damaged-${sku}`), missing: number(`missing-${sku}`) })) };
+    case 'invoice': return { id, type: 'invoice', bookingId, due: get('due') };
+    case 'entry': {
+      const type = get('entryType');
+      requireCondition(type === 'payment' || type === 'credit' || type === 'refund' || type === 'void', 'Choose a ledger action.');
+      const amount = get('amount');
+      requireCondition(type === 'void' || /^\d{1,7}(?:\.\d{1,2})?$/.test(amount), 'Enter a QAR amount with up to two decimal places.');
+      return { id, type: 'entry', bookingId, entry: { type, amount: type === 'void' ? 0 : Math.round(Number(amount) * 100), method: get('method'), reference: get('reference'), paymentId: get('paymentId') || undefined } };
+    }
+    default: throw new Error('Unknown staff operation.');
+  }
+}
