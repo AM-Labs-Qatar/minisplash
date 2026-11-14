@@ -1,5 +1,5 @@
 import {englishDigits,qatarPhone,POLICY_VERSION} from './customer-policy';
-import { ADDONS, CATALOG, CUSTOM, FEATURED, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
+import { packageOffer, ADDONS, CATALOG, CUSTOM, FEATURED, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
 
 declare const bookingIdBrand: unique symbol;
 declare const isoDateBrand: unique symbol;
@@ -208,6 +208,10 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
     lines.push({ name: 'Service and staff', amount: settings.service });
   } else {
     lines.push({ name: pkg.name, amount: pkg.price });
+    const offer = packageOffer(pkg);
+    if (offer !== undefined && pkg.price !== null) {
+      lines.push({ name: 'Package discount', amount: offer - pkg.price });
+    }
     pkg.groups.forEach(group);
   }
 

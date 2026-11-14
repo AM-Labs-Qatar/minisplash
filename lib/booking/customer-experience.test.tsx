@@ -161,3 +161,19 @@ describe('restored customer experience',()=>{
   }finally{store.close();}
  });
 });
+
+it('shows a package offer and applies it to the stored quote without changing delivery', () => {
+  const state = freshState();
+  const original = state.packages[0]!;
+  state.packages = patchPackage(state.packages, {
+    ...original, hidden: false, groups: {}, offerPrice: 700,
+  });
+  const pkg = state.packages[0]!;
+  const quote = bookingQuote(pkg, state, details(), date());
+  expect(quote.lines).toContainEqual({name:'Package discount', amount:-200});
+  expect(quote.total).toBe(1050);
+  const html = renderToStaticMarkup(<HomeView model={landingModel(publicState(state))} />);
+  expect(html).toMatch(/<del[^>]*>900 QAR<\/del>700 QAR/);
+  const cleared = patchPackage(state.packages, {...original, hidden:false, groups:{}, offerPrice:null});
+  expect(cleared[0]?.offerPrice).toBeUndefined();
+});

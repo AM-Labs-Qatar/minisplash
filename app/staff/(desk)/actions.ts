@@ -39,6 +39,9 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
   if (typeof priceField === 'string' && priceField !== '' && price == null) {
     return { ok: false, status: 400, message: 'Invalid dashboard update.' };
   }
+  const offerField = form.get('offerPrice');
+  const offerPrice = offerField === null ? undefined : offerField === '' ? null : readMoney(form, 'offerPrice');
+  if (offerField && offerPrice === null) return { ok: false, status: 400, message: 'Enter a valid offer price.' };
   const groups: Record<string, string[]> = {};
   for (const [key, value] of form.entries()) {
     if (key.startsWith('group-') && typeof value === 'string') groups[key.slice('group-'.length)] = lines(value);
@@ -51,6 +54,7 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
       insurance,
       hidden: form.get('hidden') === 'on',
       price,
+      offerPrice,
       fixed: form.has('fixed') ? lines(String(form.get('fixed') ?? '')) : [],
       groups,
       recommendedAddons:form.getAll('recommendedAddons').map(String),

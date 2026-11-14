@@ -336,3 +336,7 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
   .inventory-mapping-row { grid-template-columns: minmax(0, 1fr) 78px; }
   .inventory-mapping-row .button { grid-column: 1 / -1; justify-self: start; }
 }
+
+.regular-price { color: var(--muted); font-size: .82em; font-weight: 500; }
+.card-price > .regular-price { margin-inline-end: .45em; }
+.package-offer { display: grid; justify-items: center; gap: 2px; }

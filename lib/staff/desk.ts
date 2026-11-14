@@ -26,6 +26,7 @@ export type PackageEdit = {
   insurance: number;
   hidden: boolean;
   price: number | null;
+  offerPrice?: number | null;
   fixed: string[];
   groups: Record<string, string[]>;
   recommendedAddons?: string[];
@@ -153,7 +154,13 @@ export function patchPackage(packages: PartyPackage[], edit: PackageEdit): Party
   }
   if (next.id !== 'custom') {
     if (edit.price == null || !money(edit.price)) throw new StoreError('Invalid dashboard update.', 400);
+    const offer = edit.offerPrice === undefined ? next.offerPrice : edit.offerPrice;
+    if (offer != null && (!money(offer) || offer >= edit.price)) {
+      throw new StoreError('Offer price must be lower than the regular price.', 400);
+    }
     next.price = edit.price;
+    if (offer == null) delete next.offerPrice;
+    else next.offerPrice = offer;
     next.fixed = [...new Set(edit.fixed)];
   }
   return packages.map((pkg) => (pkg.id === edit.id ? next : pkg));

@@ -71,7 +71,7 @@ export function HomeView({ model }: { model: LandingModel }) {
                   <h3>{pkg.name}</h3>
                   <p>{pkg.description}</p>
                   <span className="feature"><Icon name="sparkle" /> {pkg.highlight}</span>
-                  <div className="card-price">{pkg.price}<small>+ {pkg.insurance} insurance</small></div>
+                  <div className="card-price">{pkg.regularPrice && <del className="regular-price" aria-label={`Regular price ${pkg.regularPrice}`}>{pkg.regularPrice}</del>}{pkg.price}<small>+ {pkg.insurance} insurance</small></div>
                   <a href={pkg.href} className="button">{pkg.action} <Icon name="arrow" /></a>
                 </div>
               </article>

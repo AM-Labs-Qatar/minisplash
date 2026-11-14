@@ -24,10 +24,17 @@ export function PackageForm({ pkg, version }: { pkg: PartyPackage; version: numb
           <textarea name="description" defaultValue={pkg.description} maxLength={160} required />
         </label>
         {pkg.id === 'custom' ? null : (
+          <>
           <label className="field">
-            Base price (QAR)
+            Regular price (QAR)
             <input name="price" type="number" min={0} max={100000} step={1} required defaultValue={pkg.price ?? 0} />
           </label>
+          <label className="field">
+            Offer price (QAR)
+            <input name="offerPrice" type="number" min={0} max={100000} step={1} defaultValue={pkg.offerPrice} />
+            <small>Leave blank to charge the regular price.</small>
+          </label>
+          </>
         )}
         <label className="field">
           Insurance (QAR)

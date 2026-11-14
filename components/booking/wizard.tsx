@@ -1,4 +1,5 @@
 'use client';
+import { PackagePrice } from './package-price';
 import {ThemedSelect} from '../ui/themed-select';
 import {POLICY_VERSION,englishDigits,qatarPhone} from '../../lib/domain/customer-policy';
 
@@ -280,7 +281,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
                 }}
               />
             ) : null}
-            {step==='items'&&date?<><div className="package-picker" aria-label="Choose a package">{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art)} alt=""/><small>{item.id==='custom'?'Custom package':`Package ${Number(item.no)}`}</small><b>{item.name}</b><span>{item.price===null?'Build your own':formatQar(item.price)}</span></button>)}</div><h2>{pkg.name}</h2>{pkg.age?<p className="package-age">Ages {pkg.age}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft}/></>:null}
+            {step==='items'&&date?<><div className="package-picker" aria-label="Choose a package">{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art)} alt=""/><small>{item.id==='custom'?'Custom package':`Package ${Number(item.no)}`}</small><b>{item.name}</b><PackagePrice packageInfo={item} /></button>)}</div><h2>{pkg.name}</h2>{pkg.age?<p className="package-age">Ages {pkg.age}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft}/></>:null}
             {step === 'addons' && date ? <AddonsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} /> : null}
             {step === 'details' ? (
               <DetailsStep draft={draft} settings={state.custom} errors={fieldErrors} onDraft={patchDraft} />

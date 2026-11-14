@@ -76,5 +76,11 @@ export const FEATURED = {
   custom:['Space Sprinkler','Face Painting','Water Guns (5)']
 };
 
-export type PartyPackage = (typeof CATALOG)[number] & { hidden?: boolean; recommendedAddons?: string[] };
+export type PartyPackage = (typeof CATALOG)[number] & { offerPrice?: number; hidden?: boolean; recommendedAddons?: string[] };
 export type CustomMenu = typeof CUSTOM;
+
+export function packageOffer(pkg: PartyPackage): number | undefined {
+  const offer = pkg.offerPrice;
+  return pkg.id !== 'custom' && pkg.price !== null && offer !== undefined &&
+    Number.isInteger(offer) && offer >= 0 && offer < pkg.price ? offer : undefined;
+}
