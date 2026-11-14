@@ -16,7 +16,7 @@ export function readOperation(form: FormData): Operation {
     case 'stock': return { id, type: 'stock', item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low') } };
     case 'movement': return { id, type: 'movement', sku: get('sku').toUpperCase(), quantity: number('quantity'), reason: get('reason'), bookingId: bookingId || undefined };
     case 'buffers': return { id, type: 'buffers', setup: number('setup'), turnaround: number('turnaround') };
-    case 'recipe': return { id, type: 'recipe', source: get('source'), items: quantities() };
+    case 'recipe': return { id, type: 'recipe', source: get('source'), items: form.has('mappingRows') ? mappingRows(form) : quantities() };
     case 'resolve': return { id, type: 'resolve', exceptionId: get('exceptionId'), reason: get('reason'), retire: get('resolution') === 'retire' };
     case 'schedule': return { id, type: 'schedule', bookingId, schedule: { eventTime: get('eventTime'), delivery: get('delivery'), collection: get('collection') }, items: get('manual') === 'yes' ? quantities() : undefined, recalculate: get('manual') === 'mapping' };
     case 'confirm': return { id, type: 'confirm', bookingId };
@@ -38,4 +38,11 @@ export function readOperation(form: FormData): Operation {
     }
     default: throw new Error('Unknown staff operation.');
   }
+}
+
+function mappingRows(form: FormData): Quantity[] {
+  const skus = form.getAll('mappingSku');
+  const counts = form.getAll('mappingQuantity');
+  requireCondition(skus.length === counts.length, 'Choose a stock item and quantity for each component.');
+  return skus.map((sku, index) => ({ sku: String(sku).trim().toUpperCase(), quantity: Number(counts[index]) }));
 }
