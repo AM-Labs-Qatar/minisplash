@@ -41,6 +41,23 @@ describe('booking warehouse availability', () => {
     expect(warehouseCovers(warehouse, [{ key: 'item:Slide', quantity: 1 }], '2030-01-16')).toBe(true);
   });
 
+  it('blocks the next day when setup and turnaround make soft holds overlap', () => {
+    const ops = emptyOperations();
+    ops.catalogSeeded = true;
+    ops.setup = 30;
+    ops.turnaround = 60;
+    ops.stock.push({ sku: 'MS-C002', name: 'Bubble/Foam Liquid', kind: 'consumable', quantity: 1, low: 0 });
+    ops.recipes['item:Bubble/Foam Liquid'] = [{ sku: 'MS-C002', quantity: 1 }];
+    const warehouse = toPublicWarehouse(ops, [{
+      id: 'MS-AAA1110001',
+      date: '2030-01-15',
+      status: 'Requested',
+      inventorySources: [{ key: 'item:Bubble/Foam Liquid', quantity: 1 }],
+    }])!;
+    expect(warehouseCovers(warehouse, [{ key: 'item:Bubble/Foam Liquid', quantity: 1 }], '2030-01-15')).toBe(false);
+    expect(warehouseCovers(warehouse, [{ key: 'item:Bubble/Foam Liquid', quantity: 1 }], '2030-01-16')).toBe(false);
+  });
+
   it('expands recipes and builds a Qatar day window', () => {
     expect(expandSources({ 'item:A': [{ sku: 'A', quantity: 2 }] }, [{ key: 'item:A', quantity: 3 }])).toEqual([
       { sku: 'A', quantity: 6 },

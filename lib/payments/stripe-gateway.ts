@@ -17,6 +17,8 @@ export function stripeGateway(secretKey: string, webhookSecret: string): Payment
       body.set('client_reference_id', input.bookingId);
       body.set('metadata[bookingId]', input.bookingId);
       body.set('metadata[invoiceNumber]', input.invoiceNumber);
+      body.set('payment_intent_data[metadata][bookingId]', input.bookingId);
+      body.set('payment_intent_data[metadata][invoiceNumber]', input.invoiceNumber);
       body.set('line_items[0][quantity]', '1');
       body.set('line_items[0][price_data][currency]', 'qar');
       body.set('line_items[0][price_data][unit_amount]', String(input.amount));
@@ -59,6 +61,7 @@ export function stripeGateway(secretKey: string, webhookSecret: string): Payment
       };
       const object = event.data?.object ?? {};
       if (event.type === 'checkout.session.completed') {
+        if (object.payment_status && object.payment_status !== 'paid') return null;
         const bookingId = String(object.client_reference_id ?? (object.metadata as { bookingId?: string } | undefined)?.bookingId ?? '');
         const invoiceNumber = String((object.metadata as { invoiceNumber?: string } | undefined)?.invoiceNumber ?? '');
         const amount = Number(object.amount_total ?? 0);
@@ -76,14 +79,18 @@ export function stripeGateway(secretKey: string, webhookSecret: string): Payment
       }
       if (event.type === 'charge.refunded') {
         const paymentIntent = String(object.payment_intent ?? '');
-        const amount = Number(object.amount_refunded ?? object.amount ?? 0);
         const meta = (object.metadata ?? {}) as { bookingId?: string; invoiceNumber?: string };
-        if (!paymentIntent || !meta.bookingId || !meta.invoiceNumber) return null;
+        const refunds = object.refunds as { data?: Array<{ id?: string; amount?: number; metadata?: { bookingId?: string; invoiceNumber?: string } }> } | undefined;
+        const latest = refunds?.data?.[0];
+        const amount = Number(latest?.amount ?? object.amount ?? 0);
+        const bookingId = meta.bookingId ?? latest?.metadata?.bookingId;
+        const invoiceNumber = meta.invoiceNumber ?? latest?.metadata?.invoiceNumber;
+        if (!paymentIntent || !bookingId || !invoiceNumber || !Number.isSafeInteger(amount) || amount <= 0) return null;
         return {
-          id: event.id,
+          id: String(latest?.id ?? event.id),
           sessionId: paymentIntent,
-          bookingId: meta.bookingId,
-          invoiceNumber: meta.invoiceNumber,
+          bookingId,
+          invoiceNumber,
           amount,
           kind: 'refunded',
           paymentReference: paymentIntent,
@@ -109,19 +116,21 @@ async function stripeFetch<T>(secretKey: string, path: string, body: URLSearchPa
 }
 
 function verifyStripeSignature(payload: string, header: string, secret: string): boolean {
-  const parts = Object.fromEntries(header.split(',').map((piece) => {
-    const [key, ...rest] = piece.split('=');
-    return [key?.trim(), rest.join('=')];
-  }));
-  const timestamp = parts.t;
-  const signature = parts.v1;
-  if (!timestamp || !signature) return false;
+  const pieces = header.split(',').map((piece) => piece.trim());
+  const timestamp = pieces.find((piece) => piece.startsWith('t='))?.slice(2);
+  const signatures = pieces.filter((piece) => piece.startsWith('v1=')).map((piece) => piece.slice(3));
+  if (!timestamp || !signatures.length) return false;
   const age = Math.abs(Date.now() / 1000 - Number(timestamp));
   if (!Number.isFinite(age) || age > 300) return false;
   const expected = createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex');
-  try {
-    return timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
-  } catch {
-    return false;
+  const expectedBuf = Buffer.from(expected);
+  for (const signature of signatures) {
+    try {
+      const presented = Buffer.from(signature);
+      if (presented.length === expectedBuf.length && timingSafeEqual(expectedBuf, presented)) return true;
+    } catch {
+      // try next signature
+    }
   }
+  return false;
 }

@@ -91,7 +91,9 @@ export function warehouseCovers(
     if (!stock) return false;
     let free = availableStock(ops, stock, from, until, now, exceptBookingId);
     for (const soft of warehouse.pending) {
-      if (soft.bookingId === exceptBookingId || soft.date !== date) continue;
+      if (soft.bookingId === exceptBookingId) continue;
+      const [softFrom, softUntil] = eventDayWindow(soft.date, warehouse.setup, warehouse.turnaround);
+      if (softFrom >= until || softUntil <= from) continue;
       free -= soft.items.find((item) => item.sku === row.sku)?.quantity ?? 0;
     }
     if (free < row.quantity) return false;

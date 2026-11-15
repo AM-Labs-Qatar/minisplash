@@ -71,7 +71,8 @@ export async function settleCheckoutPayment(
 }
 
 export async function applyGatewayEvent(store: ClubStore, event: GatewayPaymentEvent): Promise<{ ok: true } | { ok: false; message: string }> {
-  if (event.kind === 'failed') return { ok: false, message: 'Payment failed.' };
+  // Terminal failure: acknowledge so the provider does not retry forever.
+  if (event.kind === 'failed') return { ok: true };
   const snapshot = await store.load();
   const invoice = snapshot.state.operations?.invoices.find((row) => row.number === event.invoiceNumber && row.bookingId === event.bookingId);
   if (!invoice) return { ok: false, message: 'Invoice was not found for this payment.' };
@@ -137,6 +138,13 @@ export async function refundCardPayment(
   if (!payment) return { ok: false, message: 'Select a payment with enough unrefunded funds.' };
   if (payment.method !== CARD_ONLINE) {
     return { ok: false, message: 'Use the ledger form for offline refunds.' };
+  }
+  const refunded = invoice.entries
+    .filter((row) => row.type === 'refund' && row.paymentId === payment.id)
+    .reduce((sum, row) => sum + row.amount, 0);
+  const remaining = payment.amount - refunded;
+  if (!Number.isSafeInteger(input.amount) || input.amount <= 0 || input.amount > remaining) {
+    return { ok: false, message: 'Select a payment with enough unrefunded funds.' };
   }
   const gateway = paymentGateway();
   const event = await gateway.refund({
