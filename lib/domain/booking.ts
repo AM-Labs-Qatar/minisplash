@@ -266,13 +266,46 @@ function openItem(stock: Stock, name: string): boolean {
   return !stock.items.has(id) && !stock.reserved.has(id) && !stock.unavailableSources.has("item:" + name);
 }
 
-function packageAvailable(pkg: PartyPackage, settings: CustomMenu, stock: Stock): boolean {
-  if (pkg.hidden || stock.closed || stock.legacyHold || stock.packages.has(pkg.id) || stock.unavailableSources.has("package:" + pkg.id)) return false;
-  if (pkg.fixed.some((name) => !openItem(stock, name))) return false;
-  const groups = pkg.id === 'custom'
+function packageGroups(pkg: PartyPackage, settings: CustomMenu) {
+  return pkg.id === 'custom'
     ? WIZARD_GROUPS.map((group) => ({ ...group, options: settings[group.id].map((item) => item.name) }))
     : pkg.groups;
-  return groups.every((group) => new Set(group.options.filter((name) => openItem(stock, name)).map(itemKey)).size >= group.min);
+}
+
+function groupAvailable(group: { options: string[]; min: number }, stock: Stock): boolean {
+  return new Set(group.options.filter(name => openItem(stock, name)).map(itemKey)).size >= group.min;
+}
+
+function packageAvailable(pkg: PartyPackage, settings: CustomMenu, stock: Stock): boolean {
+  if (pkg.hidden || stock.closed || stock.legacyHold || stock.packages.has(pkg.id) || stock.unavailableSources.has("package:" + pkg.id)) return false;
+  return pkg.fixed.every(name => openItem(stock, name)) && packageGroups(pkg, settings).every(group => groupAvailable(group, stock));
+}
+
+export function packageAvailabilityDetails(pkg: PartyPackage, state: AppState, date: string) {
+  const stock = dailyStock(state, date);
+  const messages = [
+    ...(pkg.hidden ? ['Hidden from the customer site'] : []),
+    ...(stock.closed ? ['Date closed by staff'] : []),
+    ...(stock.packages.has(pkg.id) ? ['Package blocked by staff for this date'] : []),
+    ...(stock.legacyHold ? ['An older booking is holding this date'] : []),
+  ];
+  const sources = new Map<string, string>();
+  const addItem = (name: string) => {
+    const key = 'item:' + name;
+    if (stock.items.has(itemKey(name))) sources.set(key, 'Blocked by staff for this date');
+    else if (stock.reserved.has(itemKey(name))) sources.set(key, 'Held by an existing booking');
+    else if (stock.unavailableSources.has(key)) sources.set(key, 'Not enough bookable stock');
+  };
+  const packageSource = 'package:' + pkg.id;
+  if (stock.unavailableSources.has(packageSource)) sources.set(packageSource, 'Not enough setup stock');
+  pkg.fixed.forEach(addItem);
+  for (const group of packageGroups(pkg, state.custom)) {
+    if (!groupAvailable(group, stock)) {
+      messages.push(`${group.name}: needs at least ${group.min} available option${group.min === 1 ? '' : 's'}`);
+      group.options.forEach(addItem);
+    }
+  }
+  return { available: packageAvailable(pkg, state.custom, stock), messages, sources: [...sources] };
 }
 
 function bookingItems(pkg: PartyPackage, data: FieldBag): string[] {

@@ -12,11 +12,12 @@ import { StockCounts } from './stock-counts';
 const seatingNames = new Set(CUSTOM.seating.map(item => item.name));
 const itemLabel = (name: string) => seatingNames.has(name) ? `Tables & chairs for ${name}` : name;
 
-export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; section?: string; condition?: string; edit?: string; add?: string; mapping?: string; from?: string; to?: string; usage?: string }> }) {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; section?: string; condition?: string; sku?: string; edit?: string; add?: string; mapping?: string; from?: string; to?: string; usage?: string }> }) {
   const { state, version } = await loadStaffDesk();
   const ops = state.operations ?? emptyOperations();
   const filters = await searchParams;
   const { view, edit, add, mapping } = filters;
+  const focusedStock = ops.stock.find(item => item.sku === filters.sku);
   const editing = ops.stock.find(item => item.sku === edit);
   const section = filters.section ?? (mapping ? 'mappings' : 'stock');
   const base = view === 'low' ? '/staff/inventory?view=low' : '/staff/inventory';
@@ -26,6 +27,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const active = sections.some(([id]) => id === section) ? section : 'stock';
   const available = (item: (typeof ops.stock)[number]) => availableStock(ops, item, now, now + 1, now);
   const rows = ops.stock
+    .filter(item => !focusedStock || item.sku === focusedStock.sku)
     .filter(item => view !== 'low' || (item.kind === 'consumable' && available(item) <= item.low))
     .sort((a, b) => itemLabel(a.name).localeCompare(itemLabel(b.name), undefined, { numeric: true }));
   const stockBySku = new Map(ops.stock.map(item => [item.sku, itemLabel(item.name)]));
@@ -51,7 +53,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <a className="button small light" href="/staff/inventory/export" download>Export Excel</a>
     </div>
     <nav className="inventory-jump inventory-tabs" aria-label="Inventory sections">{sections.map(([id, label]) => <a key={id} aria-current={active === id ? 'page' : undefined} href={id === 'stock' ? '/staff/inventory' : `/staff/inventory?section=${id}`}>{label}</a>)}</nav>
-    {view === 'low' && active === 'stock' && <a className="crumb" href="/staff/inventory">Show all stock</a>}
+    {focusedStock && <p><a href={active === 'issues' ? '/staff/inventory?section=issues' : '/staff/inventory'}>Show all items</a> · {itemLabel(focusedStock.name)}</p>}
+    {view === 'low' && active === 'stock'  && <a className="crumb" href="/staff/inventory">Show all stock</a>}
     {active === 'stock' && !ops.workbookInventoryV2 && <details className="panel inventory-section">
       <summary>{ops.workbookUsage ? 'Apply workbook stock correction' : 'Import Mini Splash workbook'}</summary>
       <p>Bring in the workbook’s usable stock and past usage. Counts already recorded in the dashboard are kept.</p>
@@ -122,7 +125,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         </nav>
         <div className="inventory-report">
           {conditionRows.map(({ item, counts, held, totals }) =>
-            <details className="ops-ledger" key={item.sku}>
+            <details className="ops-ledger" key={item.sku} open={focusedStock?.sku === item.sku || undefined}>
               <summary>{itemLabel(item.name)} <small>· {item.quantity} total · {Math.max(0, available(item))} free now</small>
                 <span className="inventory-badges">{conditionFilters.slice(1).map(([key, label]) =>
                   key !== 'all' && (key !== 'missing' || totals.missing > 0) &&

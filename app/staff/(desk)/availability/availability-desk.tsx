@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { useActionState } from 'react';
-import { availability, dayStock, sellableItems, type AppState } from '../../../../lib/domain/booking';
+import { availability, dayStock, itemKey, packageAvailabilityDetails, sellableItems, type AppState } from '../../../../lib/domain/booking';
 import { daySnapshot, staffDate, staffMonthTitle, stageHolds, toggleHold } from '../../../../lib/staff/desk';
 import type { AvailabilityRequest } from '../../../../lib/infrastructure/store/types';
 import { saveAvailabilityAction, type DeskFormState } from '../actions';
+import type { customerStockReport } from '../../../../lib/operations/customer-stock';
 import { OperationForm } from '../operation-form';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -16,12 +17,16 @@ export function AvailabilityDesk({
   state,
   setup,
   turnaround,
+  shortfalls,
+  stockNames,
 }: {
   version: number;
   todayIso: string;
   state: AppState;
   setup: number;
   turnaround: number;
+  shortfalls?: ReturnType<typeof customerStockReport>;
+  stockNames: Record<string, string>;
 }) {
   const [seenVersion, setSeenVersion] = useState(version);
   const [changes, setChanges] = useState<AvailabilityRequest['changes']>([]);
@@ -36,6 +41,8 @@ export function AvailabilityDesk({
   }
   const preview = stageHolds(state, changes);
   const stock = dayStock(preview, selected);
+  const missingStock = shortfalls?.days[selected] ?? shortfalls?.baseline;
+  const itemShortfalls = new Map(Object.keys(missingStock ?? {}).filter(source => source.startsWith('item:')).map(source => [itemKey(source.slice(5)), source]));
   const dayStatus = availability(preview, selected);
   const past = selected < todayIso;
   const items = sellableItems(state).filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -60,6 +67,14 @@ export function AvailabilityDesk({
   }
 
   return (
+    <>
+    <header className="staff-page-title"><h1>Availability</h1>
+      <nav className="inventory-jump" aria-label="Availability shortcuts">
+        <a href="/staff/inventory">Update stock counts</a>
+        <a href="/staff/inventory?section=issues">Update item condition</a>
+        <a href="/staff/packages#stock-mappings">Change equipment used</a>
+      </nav>
+    </header>
     <div className="staff-calendar-layout staff-availability">
       <div className="availability-calendar">
         <section className="panel staff-calendar">
@@ -74,7 +89,7 @@ export function AvailabilityDesk({
             {Array.from({ length: days }, (_, index) => {
               const date = iso(cursor.year, cursor.month, index + 1);
               const held = dayStock(preview, date);
-              const label = dayLabel(held);
+              const label = availability(preview, date) === 'Unavailable' && !held.closed ? 'No packages' : dayLabel(held);
               return (
                 <button
                   key={date}
@@ -137,14 +152,17 @@ export function AvailabilityDesk({
       </div>
       <div className="availability-packages">
         <section className="panel daily-panel">
-          <h2>Packages</h2>
+          <h2>Package availability</h2>
+          <p>Choose a date to see what customers can book. Open a package for details or to edit the stock it uses.</p>
           {state.packages.map((pkg) => {
             const blocked = stock.packages.includes(pkg.id);
+            const details = packageAvailabilityDetails(pkg, preview, selected);
             return (
-              <div className="stock-row" key={pkg.id}>
+              <div key={pkg.id}>
+              <div className="stock-row">
                 <span>
                   <b>{pkg.name}</b>
-                  <small>{blocked ? 'Manually blocked' : pkg.hidden ? 'Hidden from customers' : 'Listed'}</small>
+                  <small>{past ? 'Past date' : details.available ? 'Available to book' : 'Unavailable to book'}</small>
                 </span>
                 <button
                   type="button"
@@ -154,8 +172,24 @@ export function AvailabilityDesk({
                   aria-label={`${blocked ? 'Allow' : 'Block'} ${pkg.name} on ${staffDate(selected)}`}
                   onClick={() => toggle('packages', pkg.id)}
                 >
-                  {blocked ? 'Blocked · allow' : 'Allowing · block'}
+                  {blocked ? 'Remove date block' : 'Block for this date'}
                 </button>
+              </div>
+              {!past && !details.available && <details className="ops-ledger">
+                <summary>Why is it unavailable?</summary>
+                {details.messages.map(message => <p key={message}>{message}</p>)}
+                {details.sources.map(([source, reason]) => <div className="availability-reason" key={source}>
+                  <b>{source.startsWith('package:') ? 'Package setup' : source.slice(5)}</b><small>{reason}</small>
+                  {reason.startsWith('Not enough') && <>
+                    {missingStock?.[source]?.map(part => <div className="availability-component" key={part.sku}>
+                      <span>{stockNames[part.sku] ?? part.sku} · {part.available} available, {part.quantity} needed</span>
+                      <a href={`/staff/inventory?sku=${encodeURIComponent(part.sku)}#stock-items`}>Edit count</a>
+                      <a href={`/staff/inventory?section=issues&sku=${encodeURIComponent(part.sku)}#stock-issues`}>Edit condition</a>
+                    </div>)}
+                    <a href={`/staff/packages?mapping=${encodeURIComponent(source)}#stock-mappings`}>Change equipment used</a>
+                  </>}
+                </div>)}
+              </details>}
               </div>
             );
           })}
@@ -181,11 +215,13 @@ export function AvailabilityDesk({
           <div className="stock-list">
             {items.map((item) => {
               const blocked = stock.items.includes(item.id);
+              const source = itemShortfalls.get(item.id);
               return (
                 <div className="stock-row" key={item.id}>
                   <span>
                     <b>{item.name}</b>
-                    <small>{itemNote(item.id, stock)}</small>
+                    <small>{itemNote(item.id, stock, Boolean(source))}</small>
+                    {source && <a href={`/staff/packages?mapping=${encodeURIComponent(source)}#stock-mappings`}>View equipment used</a>}
                   </span>
                   <button
                     type="button"
@@ -195,7 +231,7 @@ export function AvailabilityDesk({
                     aria-label={`${blocked ? 'Allow' : 'Block'} ${item.name} on ${staffDate(selected)}`}
                     onClick={() => toggle('items', item.id)}
                   >
-                    {blocked ? 'Blocked · allow' : 'Allowing · block'}
+                    {blocked ? 'Remove date block' : 'Block for this date'}
                   </button>
                 </div>
               );
@@ -204,6 +240,7 @@ export function AvailabilityDesk({
         </section>
       </div>
     </div>
+    </>
   );
 }
 
@@ -212,11 +249,11 @@ function FormNote({ state }: { state: DeskFormState }) {
   return <p className={state.ok ? 'notice' : 'notice warn'} role={state.ok ? 'status' : 'alert'}>{state.message}</p>;
 }
 
-function itemNote(id: string, stock: ReturnType<typeof dayStock>): string {
+function itemNote(id: string, stock: ReturnType<typeof dayStock>, short: boolean): string {
   if (stock.reserved.includes(id)) return 'Reserved by a booking';
   if (stock.items.includes(id)) return 'Manually blocked';
   if (stock.closed) return 'Date closed';
-  return 'Available';
+  return short ? 'Not enough bookable stock' : 'Available';
 }
 
 function dayLabel(stock: ReturnType<typeof dayStock>): string {

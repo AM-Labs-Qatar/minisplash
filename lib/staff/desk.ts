@@ -84,12 +84,13 @@ export function holdState(state: ClubState): AppState {
     custom: state.custom,
     blocks: state.blocks,
     daily: state.daily,
-    bookings: state.bookings.map(({ id, date, packageId, status, items }) => ({
+    bookings: state.bookings.map(({ id, date, packageId, status, items, stockTracked }) => ({
       id,
       date,
       packageId,
       status,
       items,
+      ...(stockTracked ? {stockTracked} : {}),
     })),
   };
 }
