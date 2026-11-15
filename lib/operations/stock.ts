@@ -54,7 +54,8 @@ export function availableStock(ops: Operations, stock: StockItem, from: number, 
     reserved = Math.max(reserved, active);
   }
   const unavailable = ops.exceptions.reduce((sum, issue) => sum + (issue.sku === stock.sku && !issue.resolved ? issue.quantity : 0), 0);
-  return stock.quantity - unavailable - reserved;
+  const condition = stock.conditionCounts;
+  return stock.quantity - unavailable - reserved - (condition ? condition.damaged + condition.repair + condition.retired : 0);
 }
 
 export function inspect(hold: Reservation, ops: Operations, rows: Inspection[]) {

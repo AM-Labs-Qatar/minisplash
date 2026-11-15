@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CUSTOM } from '../../../../lib/domain/catalog';
-import { emptyOperations } from '../../../../lib/operations/model';
+import { emptyOperations, STOCK_CONDITIONS } from '../../../../lib/operations/model';
 import { inventoryCategories } from '../../../../lib/operations/inventory-categories';
 import { availableStock } from '../../../../lib/operations/stock';
 import { loadStaffDesk } from '../actions';
@@ -21,7 +21,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const base = view === 'low' ? '/staff/inventory?view=low' : '/staff/inventory';
   const separator = view === 'low' ? '&' : '?';
   const now = Date.now();
-  const sections = [['stock', 'Stock'], ['usage', 'Usage'], ['mappings', 'Mappings'], ['issues', 'Damage & loss'], ['history', 'History'], ['settings', 'Settings']] as const;
+  const sections = [['stock', 'Stock'], ['usage', 'Usage'], ['mappings', 'Mappings'], ['issues', 'Item condition'], ['history', 'History'], ['settings', 'Settings']] as const;
   const active = sections.some(([id]) => id === section) ? section : 'stock';
   const available = (item: (typeof ops.stock)[number]) => availableStock(ops, item, now, now + 1, now);
   const rows = ops.stock
@@ -39,8 +39,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     </div>
     <nav className="inventory-jump inventory-tabs" aria-label="Inventory sections">{sections.map(([id, label]) => <a key={id} aria-current={active === id ? 'page' : undefined} href={id === 'stock' ? '/staff/inventory' : `/staff/inventory?section=${id}`}>{label}</a>)}</nav>
     {view === 'low' && active === 'stock' && <a className="crumb" href="/staff/inventory">Show all stock</a>}
-    {active === 'stock' && !ops.workbookUsage && <details className="panel inventory-section">
-      <summary>Import Mini Splash workbook</summary>
+    {active === 'stock' && !ops.workbookInventoryV2 && <details className="panel inventory-section">
+      <summary>{ops.workbookUsage ? 'Apply workbook stock correction' : 'Import Mini Splash workbook'}</summary>
       <p>Bring in the workbook’s usable stock and past usage. Counts already recorded in the dashboard are kept.</p>
       <OperationForm version={version} id={randomUUID()} operation="import-workbook" label="Import stock and history" />
     </details>}
@@ -68,8 +68,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           categories,
           searchText: `${name} ${item.sku} ${item.workbook?.category ?? ''}`.toLowerCase(),
           cells: <>
-            <th scope="row">{name}<small>{item.sku} · {item.kind === 'equipment' ? 'Reusable' : 'Supply'}</small><small>{categories.join(' · ')}</small>
-              {item.workbook && <details><summary>Workbook details</summary><small>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</small>{item.workbook.notes && <small>{item.workbook.notes}</small>}</details>}
+            <th scope="row">{name}<small>{item.sku} · {item.kind === 'equipment' ? 'Reusable' : 'Supply'}</small><span className="inventory-badges">{categories.map(category => <span key={category} className="inventory-category" data-category={category}>{category}</span>)}</span>
+              {item.workbook && <details><summary>Workbook details</summary><small>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</small>{item.workbook.codes && <small>Item codes: {item.workbook.codes.join(", ")}</small>}{item.workbook.notes && <small>{item.workbook.notes}</small>}</details>}
             </th>
             <td>{Math.max(0, available(item))}</td>
             <td><div className="inventory-item-actions"><OperationForm version={version} key={item.quantity} id={randomUUID()} operation="count" label="Save">
@@ -82,7 +82,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           </>,
         };
       })} />
-      <p><strong>Stock count</strong> is how many units you track for bookings. Workbook opening counts exclude retired and damaged units. <strong>Free now</strong> is how many are free to use right now.</p>
+      <p><strong>Total stock</strong> includes damaged, in-repair and retired units. <strong>Free now</strong> counts units available to use now.</p>
     </section>}
     {active === 'mappings' && <section id="stock-mappings" className="panel inventory-section">
       <div className="inventory-stock-heading"><h2>What bookings use</h2><a className="button small light" href="/staff/packages#stock-mappings">Edit mappings</a></div>
@@ -101,11 +101,31 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           <label className="field">Cleaning after return (minutes)<input name="turnaround" type="number" min={0} max={1440} required defaultValue={ops.turnaround} /></label>
         </div></OperationForm>
       </section>}
-      {active === 'issues' && <section id="stock-issues" className="panel inventory-section"><h2>Damaged or missing equipment</h2>
+      {active === 'issues' && <section id="stock-issues" className="panel inventory-section"><h2>Equipment condition</h2>
+        <p>Damaged, in-repair and retired units stay in total stock and are unavailable for booking. Update the counts when an item’s condition changes.</p>
+        <div className="inventory-report">
+          {[...rows].sort((a, b) => Number(Object.values(b.conditionCounts ?? {}).some(Boolean)) - Number(Object.values(a.conditionCounts ?? {}).some(Boolean))).map(item =>
+            <details className="ops-ledger" key={item.sku}><summary>{itemLabel(item.name)} <small>· {item.quantity} total
+              {item.conditionCounts?.damaged ? ` · ${item.conditionCounts.damaged} damaged` : ''}
+              {item.conditionCounts?.repair ? ` · ${item.conditionCounts.repair} in repair` : ''}
+              {item.conditionCounts?.retired ? ` · ${item.conditionCounts.retired} retired` : ''}
+            </small></summary>
+              <OperationForm version={version} id={randomUUID()} operation="condition" label="Save condition">
+                <input type="hidden" name="sku" value={item.sku} />
+                <div className="field-grid">
+                  {STOCK_CONDITIONS.map(key => <label className="field" key={key}>{key === 'repair' ? 'In repair' : key === 'damaged' ? 'Damaged' : 'Retired'}
+                    <input type="number" name={key} min={0} max={item.quantity} required defaultValue={item.conditionCounts?.[key] ?? 0} />
+                  </label>)}
+                </div>
+              </OperationForm>
+            </details>
+          )}
+        </div>
+        <h3>Open booking return issues</h3>
         {!ops.exceptions.some(issue => !issue.resolved) && <p className="empty">No damaged or missing equipment.</p>}
         {ops.exceptions.filter(issue => !issue.resolved).map(issue => <details className="ops-ledger" key={issue.id}><summary>{stockBySku.get(issue.sku) ?? issue.sku} × {issue.quantity} · {issue.kind}</summary>
           <a href={`/staff/bookings/${issue.bookingId}`}>{issue.bookingId}</a>
-          <OperationForm version={version} id={randomUUID()} operation="resolve" label="Resolve issue"><input type="hidden" name="exceptionId" value={issue.id} /><label className="field">What should happen?<select name="resolution"><option value="ready">Make available again</option><option value="retire">Remove from stock permanently</option></select></label><label className="field">Reason<input name="reason" required maxLength={160} /></label></OperationForm>
+          <OperationForm version={version} id={randomUUID()} operation="resolve" label="Resolve issue"><input type="hidden" name="exceptionId" value={issue.id} /><label className="field">What should happen?<select name="resolution"><option value="ready">Make available again</option><option value="retire">{issue.kind === 'damaged' ? 'Retire and keep in stock' : 'Remove missing units from stock'}</option></select></label><label className="field">Reason<input name="reason" required maxLength={160} /></label></OperationForm>
         </details>)}
       </section>}
       {active === 'history' && <section id="stock-history" className="panel inventory-section"><h2>Stock history</h2>

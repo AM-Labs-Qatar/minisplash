@@ -1,9 +1,10 @@
 import type { ClubState } from '../infrastructure/store/types';
 import { requireCondition } from './guard';
-import type { Operations, StockItem } from './model';
+import type { Operations, StockItem, StockCondition } from './model';
 import { availableStock, getStock, isQuantity } from './stock';
 
 export type InventoryCommand =
+  | { type: 'condition'; sku: string; counts: StockCondition }
   | { type: 'stock'; item: Omit<StockItem, 'quantity'> }
   | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; openingCount?: number }
   | { type: 'count'; sku: string; quantity: number; expected: number }
@@ -20,6 +21,16 @@ export function applyInventoryCommand(
   bookingId?: string,
 ): string {
   switch (command.type) {
+    case 'condition': {
+      const stock = getStock(ops, command.sku);
+      const counts = Object.values(command.counts);
+      requireCondition(counts.every(isQuantity) && counts.reduce((sum, count) => sum + count, 0) <= stock.quantity, 'Condition counts cannot exceed total stock.');
+      const before = availableStock(ops, stock, now, Infinity, now);
+      stock.conditionCounts = command.counts;
+      requireCondition(availableStock(ops, stock, now, Infinity, now) >= Math.min(0, before),
+        'These counts would take stock away from an existing reservation or open issue.', 409);
+      return `Updated ${stock.sku}: ${command.counts.damaged} damaged, ${command.counts.repair} in repair, ${command.counts.retired} retired`;
+    }
     case 'stock-details':
     case 'stock': {
       const item = command.item;
@@ -85,6 +96,11 @@ export function applyInventoryCommand(
       issue.resolved = at;
       if (command.retire) {
         const stock = getStock(ops, issue.sku);
+        if (issue.kind === 'damaged') {
+          const counts = stock.conditionCounts ??= { damaged: 0, repair: 0, retired: 0 };
+          counts.retired += issue.quantity;
+          return `Retired ${issue.quantity} × ${issue.sku}: ${command.reason}`;
+        }
         const delta = -issue.quantity;
         requireCondition(isQuantity(stock.quantity + delta), 'Stock quantity would be invalid.');
         requireCondition(availableStock(ops, stock, now, Infinity, now) + delta >= 0, 'Adjustment would remove reserved or quarantined stock.', 409);

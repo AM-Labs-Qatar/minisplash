@@ -3,7 +3,9 @@ import type { QuoteLine } from '../domain/booking';
 export type StockKind = 'equipment' | 'consumable';
 export type Quantity = { sku: string; quantity: number };
 export type Source = { key: string; quantity: number };
-export type StockItem = { sku: string; name: string; kind: StockKind; quantity: number; low: number; workbook?: { category: string; listed: string; condition: string; notes: string } };
+export const STOCK_CONDITIONS = ['damaged', 'repair', 'retired'] as const;
+export type StockCondition = Record<(typeof STOCK_CONDITIONS)[number], number>;
+export type StockItem = { sku: string; name: string; kind: StockKind; quantity: number; low: number; conditionCounts?: StockCondition; workbook?: { category: string; listed: string; condition: string; notes: string; codes?: string[] } };
 export type Schedule = { eventTime: string; delivery: string; collection: string };
 export type Reservation = {
   bookingId: string;
@@ -59,6 +61,7 @@ export type Exception = {
 export type Activity = { id: string; actor: string; at: string; text: string; bookingId?: string };
 export type Operations = {
   catalogSeeded?: boolean;
+  workbookInventoryV2?: boolean;
   workbookUsage?: { sku: string; date: string; event: string; units: number }[];
   stock: StockItem[];
   recipes: Record<string, Quantity[]>;

@@ -588,3 +588,14 @@ a.cell-main:hover{text-decoration:underline}
 .staff-login .field input {
   font-weight: 400;
 }
+
+.inventory-badges { display: flex; flex-wrap: wrap; gap: .22rem; margin-block: .25rem; }
+.inventory-category, .booking-stock-badge { display: inline-block; width: fit-content; border-radius: .45rem; padding: .15rem .42rem; font-size: .72rem; font-weight: 750; background: #eef1f3; color: #354553; }
+.inventory-category[data-category="Package 1"] { background: #dbeafe; color: #1e40af; }
+.inventory-category[data-category="Package 2"] { background: #dcfce7; color: #166534; }
+.inventory-category[data-category="Package 3"] { background: #f3e8ff; color: #6b21a8; }
+.inventory-category[data-category="Make Your Own"] { background: #fef3c7; color: #78350f; }
+.booking-stock-badge { display: block; margin-block: .24rem; background: #fff0d8; color: #78410d; }
+.unavailable-package { cursor: default; }
+.unavailable-package img { opacity: .65; }
+.package-choice:disabled:has(.booking-stock-badge) { opacity: .8; }
