@@ -7,7 +7,7 @@ import {
   canRestore,
   dataView,
   freshState,
-  inventory,
+  sellableItems,
   parseBookingId,
   parseIsoDate,
   today,
@@ -58,7 +58,7 @@ describe('booking domain', () => {
     const names = [...state.packages.flatMap((pkg) => pkg.fixed), ...ADDONS.map((item) => item.name)];
     expect(names).toContain('Bubble Machine (1 bottle)');
     expect(names).toContain('Bubble Machine');
-    const ids = inventory(state).map((item) => item.id);
+    const ids = sellableItems(state).map((item) => item.id);
     expect(ids.filter((id) => id === 'bubble-machine')).toEqual(['bubble-machine']);
     expect(ids).not.toContain('bubble-machine-1-bottle');
   });
@@ -92,7 +92,7 @@ describe('booking domain', () => {
   it('seating names collapse to seating-set', () => {
     const state = freshState();
     const date = futureDate();
-    expect(inventory(state).filter((item) => item.id === 'seating-set')).toEqual([
+    expect(sellableItems(state).filter((item) => item.id === 'seating-set')).toEqual([
       { id: 'seating-set', name: 'Tables & Chairs Sets' },
     ]);
     const max = state.packages.find((pkg) => pkg.id === 'max');

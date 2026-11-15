@@ -1,7 +1,7 @@
 import { parseIsoDate, today } from '../domain/booking';
 import type { ClubBooking } from '../infrastructure/store/types';
 import { invoiceBalance, type Invoice, type InvoiceEntry, type Operations } from './model';
-import { requireCondition } from './stock';
+import { requireCondition } from './guard';
 
 export function issueInvoice(ops: Operations, booking: ClubBooking, due: string, now: number): Invoice {
   requireCondition(booking.status !== 'Cancelled', 'Cancelled bookings cannot be invoiced.');

@@ -37,3 +37,17 @@ Treat vendor SDKs and third-party APIs as replaceable. Hide them behind our own 
 ## Flexibility where it matters
 
 Keep flexibility in architecture, deployment, and vendor integration. Those are the seams that change. Do not scatter vendor or deploy detail through business modules.
+
+## Staff contexts
+
+The staff CMS is one document with several owners. Keep writes on the matching surface:
+
+| Context | Owns | Staff surface |
+| --- | --- | --- |
+| Inventory | SKUs, on-hand counts, movements, quarantine | `/staff/inventory` |
+| Catalog | Packages, custom prices, stock recipes (BOM) | `/staff/packages` |
+| Availability | Day/package/item blocks, setup/turnaround buffers | `/staff/availability` |
+| Fulfillment | Schedule, reserve, pack, deliver, return, complete | `/staff/bookings/[id]` |
+| Billing | Invoices and ledger entries | `/staff/bookings/[id]` (writes), `/staff/invoices` (read) |
+
+`sellableItems()` is the Availability catalog name list. Warehouse free quantity is `availableStock`. Do not mix those names.

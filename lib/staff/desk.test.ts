@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { availability, today } from '../domain/booking';
 import { createMemoryStore } from '../infrastructure/store/memory-store';
-import { daySnapshot } from '../infrastructure/store/commands';
 import { publicState, type BookingRequest } from '../infrastructure/store/types';
 import {
   DASHBOARD_CONFLICT,
   ensureDemoRequest,
   saveAvailabilityChanges,
-  saveBookingStatus,
   saveCustomEdit,
   savePackageEdit,
   STAFF_DEMO_BOOKING_ID,
@@ -52,20 +50,21 @@ describe('staff desk writes', () => {
     }
   });
 
-  it('cancels a booking and frees its stock', async () => {
-    const store = createMemoryStore();
+  it('cancels a booking through fulfillment and frees its stock', async () => {
+    const store = createMemoryStore(true);
     try {
       const loaded = await store.load();
       const date = futureDate();
       const booked = await store.book(loaded.version, party());
       expect(publicState(booked.state).bookings).toEqual([expect.objectContaining({ date })]);
-      const cancelled = await saveBookingStatus(store, booked.version, 'MS-AABBCCDDEE', 'Cancelled');
-      expect(cancelled.ok).toBe(true);
-      const after = await store.load();
-      expect(after.state.bookings[0]?.status).toBe('Cancelled');
-      expect(publicState(after.state).bookings).toEqual([]);
-      expect(availability(after.state, date)).toBe('Available');
-      const again = await store.book(after.version, { ...party(), id: 'MS-1122334455' });
+      const cancelled = await store.operate(
+        { id: '11111111-1111-4111-8111-111111111111', type: 'cancel', bookingId: 'MS-AABBCCDDEE' },
+        'staff',
+      );
+      expect(cancelled.state.bookings[0]?.status).toBe('Cancelled');
+      expect(publicState(cancelled.state).bookings).toEqual([]);
+      expect(availability(cancelled.state, date)).toBe('Available');
+      const again = await store.book(cancelled.version, { ...party(), id: 'MS-1122334455' });
       expect(again.receipt.id).toBe('MS-1122334455');
       expect(publicState(again.state).bookings).toHaveLength(1);
     } finally {
@@ -73,35 +72,7 @@ describe('staff desk writes', () => {
     }
   });
 
-  it('refuses to restore a cancelled booking when the day is closed', async () => {
-    const store = createMemoryStore();
-    try {
-      const loaded = await store.load();
-      const date = futureDate();
-      const booked = await store.book(loaded.version, party());
-      const cancelled = await saveBookingStatus(store, booked.version, 'MS-AABBCCDDEE', 'Cancelled');
-      if (!cancelled.ok) throw new Error(cancelled.message);
-      const open = await store.load();
-      const closed = await store.setAvailability(open.version, {
-        changes: [{
-          date,
-          before: daySnapshot(open.state, date),
-          after: { closed: true, packages: [], items: [] },
-        }],
-      });
-      const restored = await saveBookingStatus(store, closed.version, 'MS-AABBCCDDEE', 'Requested');
-      expect(restored).toEqual({
-        ok: false,
-        status: 409,
-        message: 'The items for that booking are no longer available.',
-      });
-      expect((await store.load()).state.bookings[0]?.status).toBe('Cancelled');
-    } finally {
-      store.close();
-    }
-  });
-
-  it('rejects a stale availability snapshot and a stale dashboard version', async () => {
+  it('rejects a stale availability snapshot and a stale package save', async () => {
     const store = createMemoryStore();
     try {
       const loaded = await store.load();
@@ -119,7 +90,19 @@ describe('staff desk writes', () => {
       expect((await store.load()).version).toBe(loaded.version);
       expect((await store.load()).state.daily[date]).toBeUndefined();
       const booked = await store.book(loaded.version, party());
-      const staleDesk = await saveBookingStatus(store, loaded.version, 'MS-AABBCCDDEE', 'Cancelled');
+      const mini = booked.state.packages.find((pkg) => pkg.id === 'mini');
+      if (!mini) throw new Error('missing Mini Play');
+      const staleDesk = await savePackageEdit(store, loaded.version, {
+        id: 'mini',
+        name: mini.name,
+        description: mini.description,
+        insurance: mini.insurance,
+        hidden: Boolean(mini.hidden),
+        price: mini.price ?? 0,
+        offerPrice: mini.offerPrice,
+        fixed: [...mini.fixed],
+        groups: Object.fromEntries(mini.groups.map((group) => [group.id, [...group.options]])),
+      });
       expect(staleDesk).toEqual({ ok: false, status: 409, message: DASHBOARD_CONFLICT });
       expect((await store.load()).state.bookings[0]?.status).toBe('Requested');
       expect((await store.load()).version).toBe(booked.version);

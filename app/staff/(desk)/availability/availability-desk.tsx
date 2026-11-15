@@ -2,14 +2,27 @@
 
 import { useState } from 'react';
 import { useActionState } from 'react';
-import { availability, dayStock, inventory, type AppState } from '../../../../lib/domain/booking';
+import { availability, dayStock, sellableItems, type AppState } from '../../../../lib/domain/booking';
 import { daySnapshot, staffDate, staffMonthTitle, stageHolds, toggleHold } from '../../../../lib/staff/desk';
 import type { AvailabilityRequest } from '../../../../lib/infrastructure/store/types';
 import { saveAvailabilityAction, type DeskFormState } from '../actions';
+import { OperationForm } from '../operation-form';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export function AvailabilityDesk({ version, todayIso, state }: { version: number; todayIso: string; state: AppState }) {
+export function AvailabilityDesk({
+  version,
+  todayIso,
+  state,
+  setup,
+  turnaround,
+}: {
+  version: number;
+  todayIso: string;
+  state: AppState;
+  setup: number;
+  turnaround: number;
+}) {
   const [seenVersion, setSeenVersion] = useState(version);
   const [changes, setChanges] = useState<AvailabilityRequest['changes']>([]);
   const [query, setQuery] = useState('');
@@ -25,7 +38,7 @@ export function AvailabilityDesk({ version, todayIso, state }: { version: number
   const stock = dayStock(preview, selected);
   const dayStatus = availability(preview, selected);
   const past = selected < todayIso;
-  const items = inventory(state).filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const items = sellableItems(state).filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
   const tracked = [...new Set([
     ...Object.keys(state.daily),
     ...state.blocks.map((block) => block.date),
@@ -149,6 +162,16 @@ export function AvailabilityDesk({ version, todayIso, state }: { version: number
         </section>
       </div>
       <div className="availability-items">
+        <section className="panel daily-panel" id="reservation-buffers">
+          <h2>Setup &amp; cleaning time</h2>
+          <p>Equipment is held before delivery for setup and after return for cleaning. Changes apply to future reservations.</p>
+          <OperationForm id={crypto.randomUUID()} operation="buffers" version={version} label="Save times">
+            <div className="field-grid">
+              <label className="field">Setup before delivery (minutes)<input name="setup" type="number" min={0} max={1440} required defaultValue={setup} /></label>
+              <label className="field">Cleaning after return (minutes)<input name="turnaround" type="number" min={0} max={1440} required defaultValue={turnaround} /></label>
+            </div>
+          </OperationForm>
+        </section>
         <section className="panel daily-panel">
           <h2>Items & add-ons</h2>
           <label className="field stock-search">

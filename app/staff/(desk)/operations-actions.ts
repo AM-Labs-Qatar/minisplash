@@ -14,7 +14,9 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
   try {
     const command = readOperation(form);
     enforceWritePermission(command);
-    await store.operate(command, actor);
+    const expectedRaw = String(form.get('expectedVersion') ?? '').trim();
+    const expectedVersion = expectedRaw ? Number(expectedRaw) : undefined;
+    await store.operate(command, actor, Date.now(), Number.isSafeInteger(expectedVersion) ? expectedVersion : undefined);
     revalidatePath('/staff', 'layout');
     savedDetails = command.type === 'stock-details';
   } catch (error) {
@@ -27,10 +29,15 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
 }
 
 function enforceWritePermission(command: Operation) {
-  if (command.type === 'stock' || command.type === 'recipe' || command.type === 'movement') {
+  if (command.type === 'stock' || command.type === 'movement') {
     throw new StoreError('Update the on-hand quantity from the inventory list.', 403);
   }
   const payments = command.type === 'entry' || command.type === 'invoice';
-  const disabled = payments ? process.env.STAFF_PAYMENTS_DISABLED : process.env.STAFF_STOCK_DISABLED;
-  if (disabled === 'true') throw new StoreError('Your staff account does not have permission for this action.', 403);
+  const inventory = command.type === 'stock-details' || command.type === 'count' || command.type === 'resolve';
+  if (payments && process.env.STAFF_PAYMENTS_DISABLED === 'true') {
+    throw new StoreError('Your staff account does not have permission for this action.', 403);
+  }
+  if (inventory && process.env.STAFF_STOCK_DISABLED === 'true') {
+    throw new StoreError('Your staff account does not have permission for this action.', 403);
+  }
 }

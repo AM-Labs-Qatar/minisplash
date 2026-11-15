@@ -79,9 +79,13 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     async setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAvailability(state, input));
     },
-    async operate(command, actor, now = Date.now()): Promise<ClubSnapshot> {
+    async operate(command, actor, now = Date.now(), expectedVersion?: number): Promise<ClubSnapshot> {
       return inTx(async tx => {
         const current = await readOrSeed(tx);
+        if (expectedVersion != null) {
+          assertVersion(expectedVersion);
+          if (current.version !== expectedVersion) throw new StaleVersionError();
+        }
         const next = applyOperation(current.state, command, actor, now);
         if (next === current.state) return current;
         await persist(tx, current.version, next);
@@ -196,11 +200,8 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     } catch {
       throw new StoreError('Stored club state is unreadable.', 500);
     }
-    const state = parseClubState(parsed);
-    const version = readVersion(meta.version);
-    if (!catalogInventory || !seedCatalogStock(state)) return { state, version };
-    await persist(tx, version, state);
-    return { state, version: version + 1 };
+    // Public loads must not persist seed side effects. Catalog saves call seedCatalogStock on write.
+    return { state: parseClubState(parsed), version: readVersion(meta.version) };
   }
 }
 

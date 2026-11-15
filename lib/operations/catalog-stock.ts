@@ -31,6 +31,7 @@ const catalogNames = new Set([
   ...included, ...services,
 ]);
 
+/** Bootstrap or refresh recipe keys. Does not invent SKUs for novel package option names after the first seed. */
 export function seedCatalogStock(state: ClubState): boolean {
   const ops = state.operations ??= emptyOperations();
   const additional = [...new Set(state.packages.flatMap(pkg => [
@@ -39,22 +40,14 @@ export function seedCatalogStock(state: ClubState): boolean {
 
   if (ops.catalogSeeded) {
     if (!additional.length) return false;
-    registerAdditional();
-    return true;
-  }
-
-  function registerAdditional() {
-    let number = 101;
+    let changed = false;
     for (const name of additional) {
-      const existing = ops.stock.find(item => item.name.trim().toLowerCase() === name.trim().toLowerCase());
-      let sku = existing?.sku;
-      if (!sku) {
-        do { sku = 'MS-E' + String(number++).padStart(3, '0'); }
-        while (ops.stock.some(item => item.sku === sku));
-        ops.stock.push({ sku, name, kind: 'equipment', quantity: 0, low: 0 });
-      }
-      ops.recipes['item:' + name] = [{ sku, quantity: 1 }];
+      const key = 'item:' + name;
+      if (ops.recipes[key]) continue;
+      ops.recipes[key] = [];
+      changed = true;
     }
+    return changed;
   }
 
   const ids = new Map<string, string>();
@@ -92,7 +85,9 @@ export function seedCatalogStock(state: ClubState): boolean {
     const key = 'package:' + pkg.id;
     ops.recipes[key] ??= pkg.id === 'custom' ? [] : recipe(included.map(name => [name, 1]));
   }
-  registerAdditional();
+  for (const name of additional) {
+    ops.recipes['item:' + name] = [];
+  }
   ops.catalogSeeded = true;
   return true;
 }

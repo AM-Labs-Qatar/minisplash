@@ -8,7 +8,7 @@ import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type Booking
 
 export default async function BookingDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Partial<BookingFilters>> }) {
   const { id } = await params;
-  const { state } = await loadStaffDesk();
+  const { state, version } = await loadStaffDesk();
   const booking = state.bookings.find(row => row.id === id);
   if (!booking) notFound();
   const ops = state.operations ?? emptyOperations();
@@ -77,7 +77,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       <section className="panel" id="booking-schedule"><h2>Schedule</h2>
         {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time?.replace('T', ' · ')}</dd></div>)}</dl>}
         {canEdit && <>
-          <OperationForm id={randomUUID()} bookingId={id} operation="schedule" label="Save schedule">
+          <OperationForm id={randomUUID()} version={version} bookingId={id} operation="schedule" label="Save schedule">
             <div className="field-grid">
               <label className="field">Event start (Qatar)<input type="datetime-local" name="eventTime" required defaultValue={schedule?.eventTime ?? (booking.eventTime ? `${booking.date}T${booking.eventTime}` : '')} /></label>
               <label className="field">Delivery<input type="datetime-local" name="delivery" required defaultValue={schedule?.delivery} /></label>
@@ -88,24 +88,24 @@ export default async function BookingDetail({ params, searchParams }: { params: 
               <label className="field full">Manual stock quantities, one SKU and quantity per line<textarea name="quantities" rows={3} placeholder="SLIDE-01, 1" defaultValue={currentItems?.map(row => `${row.sku}, ${row.quantity}`).join('\n')} /></label>
             </div></details>
           </OperationForm>
-          {booking.status === 'Requested' && schedule && <OperationForm id={randomUUID()} bookingId={id} operation="confirm" label="Confirm and reserve stock" />}
+          {booking.status === 'Requested' && schedule && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="confirm" label="Confirm and reserve stock" />}
         </>}
-        {['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details><summary>Cancel booking</summary><OperationForm id={randomUUID()} bookingId={id} operation="cancel" label="Cancel and release stock" /></details>}
+        {['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details><summary>Cancel booking</summary><OperationForm id={randomUUID()} version={version} bookingId={id} operation="cancel" label="Cancel and release stock" /></details>}
 
       </section>
       <section className="panel" id="delivery-progress"><h2>Delivery &amp; return</h2>
         <p>After confirmation, mark the order packed, delivered and collected. Inspect the equipment before completing the booking.</p>
         {!hold && <p className="muted">Reserved stock appears here after confirmation.</p>}
         {!!hold?.items.length && <ul className="ops-list">{hold.items.map(row => <li key={row.sku}>{stockName(row.sku)} <b>× {row.quantity}</b></li>)}</ul>}
-        {next && <OperationForm id={randomUUID()} bookingId={id} operation="fulfil" label={`Mark ${next}`}><input type="hidden" name="phase" value={next} /></OperationForm>}
-        {hold?.phase === 'collected' && <OperationForm id={randomUUID()} bookingId={id} operation="return" label="Save inspected return">
+        {next && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="fulfil" label={`Mark ${next}`}><input type="hidden" name="phase" value={next} /></OperationForm>}
+        {hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
           {hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => <fieldset key={row.sku} className="ops-inspection">
             <legend>{stockName(row.sku)} ({row.quantity} dispatched)</legend><input type="hidden" name="sku" value={row.sku} />
             <div className="field-grid">{[['good', 'Ready'], ['damaged', 'Damaged'], ['missing', 'Missing']].map(([key, label]) => <label key={key} className="field">{label}<input type="number" min={0} max={row.quantity} name={`${key}-${row.sku}`} defaultValue={key === 'good' ? row.quantity : 0} required /></label>)}</div>
           </fieldset>)}
         </OperationForm>}
         {hold?.inspection && <ul className="ops-list">{hold.inspection.map(row => <li key={row.sku}>{stockName(row.sku)} · {row.quantity} ready, {row.damaged} damaged, {row.missing} missing</li>)}</ul>}
-        {booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} bookingId={id} operation="complete" label="Complete booking" />}
+        {booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="complete" label="Complete booking" />}
         {hold?.phase === 'returned' && <p>Equipment available after {new Date(hold.until).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} Qatar</p>}
       </section>
       <section className="panel" id="booking-payment"><h2>Invoice &amp; payments</h2>
@@ -120,7 +120,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           <dl className="ops-totals"><dt>Invoiced</dt><dd>{money(invoice.total)}</dd><dt>Paid after refunds</dt><dd>{money(billing.paid)}</dd><dt>Credits</dt><dd>{money(billing.credited)}</dd><dt className="invoice-balance">Balance due</dt><dd className="invoice-balance">{money(billing.balance)}</dd>{billing.refundDue > 0 && <><dt>Refund due</dt><dd>{money(billing.refundDue)}</dd></>}</dl>
           {!billing.voided && <div className="ops-entries">
             {(['payment', 'credit', 'refund', 'void'] as const).map(type => <details key={type}><summary>{type === 'void' ? 'Void invoice' : `Record ${type}`}</summary>
-              <OperationForm id={randomUUID()} bookingId={id} operation="entry" label={type === 'void' ? 'Void invoice' : `Save ${type}`}>
+              <OperationForm id={randomUUID()} version={version} bookingId={id} operation="entry" label={type === 'void' ? 'Void invoice' : `Save ${type}`}>
                 <input type="hidden" name="entryType" value={type} />
                 {type !== 'void' && <label className="field">Amount (QAR)<input name="amount" type="number" min="0.01" step="0.01" required /></label>}
                 {type === 'payment' && <label className="field">Method<select name="method">{['Cash', 'Bank transfer', 'Card terminal', 'Other'].map(method => <option key={method}>{method}</option>)}</select></label>}
@@ -130,7 +130,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             </details>)}
           </div>}
         </>}
-        {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
+        {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
         {invoices.map(record => <details className="ops-ledger" key={record.number}><summary>{record.number} ledger ({record.entries.length})</summary><a href={`/staff/invoices/${record.number}/pdf`}>Download PDF</a><ul className="ops-list">{record.entries.map(entry => <li key={entry.id}><b className="ops-phase">{entry.type}</b> {money(entry.amount)} · {entry.method || ''} {entry.reference}<br /><small>{entry.actor} · {new Date(entry.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</small></li>)}</ul></details>)}
       </section>
       <section className="panel" id="booking-activity"><h2>Activity</h2>

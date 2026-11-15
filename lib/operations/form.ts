@@ -1,6 +1,6 @@
 import type { Operation } from './commands';
 import type { Quantity, StockKind } from './model';
-import { requireCondition } from './stock';
+import { requireCondition } from './guard';
 
 export function readOperation(form: FormData): Operation {
   const get = (key: string) => String(form.get(key) ?? '').trim();

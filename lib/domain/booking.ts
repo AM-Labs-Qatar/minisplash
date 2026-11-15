@@ -328,7 +328,8 @@ export function addonMenu(pkg: PartyPackage, state: AppState, draft: Record<stri
   return { featured, seating, rest };
 }
 
-export function inventory(state: AppState): { id: string; name: string }[] {
+/** Catalog name keys for the Availability desk (not warehouse SKUs). */
+export function sellableItems(state: AppState): { id: string; name: string }[] {
   const names = new Map<string, string>();
   const add = (name: string) => {
     const label = seatingItem(name) || name === 'Table & 6 Chairs' ? 'Tables & Chairs Sets' : name.replace(/ \(1 bottle\)$/, '');

@@ -82,7 +82,6 @@ export type AvailabilityRequest = {
 export type AdminRequest = {
   packages: ClubState['packages'];
   custom: ClubState['custom'];
-  bookings: Array<{ id: string; status: string }>;
 };
 
 export type StaffSessionRow = {
@@ -100,7 +99,7 @@ export type ClubStore = {
   save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
   book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
   setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
-  operate(command: Operation, actor: string, now?: number): Promise<ClubSnapshot>;
+  operate(command: Operation, actor: string, now?: number, expectedVersion?: number): Promise<ClubSnapshot>;
   updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot>;
   putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void>;
   readStaffSession(tokenHash: string): Promise<StaffSessionRow | null>;

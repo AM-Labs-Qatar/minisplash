@@ -159,14 +159,13 @@ for (const [name, open] of openers()) {
           }],
         })).rejects.toBeInstanceOf(StaleVersionError);
         const booked = await store.book(closed.version, { ...party(), id: 'MS-1122334455', date: futureDate(80) });
-        const confirmed = await store.updateAdmin(booked.version, {
+        const saved = await store.updateAdmin(booked.version, {
           packages: booked.state.packages,
           custom: booked.state.custom,
-          bookings: [{ id: 'MS-1122334455', status: 'Confirmed' }],
         });
-        expect(confirmed.state.bookings[0]?.status).toBe('Confirmed');
-        expect(confirmed.state.bookings[0]?.tel).toBe('+974 55551234');
-        expect(JSON.stringify(publicState(confirmed.state))).not.toContain('+974 5555 1234');
+        expect(saved.state.bookings[0]?.status).toBe('Requested');
+        expect(saved.state.bookings[0]?.tel).toBe('+974 55551234');
+        expect(JSON.stringify(publicState(saved.state))).not.toContain('+974 5555 1234');
       } finally {
         store.close();
       }

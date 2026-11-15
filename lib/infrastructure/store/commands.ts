@@ -4,17 +4,14 @@ import {
   availability,
   bookingDetails,
   bookingQuote,
-  canRestore,
   dataView,
-  inventory,
   parseIsoDate,
+  sellableItems,
   today,
   validDetails,
 } from '../../domain/booking';
 import type { AdminRequest, AvailabilityRequest, BookingReceipt, BookingRequest, ClubState, DaySnapshot } from './types';
 import { StoreError } from './types';
-
-const STATUSES = new Set(['Requested', 'Confirmed', 'Completed', 'Cancelled']);
 
 export type BookingOutcome = {
   state: ClubState;
@@ -84,7 +81,7 @@ export function applyAvailability(state: ClubState, input: AvailabilityRequest):
     throw new StoreError('No valid availability changes.', 400);
   }
   const next = structuredClone(state);
-  const items = new Set(inventory(next).map((item) => item.id));
+  const items = new Set(sellableItems(next).map((item) => item.id));
   const packages = new Set(next.packages.map((item) => item.id));
   for (const change of input.changes) {
     const after = change?.after;
@@ -107,19 +104,10 @@ export function applyAvailability(state: ClubState, input: AvailabilityRequest):
 }
 
 export function applyAdmin(state: ClubState, input: AdminRequest): ClubState {
-  if (!input || !Array.isArray(input.packages) || !isRecord(input.custom) || !Array.isArray(input.bookings)) {
+  if (!input || !Array.isArray(input.packages) || !isRecord(input.custom)) {
     throw new StoreError('Invalid dashboard update.', 400);
   }
   const next = structuredClone(state);
-  for (const booking of next.bookings) {
-    const status = input.bookings.find((item) => item.id === booking.id)?.status;
-    if (!status || !STATUSES.has(status)) throw new StoreError('Invalid booking status.', 400);
-    if (next.operations && booking.status !== status) throw new StoreError('Use the booking fulfillment screen to change booking status.', 409);
-    if (booking.status === 'Cancelled' && status !== 'Cancelled' && !canRestore(next, booking)) {
-      throw new StoreError('The items for that booking are no longer available.', 409);
-    }
-    booking.status = status;
-  }
   next.packages = input.packages;
   next.custom = input.custom;
   return next;

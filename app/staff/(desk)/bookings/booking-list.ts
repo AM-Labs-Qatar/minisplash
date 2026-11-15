@@ -16,13 +16,7 @@ export type BookingRow = {
   name: string;
   tel: string;
   email: string;
-  location: string;
-  notes: string;
-  policy: string;
   quote: string;
-  chosen: string[];
-  delivery: string;
-  mapUrl: string;
 };
 
 
@@ -59,7 +53,6 @@ export function visibleBookings(rows: BookingRow[], { payment, view, status, q, 
 
 export function bookingRow(packages: { id: string; no?: string }[], booking: ClubBooking, ops: Operations, now: string): BookingRow {
   const pkg = packages.find((item) => item.id === booking.packageId);
-  const pin = booking.pin ? `${booking.pin.lat},${booking.pin.lng}` : '';
   const invoice = ops.invoices.filter(row => row.bookingId === booking.id).at(-1);
   const billing = invoice && invoiceBalance(invoice, now);
   const fulfillment = ops.reservations.find(row => row.bookingId === booking.id && row.phase !== 'released')?.phase ?? 'Unscheduled';
@@ -78,12 +71,6 @@ export function bookingRow(packages: { id: string; no?: string }[], booking: Clu
     name: booking.name ?? '',
     tel: booking.tel ?? '',
     email: booking.email ?? '',
-    location: booking.location ?? '',
-    notes: booking.notes ?? '',
-    policy: booking.policyAcceptance?`Customer policy accepted · ${staffDate(booking.policyAcceptance.acceptedAt.slice(0,10))}`:'',
     quote: staffMoney(typeof booking.quote === 'number' ? booking.quote : 0),
-    chosen: booking.chosen ?? [],
-    delivery: booking.delivery ? `${booking.delivery.area} · Delivery · ${staffMoney(booking.delivery.fee)}` : '',
-    mapUrl: pin ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin)}` : '',
   };
 }

@@ -10,32 +10,30 @@ const seatingNames = new Set(CUSTOM.seating.map(item => item.name));
 const itemLabel = (name: string) => seatingNames.has(name) ? `Tables & chairs for ${name}` : name;
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; edit?: string; add?: string }> }) {
-  const { state } = await loadStaffDesk();
+  const { state, version } = await loadStaffDesk();
   const ops = state.operations ?? emptyOperations();
   const { view, edit, add } = await searchParams;
   const editing = ops.stock.find(item => item.sku === edit);
   const base = view === 'low' ? '/staff/inventory?view=low' : '/staff/inventory';
   const separator = view === 'low' ? '&' : '?';
   const now = Date.now();
-  const sections = [['stock-items', 'Stock counts'], ['stock-mappings', 'What bookings use'], ['reservation-buffers', 'Setup & cleaning'], ['stock-issues', 'Damaged or missing'], ['stock-history', 'Stock history']] as const;
+  const sections = [['stock-items', 'Stock counts'], ['stock-issues', 'Damaged or missing'], ['stock-history', 'Stock history']] as const;
   const available = (item: (typeof ops.stock)[number]) => availableStock(ops, item, now, now + 1, now);
   const rows = ops.stock
     .filter(item => view !== 'low' || (item.kind === 'consumable' && available(item) <= item.low))
     .sort((a, b) => itemLabel(a.name).localeCompare(itemLabel(b.name), undefined, { numeric: true }));
   const stockBySku = new Map(ops.stock.map(item => [item.sku, itemLabel(item.name)]));
-  const packageNames = new Map(state.packages.map(pkg => [pkg.id, pkg.name]));
-  const mappingName = (key: string) => key.startsWith('package:')
-    ? (packageNames.get(key.slice(8)) ?? key.slice(8)) + ' · setup supplies'
-    : itemLabel(key.slice(5));
   return <div className="operations-desk">
-    <div className="staff-page-title"><h1>{view === 'low' ? 'Supplies running low' : 'Inventory'}</h1></div>
+    <div className="staff-page-title"><h1>{view === 'low' ? 'Supplies running low' : 'Inventory'}</h1>
+      <p>Warehouse counts, free stock, quarantine and history. Package stock mappings live under Packages. Setup times live under Availability.</p>
+    </div>
     {view === 'low' && <a className="crumb" href="/staff/inventory">Show all stock</a>}
     <nav className="inventory-jump" aria-label="Inventory sections">{sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>
     <section id="stock-items" className="panel inventory-section">
       <div className="inventory-stock-heading"><h2>Stock counts</h2><a className="button small dark" href={`${base}${separator}add=1#stock-editor`}>Add stock</a></div>
       {(editing || add === '1') && <div id="stock-editor" className="inventory-editor">
         <h3>{editing ? `Edit ${itemLabel(editing.name)}` : 'Add a stock item'}</h3>
-        <OperationForm key={editing?.sku ?? 'add'} id={randomUUID()} operation="stock-details" label={editing ? 'Save changes' : 'Add item'}>
+        <OperationForm key={editing?.sku ?? 'add'} id={randomUUID()} operation="stock-details" version={version} label={editing ? 'Save changes' : 'Add item'}>
           {editing && <input type="hidden" name="originalSku" value={editing.sku} />}
           <div className="field-grid">
             <label className="field">Item name<input name="name" required maxLength={100} defaultValue={editing?.name} /></label>
@@ -55,7 +53,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           cells: <>
             <th scope="row">{name}<small>{item.sku} · {item.kind === 'equipment' ? 'Reusable' : 'Supply'}</small></th>
             <td>{Math.max(0, available(item))}</td>
-            <td><div className="inventory-item-actions"><OperationForm key={item.quantity} id={randomUUID()} operation="count" label="Save">
+            <td><div className="inventory-item-actions"><OperationForm key={item.quantity} id={randomUUID()} operation="count" version={version} label="Save">
               <input type="hidden" name="sku" value={item.sku} />
               <input type="hidden" name="expected" value={item.quantity} />
               <input aria-label={`Stock count for ${name}, ${item.sku}`} name="quantity" type="number" inputMode="numeric" step={1} min={0} max={1000000} defaultValue={item.quantity} required />
@@ -67,28 +65,12 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       })} />
       <p><strong>Stock count</strong> is how many you own or have in stock. <strong>Free now</strong> is how many are free to use right now.</p>
     </section>
-    <details id="stock-mappings" className="panel inventory-section">
-      <summary>What bookings use</summary>
-      <div className="table-wrap"><table className="table"><thead><tr><th>Package item or add-on</th><th>Items needed</th></tr></thead><tbody>
-        {Object.entries(ops.recipes).sort(([a], [b]) => mappingName(a).localeCompare(mappingName(b))).map(([key, parts]) => <tr key={key}>
-          <th scope="row">{mappingName(key)}</th>
-          <td>{parts.length ? parts.map(({ sku, quantity }) => <div key={sku}>{quantity} × {stockBySku.get(sku) ?? sku} <small>({sku})</small></div>) : 'No stock required'}</td>
-        </tr>)}
-      </tbody></table></div>
-    </details>
     <div className="ops-grid">
-      <section id="reservation-buffers" className="panel inventory-section"><h2>Setup &amp; cleaning time</h2>
-        <p>Equipment is held before delivery for setup and after return for cleaning and checks.</p>
-        <OperationForm id={randomUUID()} operation="buffers" label="Save times"><div className="field-grid">
-          <label className="field">Setup before delivery (minutes)<input name="setup" type="number" min={0} max={1440} required defaultValue={ops.setup} /></label>
-          <label className="field">Cleaning after return (minutes)<input name="turnaround" type="number" min={0} max={1440} required defaultValue={ops.turnaround} /></label>
-        </div></OperationForm>
-      </section>
       <section id="stock-issues" className="panel inventory-section"><h2>Damaged or missing equipment</h2>
         {!ops.exceptions.some(issue => !issue.resolved) && <p className="empty">No damaged or missing equipment.</p>}
         {ops.exceptions.filter(issue => !issue.resolved).map(issue => <details className="ops-ledger" key={issue.id}><summary>{stockBySku.get(issue.sku) ?? issue.sku} × {issue.quantity} · {issue.kind}</summary>
           <a href={`/staff/bookings/${issue.bookingId}`}>{issue.bookingId}</a>
-          <OperationForm id={randomUUID()} operation="resolve" label="Resolve issue"><input type="hidden" name="exceptionId" value={issue.id} /><label className="field">What should happen?<select name="resolution"><option value="ready">Make available again</option><option value="retire">Remove from stock permanently</option></select></label><label className="field">Reason<input name="reason" required maxLength={160} /></label></OperationForm>
+          <OperationForm id={randomUUID()} operation="resolve" version={version} label="Resolve issue"><input type="hidden" name="exceptionId" value={issue.id} /><label className="field">What should happen?<select name="resolution"><option value="ready">Make available again</option><option value="retire">Remove from stock permanently</option></select></label><label className="field">Reason<input name="reason" required maxLength={160} /></label></OperationForm>
         </details>)}
       </section>
       <section id="stock-history" className="panel inventory-section"><h2>Stock history</h2>

@@ -53,12 +53,13 @@ async function seedStock(store: ClubStore) {
   await run(store, { type: 'movement', sku: slide.sku, quantity: 1, reason: 'Initial count' });
 }
 
-describe('connected staff operations', () => {
+describe('catalog and inventory', () => {
   it('seeds catalog SKUs without losing existing counts and reserves only selected options', () => withStore(async (legacy, url) => {
     await seedStock(legacy);
     const store = createTursoStore({ TURSO_DATABASE_URL: url }, true);
     try {
-      const first = await store.load();
+      const loaded = await store.load();
+      const first = await store.save(loaded.version, loaded.state);
       const ops = first.state.operations!;
       expect(ops.stock).toHaveLength(46);
       expect(ops.stock.filter(item => item.name === 'Slide')).toEqual([
@@ -87,6 +88,44 @@ describe('connected staff operations', () => {
     } finally { store.close(); }
   }));
 
+  it('adds stock with a starting count and carries SKU edits through existing bookings', () => withStore(async store => {
+    const original = { sku: 'SLIDE-OLD', name: 'Slide', kind: 'equipment', low: 0 } as const;
+    await run(store, { type: 'stock-details', item: original, openingCount: 2 });
+    await expect(run(store, { type: 'stock-details', item: original, openingCount: 3 })).rejects.toThrow('already in use');
+    await run(store, { type: 'recipe', source: 'item:Slide', items: [{ sku: original.sku, quantity: 1 }] });
+    await checkout(store, bookingA, 10);
+    await run(store, { type: 'schedule', bookingId: bookingA, schedule: schedule(10), items: [{ sku: original.sku, quantity: 1 }] });
+    await run(store, { type: 'confirm', bookingId: bookingA });
+
+    const sku = 'SLIDE-NEW';
+    const { state } = await run(store, { type: 'stock-details', originalSku: original.sku, item: { ...original, sku } });
+    const ops = state.operations!;
+    expect(ops.stock[0]).toMatchObject({ sku, quantity: 2 });
+    expect(ops.movements[0]).toMatchObject({ sku, quantity: 2, reason: 'Starting stock' });
+    expect(ops.recipes['item:Slide']).toEqual([{ sku, quantity: 1 }]);
+    expect(ops.reservations[0]?.items).toEqual([{ sku, quantity: 1 }]);
+    expect(state.bookings[0]?.inventoryOverride).toEqual([{ sku, quantity: 1 }]);
+  }));
+
+  it('keeps damaged and missing stock quarantined until recorded resolution', () => withStore(async store => {
+    await checkout(store, bookingA, 10);
+    await seedStock(store);
+    await run(store, {type:'movement', sku:slide.sku, quantity:1, reason:'Second slide'});
+    await run(store, {type:'schedule', bookingId:bookingA, schedule:schedule(10), items:[{sku:slide.sku,quantity:2}]});
+    await run(store, {type:'confirm', bookingId:bookingA});
+    for (const phase of ['packed','delivered','collected'] as const) await run(store, {type:'fulfil',bookingId:bookingA,phase});
+    const result = await run(store, {type:'return',bookingId:bookingA,items:[{sku:slide.sku,quantity:0,damaged:1,missing:1}]});
+    const ops = result.state.operations!;
+    expect(availableStock(ops,ops.stock[0]!,now + 1,now + 2,now)).toBe(0);
+    const damaged = ops.exceptions.find(row => row.kind === 'damaged')!;
+    const repaired = await run(store, {type:'resolve',exceptionId:damaged.id,reason:'Patched and inspected',retire:false});
+    const repairedOps = repaired.state.operations!;
+    expect(availableStock(repairedOps,repairedOps.stock[0]!,now + 1,now + 2,now)).toBe(1);
+    expect(repairedOps.exceptions.filter(row => !row.resolved)).toHaveLength(1);
+  }));
+});
+
+describe('billing', () => {
   it('uses checkout records, freezes the invoice, records one deposit and survives a database reopen', () => withStore(async (store, url) => {
     await checkout(store, bookingA, 10);
     const before = await store.load();
@@ -112,6 +151,26 @@ describe('connected staff operations', () => {
     } finally { reopened.close(); }
   }));
 
+  it('traces credit, refund and void entries against the frozen invoice', () => withStore(async store => {
+    await checkout(store, bookingA, 10);
+    await run(store,{type:'invoice',bookingId:bookingA,due:date(10)});
+    const paymentId = randomUUID();
+    await run(store,{type:'entry',bookingId:bookingA,entry:{type:'payment',amount:62500,method:'Cash',reference:'Receipt A'}},paymentId);
+    await expect(run(store,{type:'entry',bookingId:bookingA,entry:{type:'void',amount:0,reference:'Wrong invoice'}})).rejects.toThrow('Refund recorded payments');
+    await run(store,{type:'entry',bookingId:bookingA,entry:{type:'credit',amount:125000,reference:'Cancelled charge'}});
+    const refund = {type:'entry',bookingId:bookingA,entry:{type:'refund',amount:62500,reference:'Refund A',paymentId}} as const;
+    await run(store,refund);
+    await expect(run(store,refund)).rejects.toThrow('already been recorded');
+    const final = await run(store,{type:'entry',bookingId:bookingA,entry:{type:'void',amount:0,reference:'Invoice replaced'}});
+    const invoice = final.state.operations!.invoices[0]!;
+    expect(invoice.entries.map(row => row.type)).toEqual(['payment','credit','refund','void']);
+    expect(invoiceBalance(invoice,date(10))).toMatchObject({voided:true,balance:0,paid:0});
+    expect(invoice.total).toBe(125000);
+    expect(final.state.bookings[0]!.status).toBe('Requested');
+  }));
+});
+
+describe('fulfillment', () => {
   it('reserves the last shared unit only once and leaves a conflicting confirmed reschedule unchanged', () => withStore(async (store, url) => {
     await checkout(store, bookingA, 10);
     await checkout(store, bookingB, 11);
@@ -169,80 +228,26 @@ describe('connected staff operations', () => {
     expect(availableStock(ops, equipment, returned, returned + 1, returned)).toBe(0);
     expect(availableStock(ops, equipment, returned + 3600000, returned + 3600001, returned)).toBe(1);
   }));
+
+  it('adds component quantities from package and selected items only and honors staff blocks', () => withStore(async store => {
+    await checkout(store, bookingA, 10);
+    const initial = await store.load();
+    const booking = initial.state.bookings[0]!;
+    const sources = booking.inventorySources!;
+    expect(sources.some(row => row.key === 'item:Slide')).toBe(true);
+    await run(store, { type: 'stock', item: { sku: slide.sku, name: 'Slide', kind: 'equipment', low: 0 } });
+    await run(store, { type: 'movement', sku: slide.sku, quantity: 3, reason: 'Initial count' });
+    for (const source of sources) {
+      await run(store, { type: 'recipe', source: source.key, items: source.key === 'item:Slide' ? stock : [] });
+    }
+    await run(store, { type: 'recipe', source: 'item:Unselected slide', items: [{sku: slide.sku, quantity: 10}] });
+    await run(store, { type: 'recipe', source: 'package:mini', items: [{sku: slide.sku, quantity: 2}] });
+    const current = await store.load();
+    await store.setAvailability(current.version, {changes: [{date: date(10), before: {closed:false, packages:[], items:[]}, after: {closed:false, packages:[], items:['slide']}}]});
+    await expect(run(store, {type:'schedule', bookingId: bookingA, schedule: schedule(10)})).rejects.toThrow('Staff availability blocks');
+    const moved = await run(store, {type:'schedule', bookingId: bookingA, schedule: schedule(11)});
+    expect(moved.state.bookings[0]!.date).toBe(date(11));
+    const confirmed = await run(store, {type:'confirm', bookingId: bookingA});
+    expect(confirmed.state.operations!.reservations[0]!.items).toEqual([{sku: slide.sku, quantity: 3}]);
+  }));
 });
-
-it('adds component quantities from package and selected items only and honors staff blocks', () => withStore(async store => {
-  await checkout(store, bookingA, 10);
-  const initial = await store.load();
-  const booking = initial.state.bookings[0]!;
-  const sources = booking.inventorySources!;
-  expect(sources.some(row => row.key === 'item:Slide')).toBe(true);
-  await run(store, { type: 'stock', item: { sku: slide.sku, name: 'Slide', kind: 'equipment', low: 0 } });
-  await run(store, { type: 'movement', sku: slide.sku, quantity: 3, reason: 'Initial count' });
-  for (const source of sources) {
-    await run(store, { type: 'recipe', source: source.key, items: source.key === 'item:Slide' ? stock : [] });
-  }
-  await run(store, { type: 'recipe', source: 'item:Unselected slide', items: [{sku: slide.sku, quantity: 10}] });
-  await run(store, { type: 'recipe', source: 'package:mini', items: [{sku: slide.sku, quantity: 2}] });
-  const current = await store.load();
-  await store.setAvailability(current.version, {changes: [{date: date(10), before: {closed:false, packages:[], items:[]}, after: {closed:false, packages:[], items:['slide']}}]});
-  await expect(run(store, {type:'schedule', bookingId: bookingA, schedule: schedule(10)})).rejects.toThrow('Staff availability blocks');
-  const moved = await run(store, {type:'schedule', bookingId: bookingA, schedule: schedule(11)});
-  expect(moved.state.bookings[0]!.date).toBe(date(11));
-  const confirmed = await run(store, {type:'confirm', bookingId: bookingA});
-  expect(confirmed.state.operations!.reservations[0]!.items).toEqual([{sku: slide.sku, quantity: 3}]);
-}));
-
-it('keeps damaged and missing stock quarantined until recorded resolution', () => withStore(async store => {
-  await checkout(store, bookingA, 10);
-  await seedStock(store);
-  await run(store, {type:'movement', sku:slide.sku, quantity:1, reason:'Second slide'});
-  await run(store, {type:'schedule', bookingId:bookingA, schedule:schedule(10), items:[{sku:slide.sku,quantity:2}]});
-  await run(store, {type:'confirm', bookingId:bookingA});
-  for (const phase of ['packed','delivered','collected'] as const) await run(store, {type:'fulfil',bookingId:bookingA,phase});
-  const result = await run(store, {type:'return',bookingId:bookingA,items:[{sku:slide.sku,quantity:0,damaged:1,missing:1}]});
-  const ops = result.state.operations!;
-  expect(availableStock(ops,ops.stock[0]!,now + 1,now + 2,now)).toBe(0);
-  const damaged = ops.exceptions.find(row => row.kind === 'damaged')!;
-  const repaired = await run(store, {type:'resolve',exceptionId:damaged.id,reason:'Patched and inspected',retire:false});
-  const repairedOps = repaired.state.operations!;
-  expect(availableStock(repairedOps,repairedOps.stock[0]!,now + 1,now + 2,now)).toBe(1);
-  expect(repairedOps.exceptions.filter(row => !row.resolved)).toHaveLength(1);
-}));
-
-it('traces credit, refund and void entries against the frozen invoice', () => withStore(async store => {
-  await checkout(store, bookingA, 10);
-  await run(store,{type:'invoice',bookingId:bookingA,due:date(10)});
-  const paymentId = randomUUID();
-  await run(store,{type:'entry',bookingId:bookingA,entry:{type:'payment',amount:62500,method:'Cash',reference:'Receipt A'}},paymentId);
-  await expect(run(store,{type:'entry',bookingId:bookingA,entry:{type:'void',amount:0,reference:'Wrong invoice'}})).rejects.toThrow('Refund recorded payments');
-  await run(store,{type:'entry',bookingId:bookingA,entry:{type:'credit',amount:125000,reference:'Cancelled charge'}});
-  const refund = {type:'entry',bookingId:bookingA,entry:{type:'refund',amount:62500,reference:'Refund A',paymentId}} as const;
-  await run(store,refund);
-  await expect(run(store,refund)).rejects.toThrow('already been recorded');
-  const final = await run(store,{type:'entry',bookingId:bookingA,entry:{type:'void',amount:0,reference:'Invoice replaced'}});
-  const invoice = final.state.operations!.invoices[0]!;
-  expect(invoice.entries.map(row => row.type)).toEqual(['payment','credit','refund','void']);
-  expect(invoiceBalance(invoice,date(10))).toMatchObject({voided:true,balance:0,paid:0});
-  expect(invoice.total).toBe(125000);
-  expect(final.state.bookings[0]!.status).toBe('Requested');
-}));
-
-it('adds stock with a starting count and carries SKU edits through existing bookings', () => withStore(async store => {
-  const original = { sku: 'SLIDE-OLD', name: 'Slide', kind: 'equipment', low: 0 } as const;
-  await run(store, { type: 'stock-details', item: original, openingCount: 2 });
-  await expect(run(store, { type: 'stock-details', item: original, openingCount: 3 })).rejects.toThrow('already in use');
-  await run(store, { type: 'recipe', source: 'item:Slide', items: [{ sku: original.sku, quantity: 1 }] });
-  await checkout(store, bookingA, 10);
-  await run(store, { type: 'schedule', bookingId: bookingA, schedule: schedule(10), items: [{ sku: original.sku, quantity: 1 }] });
-  await run(store, { type: 'confirm', bookingId: bookingA });
-
-  const sku = 'SLIDE-NEW';
-  const { state } = await run(store, { type: 'stock-details', originalSku: original.sku, item: { ...original, sku } });
-  const ops = state.operations!;
-  expect(ops.stock[0]).toMatchObject({ sku, quantity: 2 });
-  expect(ops.movements[0]).toMatchObject({ sku, quantity: 2, reason: 'Starting stock' });
-  expect(ops.recipes['item:Slide']).toEqual([{ sku, quantity: 1 }]);
-  expect(ops.reservations[0]?.items).toEqual([{ sku, quantity: 1 }]);
-  expect(state.bookings[0]?.inventoryOverride).toEqual([{ sku, quantity: 1 }]);
-}));

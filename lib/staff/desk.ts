@@ -46,7 +46,6 @@ export type CustomEdit = {
 type AdminPatch = {
   packages: ClubState['packages'];
   custom: ClubState['custom'];
-  statuses: Map<string, string>;
 };
 
 const DEMO_DRAFT: Record<string, string[]> = {
@@ -204,23 +203,10 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
   });
 }
 
-export async function saveBookingStatus(
-  store: ClubStore,
-  version: number,
-  id: string,
-  status: BookingStatus,
-): Promise<DeskResult> {
-  return commitAdmin(store, version, (state) => {
-    if (!state.bookings.some((booking) => booking.id === id)) throw new StoreError('Invalid booking status.', 400);
-    return { packages: state.packages, custom: state.custom, statuses: new Map([[id, status]]) };
-  });
-}
-
 export async function savePackageEdit(store: ClubStore, version: number, edit: PackageEdit): Promise<DeskResult> {
   return commitAdmin(store, version, (state) => ({
     packages: patchPackage(state.packages, edit),
     custom: state.custom,
-    statuses: new Map(),
   }));
 }
 
@@ -228,7 +214,6 @@ export async function saveCustomEdit(store: ClubStore, version: number, edit: Cu
   return commitAdmin(store, version, (state) => ({
     packages: state.packages,
     custom: patchCustom(state.custom, edit),
-    statuses: new Map(),
   }));
 }
 
@@ -267,10 +252,6 @@ async function commitAdmin(
     const saved = await store.updateAdmin(version, {
       packages: patch.packages,
       custom: patch.custom,
-      bookings: loaded.state.bookings.map((booking) => ({
-        id: booking.id,
-        status: patch.statuses.get(booking.id) ?? booking.status,
-      })),
     });
     return { ok: true, version: saved.version };
   } catch (error) {
