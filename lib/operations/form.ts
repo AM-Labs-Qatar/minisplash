@@ -13,6 +13,7 @@ export function readOperation(form: FormData): Operation {
     return { sku: sku.toUpperCase(), quantity: Number(quantity) };
   });
   switch (get('operation')) {
+    case 'condition': return { id, type: 'condition', sku: get('sku').toUpperCase(), counts: { damaged: number('damaged'), repair: number('repair'), retired: number('retired') } };
     case 'import-workbook': return { id, type: 'import-workbook' };
     case 'stock': return { id, type: 'stock', item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low') } };
     case 'stock-details': return {

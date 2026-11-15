@@ -7,7 +7,16 @@
       "category": "Operating Item",
       "listed": "3",
       "condition": "1: Active, 2: In Repair",
-      "notes": ""
+      "notes": "",
+      "total": 3,
+      "damaged": 0,
+      "repair": 2,
+      "retired": 0,
+      "codes": [
+        "#001",
+        "#002",
+        "#003"
+      ]
     },
     {
       "name": "Air Machine Big",
@@ -16,7 +25,15 @@
       "category": "Operating Item",
       "listed": "2 individually listed",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#004",
+        "#005"
+      ]
     },
     {
       "name": "Air Machine Small",
@@ -25,7 +42,29 @@
       "category": "Operating Item",
       "listed": "16",
       "condition": "15: Active, 1: Damaged",
-      "notes": ""
+      "notes": "",
+      "total": 16,
+      "damaged": 1,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#006",
+        "#007",
+        "#008",
+        "#009",
+        "#010",
+        "#011",
+        "#012",
+        "#013",
+        "#014",
+        "#015",
+        "#016",
+        "#017",
+        "#018",
+        "#019",
+        "#020",
+        "#021"
+      ]
     },
     {
       "name": "Apron Green Large",
@@ -34,7 +73,14 @@
       "category": "Painting",
       "listed": "10",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 10,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#022"
+      ]
     },
     {
       "name": "Apron Red Medium",
@@ -43,7 +89,14 @@
       "category": "Painting",
       "listed": "10",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 10,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#023"
+      ]
     },
     {
       "name": "Apron Yellow Small",
@@ -52,7 +105,14 @@
       "category": "Painting",
       "listed": "10",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 10,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#024"
+      ]
     },
     {
       "name": "Artificial Grass",
@@ -61,7 +121,14 @@
       "category": "Pck1,Pck2, Pck3",
       "listed": "11",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 11,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#025"
+      ]
     },
     {
       "name": "Ball Pit",
@@ -70,7 +137,15 @@
       "category": "Pck1,Make're'Own",
       "listed": "2",
       "condition": "1: Active, 1: Retired",
-      "notes": "Good Condition; Totally dammage"
+      "notes": "Good Condition; Totally dammage",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 1,
+      "codes": [
+        "#026",
+        "#027"
+      ]
     },
     {
       "name": "Balls Bags",
@@ -79,7 +154,16 @@
       "category": "Pck1,Pck2,Pck3, Make're'Own",
       "listed": "3",
       "condition": "3: Active",
-      "notes": "Waiting for the Numbers inside the box"
+      "notes": "Waiting for the Numbers inside the box",
+      "total": 3,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#028",
+        "#029",
+        "#030"
+      ]
     },
     {
       "name": "Balls Basket",
@@ -88,7 +172,14 @@
       "category": "Entertainment",
       "listed": "1",
       "condition": "1: Active",
-      "notes": "comes with a bag"
+      "notes": "comes with a bag",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#031"
+      ]
     },
     {
       "name": "Beads Tray",
@@ -97,7 +188,14 @@
       "category": "Beads & Glam",
       "listed": "16",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 16,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#032"
+      ]
     },
     {
       "name": "Beads Big Box",
@@ -106,7 +204,14 @@
       "category": "Beads & Glam",
       "listed": "1",
       "condition": "1: Active",
-      "notes": "now full no need to stock, inside is colorful beads"
+      "notes": "now full no need to stock, inside is colorful beads",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#033"
+      ]
     },
     {
       "name": "Beads Box",
@@ -115,7 +220,15 @@
       "category": "Beads & Glam",
       "listed": "2",
       "condition": "2: Active",
-      "notes": "now full no need to stock, inside is beads letters"
+      "notes": "now full no need to stock, inside is beads letters",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#034",
+        "#035"
+      ]
     },
     {
       "name": "Beads Small Boxes",
@@ -124,7 +237,16 @@
       "category": "Beads & Glam",
       "listed": "3",
       "condition": "3: Active",
-      "notes": "now full no need to stock, inside is beads white letters"
+      "notes": "now full no need to stock, inside is beads white letters",
+      "total": 3,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#036",
+        "#037",
+        "#038"
+      ]
     },
     {
       "name": "Beads Flat Boxes",
@@ -133,7 +255,15 @@
       "category": "Etertaiment Items",
       "listed": "2 Box",
       "condition": "2: Active",
-      "notes": "now full no need to stock, inside is beads colour letters"
+      "notes": "now full no need to stock, inside is beads colour letters",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#039",
+        "#040"
+      ]
     },
     {
       "name": "Big MiniSplash",
@@ -142,7 +272,14 @@
       "category": "Make're'Own",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#041"
+      ]
     },
     {
       "name": "Bingo Star",
@@ -151,7 +288,15 @@
       "category": "Entertainment",
       "listed": "2",
       "condition": "2: Active",
-      "notes": "Each has 10'pcs"
+      "notes": "Each has 10'pcs",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#042",
+        "#043"
+      ]
     },
     {
       "name": "Bouncy Pool",
@@ -160,7 +305,14 @@
       "category": "Add Ons",
       "listed": "1",
       "condition": "1: Retired",
-      "notes": "Totally dammage"
+      "notes": "Totally dammage",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 1,
+      "codes": [
+        "#044"
+      ]
     },
     {
       "name": "Bracelet Colour",
@@ -169,7 +321,14 @@
       "category": "Entertainment",
       "listed": "4",
       "condition": "1: Active",
-      "notes": "4 Bags full with 4 colours"
+      "notes": "4 Bags full with 4 colours",
+      "total": 4,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#045"
+      ]
     },
     {
       "name": "Bubble Machine",
@@ -178,7 +337,19 @@
       "category": "Pck1.Pck2,Pck3, Make're'Own",
       "listed": "6",
       "condition": "2: Active, 3: Retired, 1: In Repair",
-      "notes": ""
+      "notes": "",
+      "total": 6,
+      "damaged": 0,
+      "repair": 1,
+      "retired": 3,
+      "codes": [
+        "#046",
+        "#047",
+        "#048",
+        "#049",
+        "#050",
+        "#051"
+      ]
     },
     {
       "name": "Activity Kids Box",
@@ -187,7 +358,14 @@
       "category": "Entertainment",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#052"
+      ]
     },
     {
       "name": "Bubble Liquid",
@@ -196,7 +374,14 @@
       "category": "Pck1,Pck2,Pck3,Make're'Own",
       "listed": "35",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 35,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#053"
+      ]
     },
     {
       "name": "Foam Liquid",
@@ -205,7 +390,14 @@
       "category": "Pck1,Pck2,Pck3,Make're'Own",
       "listed": "26",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 26,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#054"
+      ]
     },
     {
       "name": "Candy Pool",
@@ -214,7 +406,14 @@
       "category": "Pck2, Make're'Own",
       "listed": "1",
       "condition": "1: Retired",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 1,
+      "codes": [
+        "#055"
+      ]
     },
     {
       "name": "Castle bounce",
@@ -223,7 +422,15 @@
       "category": "Pck1,Pck2,Make're'Own",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#056",
+        "#057"
+      ]
     },
     {
       "name": "Ceramic Mold Box - Big",
@@ -232,7 +439,17 @@
       "category": "Etertaiment Items",
       "listed": "4",
       "condition": "4: Active",
-      "notes": ""
+      "notes": "",
+      "total": 4,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#058",
+        "#059",
+        "#060",
+        "#061"
+      ]
     },
     {
       "name": "Ceramic Mold Box - Small",
@@ -241,7 +458,15 @@
       "category": "Etertaiment Items",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#062",
+        "#063"
+      ]
     },
     {
       "name": "Ceramic Set",
@@ -250,7 +475,15 @@
       "category": "Etertaiment Items",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#064",
+        "#065"
+      ]
     },
     {
       "name": "Chair & Tble",
@@ -259,7 +492,14 @@
       "category": "Pck3,Make're'Own",
       "listed": "27",
       "condition": "1: Retired",
-      "notes": "All of them damage"
+      "notes": "All of them damage",
+      "total": 27,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 27,
+      "codes": [
+        "#066"
+      ]
     },
     {
       "name": "Chair Only",
@@ -268,7 +508,14 @@
       "category": "Pck3,Make ;re;Own",
       "listed": "20",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 20,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#067"
+      ]
     },
     {
       "name": "Chair woden",
@@ -277,7 +524,14 @@
       "category": "Pck3, Make're'Own",
       "listed": "7",
       "condition": "1: Active",
-      "notes": "we used as a back-up stored in store"
+      "notes": "we used as a back-up stored in store",
+      "total": 7,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#068"
+      ]
     },
     {
       "name": "Claytoys",
@@ -286,7 +540,15 @@
       "category": "Clay molding",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#069",
+        "#070"
+      ]
     },
     {
       "name": "Colour Gel",
@@ -295,7 +557,19 @@
       "category": "Painting",
       "listed": "6",
       "condition": "6: Active",
-      "notes": ""
+      "notes": "",
+      "total": 6,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#071",
+        "#072",
+        "#073",
+        "#074",
+        "#075",
+        "#076"
+      ]
     },
     {
       "name": "Colour Pencils",
@@ -304,7 +578,18 @@
       "category": "Painting",
       "listed": "5",
       "condition": "5: Active",
-      "notes": ""
+      "notes": "",
+      "total": 5,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#077",
+        "#078",
+        "#079",
+        "#080",
+        "#081"
+      ]
     },
     {
       "name": "Colours Cups",
@@ -313,7 +598,14 @@
       "category": "Etertaiment Items",
       "listed": "60",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 60,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#082"
+      ]
     },
     {
       "name": "Colours Plates",
@@ -322,7 +614,14 @@
       "category": "Painting",
       "listed": "100",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 100,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#083"
+      ]
     },
     {
       "name": "Glue Container Small",
@@ -331,7 +630,14 @@
       "category": "Etertaiment Items",
       "listed": "23",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 23,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#084"
+      ]
     },
     {
       "name": "Corner House",
@@ -340,7 +646,15 @@
       "category": "Pck1,Pck2,Pck3, Make're'Own",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#085",
+        "#086"
+      ]
     },
     {
       "name": "Coulour pens",
@@ -349,7 +663,18 @@
       "category": "Etertaiment Items",
       "listed": "5",
       "condition": "5: Active",
-      "notes": ""
+      "notes": "",
+      "total": 5,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#087",
+        "#088",
+        "#089",
+        "#090",
+        "#091"
+      ]
     },
     {
       "name": "Coulours Pots",
@@ -358,7 +683,20 @@
       "category": "Etertaiment Items",
       "listed": "6",
       "condition": "7: Active",
-      "notes": ""
+      "notes": "",
+      "total": 7,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#092",
+        "#093",
+        "#094",
+        "#095",
+        "#096",
+        "#097",
+        "#098"
+      ]
     },
     {
       "name": "Dinosaur Sprinkler",
@@ -367,7 +705,14 @@
       "category": "Make're'Own",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#099"
+      ]
     },
     {
       "name": "Dodge & Drench",
@@ -376,7 +721,14 @@
       "category": "Pck3,Make're'Own",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#100"
+      ]
     },
     {
       "name": "Doll Green Colour",
@@ -385,7 +737,14 @@
       "category": "Pck1,Pck 2,Pck3",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#101"
+      ]
     },
     {
       "name": "Doll White Colour",
@@ -394,7 +753,15 @@
       "category": "Pck1,Pck2,Pck3",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#102",
+        "#103"
+      ]
     },
     {
       "name": "Double Water Slide",
@@ -403,7 +770,15 @@
       "category": "Pck2,Pck3, Make're'Own",
       "listed": "2",
       "condition": "2: Retired",
-      "notes": "Full Damage not availabale"
+      "notes": "Full Damage not availabale",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 2,
+      "codes": [
+        "#104",
+        "#105"
+      ]
     },
     {
       "name": "Drawing Paper",
@@ -412,7 +787,14 @@
       "category": "Painting",
       "listed": "14",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 14,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#106"
+      ]
     },
     {
       "name": "Estep-chair",
@@ -421,7 +803,14 @@
       "category": "Supervisor chair",
       "listed": "3",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 3,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#107"
+      ]
     },
     {
       "name": "Extention",
@@ -430,7 +819,22 @@
       "category": "Operating Items",
       "listed": "9",
       "condition": "9: Active",
-      "notes": ""
+      "notes": "",
+      "total": 9,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#108",
+        "#109",
+        "#110",
+        "#111",
+        "#112",
+        "#113",
+        "#114",
+        "#115",
+        "#116"
+      ]
     },
     {
       "name": "FB Sport",
@@ -439,7 +843,14 @@
       "category": "Pck3, Make're'Own",
       "listed": "1",
       "condition": "1: Retired",
-      "notes": "Full Damage not availabl"
+      "notes": "Full Damage not availabl",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 1,
+      "codes": [
+        "#117"
+      ]
     },
     {
       "name": "Fencing",
@@ -448,7 +859,15 @@
       "category": "Pck1,Pck2,Pck3",
       "listed": "2",
       "condition": "2: Active",
-      "notes": "1 set /16 pc each Good Condition"
+      "notes": "1 set /16 pc each Good Condition",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#118",
+        "#119"
+      ]
     },
     {
       "name": "Floor Mat",
@@ -457,7 +876,14 @@
       "category": "Pck1,Pck2, Pck3,Make're'Own",
       "listed": "135",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 135,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#120"
+      ]
     },
     {
       "name": "Foam Machine",
@@ -466,7 +892,17 @@
       "category": "Pck2, Pck3,Make're'Own",
       "listed": "4",
       "condition": "3: Active, 1: In Repair",
-      "notes": "3 pcs working and 1 pc damage"
+      "notes": "3 pcs working and 1 pc damage",
+      "total": 4,
+      "damaged": 0,
+      "repair": 1,
+      "retired": 0,
+      "codes": [
+        "#121",
+        "#122",
+        "#123",
+        "#124"
+      ]
     },
     {
       "name": "Giant Connect 4",
@@ -475,7 +911,15 @@
       "category": "Pck2, Pck3,Make're'Own",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#125",
+        "#126"
+      ]
     },
     {
       "name": "Garden Pool",
@@ -484,7 +928,14 @@
       "category": "Pck2,Make're'Own",
       "listed": "1",
       "condition": "1: Retired",
-      "notes": "Full Damage"
+      "notes": "Full Damage",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 1,
+      "codes": [
+        "#127"
+      ]
     },
     {
       "name": "Gifts Box Items",
@@ -493,7 +944,14 @@
       "category": "Etertaiment Items",
       "listed": "1",
       "condition": "1: Active",
-      "notes": "Different gifts( cars, pens,mony pcket"
+      "notes": "Different gifts( cars, pens,mony pcket",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#128"
+      ]
     },
     {
       "name": "Small Glue Containe",
@@ -502,7 +960,14 @@
       "category": "Etertaiment Items",
       "listed": "23",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 23,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#129"
+      ]
     },
     {
       "name": "Glue Bottels",
@@ -511,7 +976,14 @@
       "category": "Etertaiment Items",
       "listed": "6",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 6,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#130"
+      ]
     },
     {
       "name": "Gorilla Sprinkler",
@@ -520,7 +992,14 @@
       "category": "Pck2,Make're'Own",
       "listed": "1",
       "condition": "1: Retired",
-      "notes": "Full Dammage, not available"
+      "notes": "Full Dammage, not available",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 1,
+      "codes": [
+        "#131"
+      ]
     },
     {
       "name": "Hair Brush",
@@ -529,7 +1008,14 @@
       "category": "Etertaiment Items",
       "listed": "92",
       "condition": "1: Active",
-      "notes": "1 Box"
+      "notes": "1 Box",
+      "total": 92,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#132"
+      ]
     },
     {
       "name": "Happy Hop",
@@ -538,7 +1024,14 @@
       "category": "Pck3, Make'r'Own",
       "listed": "1",
       "condition": "1: Active",
-      "notes": "50% of good condition"
+      "notes": "50% of good condition",
+      "total": 1,
+      "damaged": 0,
+      "repair": 1,
+      "retired": 0,
+      "codes": [
+        "#133"
+      ]
     },
     {
       "name": "Hoop Pool",
@@ -547,7 +1040,14 @@
       "category": "Pck2, Make're'Own",
       "listed": "1",
       "condition": "1: Retired",
-      "notes": "Full Dammage, not available"
+      "notes": "Full Dammage, not available",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 1,
+      "codes": [
+        "#134"
+      ]
     },
     {
       "name": "Ice Cream Mechine",
@@ -556,7 +1056,14 @@
       "category": "Make're'Own",
       "listed": "1",
       "condition": "1: Active",
-      "notes": "Ice Cream Mechine Stand & Table"
+      "notes": "Ice Cream Mechine Stand & Table",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#135"
+      ]
     },
     {
       "name": "Milk Ice Cream",
@@ -565,7 +1072,14 @@
       "category": "Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#136"
+      ]
     },
     {
       "name": "Ice Cream Corns",
@@ -574,7 +1088,14 @@
       "category": "Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#137"
+      ]
     },
     {
       "name": "Ice Cream Cups",
@@ -583,7 +1104,14 @@
       "category": "Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#138"
+      ]
     },
     {
       "name": "Ice Cream Spoons",
@@ -592,7 +1120,14 @@
       "category": "Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#139"
+      ]
     },
     {
       "name": "Tissue",
@@ -601,7 +1136,14 @@
       "category": "Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#140"
+      ]
     },
     {
       "name": "Garbage Bag",
@@ -610,7 +1152,14 @@
       "category": "Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#141"
+      ]
     },
     {
       "name": "Staff Uniform",
@@ -619,7 +1168,14 @@
       "category": "Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#142"
+      ]
     },
     {
       "name": "Infinity Slide",
@@ -628,7 +1184,15 @@
       "category": "Pck3, Make're'Own",
       "listed": "2",
       "condition": "2: Active",
-      "notes": "70% Good Condition"
+      "notes": "70% Good Condition",
+      "total": 2,
+      "damaged": 0,
+      "repair": 2,
+      "retired": 0,
+      "codes": [
+        "#143",
+        "#144"
+      ]
     },
     {
       "name": "Little Seesaw",
@@ -637,7 +1201,15 @@
       "category": "Pck1,Pck2,Pck3",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#145",
+        "#146"
+      ]
     },
     {
       "name": "Mirror",
@@ -646,7 +1218,14 @@
       "category": "Etertaiment Items",
       "listed": "89",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 89,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#147"
+      ]
     },
     {
       "name": "Monster Knockout",
@@ -655,7 +1234,14 @@
       "category": "Add Ons",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#148"
+      ]
     },
     {
       "name": "Music Pool",
@@ -664,7 +1250,14 @@
       "category": "Pck2, Make're'Own",
       "listed": "1",
       "condition": "1: Active",
-      "notes": "Replacement for(G,C,H pool)"
+      "notes": "Replacement for(G,C,H pool)",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#149"
+      ]
     },
     {
       "name": "Painting Mirror with Colours",
@@ -673,7 +1266,21 @@
       "category": "Painting",
       "listed": "8",
       "condition": "8: Active",
-      "notes": ""
+      "notes": "",
+      "total": 8,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#150",
+        "#151",
+        "#152",
+        "#153",
+        "#154",
+        "#155",
+        "#156",
+        "#157"
+      ]
     },
     {
       "name": "Painting Stand",
@@ -682,7 +1289,15 @@
       "category": "Painting",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#158",
+        "#159"
+      ]
     },
     {
       "name": "Place Mat",
@@ -691,7 +1306,14 @@
       "category": "Etertaiment Items",
       "listed": "400",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 400,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#160"
+      ]
     },
     {
       "name": "Plastic Sheet B/S",
@@ -700,7 +1322,14 @@
       "category": "Etertaiment Items",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#161"
+      ]
     },
     {
       "name": "Rainbow Sprinkler",
@@ -709,7 +1338,15 @@
       "category": "Pck2,Make're'Own",
       "listed": "2",
       "condition": "2: Retired",
-      "notes": "Full Damage after many repair"
+      "notes": "Full Damage after many repair",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 2,
+      "codes": [
+        "#162",
+        "#163"
+      ]
     },
     {
       "name": "Roller Coaster",
@@ -718,7 +1355,15 @@
       "category": "Pck1,Pck2,Pck3,",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#164",
+        "#165"
+      ]
     },
     {
       "name": "Sand & Water Table",
@@ -727,7 +1372,15 @@
       "category": "Pck1,Pck2,Pck3,",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#166",
+        "#167"
+      ]
     },
     {
       "name": "Shaded Pool",
@@ -736,7 +1389,16 @@
       "category": "Pck1,Pck2, Pck3",
       "listed": "3",
       "condition": "3: Active",
-      "notes": "1pc in store and 2pcs in the truck"
+      "notes": "1pc in store and 2pcs in the truck",
+      "total": 3,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#168",
+        "#169",
+        "#170"
+      ]
     },
     {
       "name": "Shark Pool with Sprinkler",
@@ -745,7 +1407,15 @@
       "category": "Pck1",
       "listed": "2",
       "condition": "1: Damaged, 1: Active",
-      "notes": "in repair"
+      "notes": "in repair",
+      "total": 2,
+      "damaged": 1,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#171",
+        "#172"
+      ]
     },
     {
       "name": "Sharp Cards",
@@ -754,7 +1424,20 @@
       "category": "Etertaiment Items",
       "listed": "7",
       "condition": "7: Active",
-      "notes": ""
+      "notes": "",
+      "total": 7,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#173",
+        "#174",
+        "#175",
+        "#176",
+        "#177",
+        "#178",
+        "#179"
+      ]
     },
     {
       "name": "Slide",
@@ -763,7 +1446,15 @@
       "category": "Pck1,Pck2,Pck3,",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#180",
+        "#181"
+      ]
     },
     {
       "name": "Sliipers",
@@ -772,7 +1463,14 @@
       "category": "Sale/ Add Ons",
       "listed": "1",
       "condition": "1: Active",
-      "notes": "61Pcs, (47 Pcs Office, 14 Truck)"
+      "notes": "61Pcs, (47 Pcs Office, 14 Truck)",
+      "total": 61,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#182"
+      ]
     },
     {
       "name": "Small Ceramic Paint",
@@ -781,7 +1479,14 @@
       "category": "Etertaiment Items",
       "listed": "17",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 17,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#183"
+      ]
     },
     {
       "name": "Small MiniSplash",
@@ -790,7 +1495,14 @@
       "category": "Pck3, Make're'Own",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#184"
+      ]
     },
     {
       "name": "Space Sprinkler",
@@ -799,7 +1511,14 @@
       "category": "Add Ons",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#185"
+      ]
     },
     {
       "name": "Sticky Stickers",
@@ -808,7 +1527,14 @@
       "category": "Etertaiment Items",
       "listed": "200",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 200,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#186"
+      ]
     },
     {
       "name": "Sunglasses Rental",
@@ -817,7 +1543,14 @@
       "category": "Add Ons/ sale/ Rent",
       "listed": "49",
       "condition": "1: Active",
-      "notes": "(34 Pcs Office, 7Pcs Truck, 6pcs Sold &2Pcs Damage)"
+      "notes": "(34 Pcs Office, 7Pcs Truck, 6pcs Sold &2Pcs Damage)",
+      "total": 43,
+      "damaged": 2,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#187"
+      ]
     },
     {
       "name": "Sunshade Pool",
@@ -826,7 +1559,15 @@
       "category": "Pck3,",
       "listed": "2",
       "condition": "1: Active, 1: In Repair",
-      "notes": "Still in repair"
+      "notes": "Still in repair",
+      "total": 2,
+      "damaged": 0,
+      "repair": 1,
+      "retired": 0,
+      "codes": [
+        "#188",
+        "#189"
+      ]
     },
     {
       "name": "Table Only",
@@ -835,7 +1576,18 @@
       "category": "Pck3,Make're'Own",
       "listed": "5",
       "condition": "5: Active",
-      "notes": ""
+      "notes": "",
+      "total": 5,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#190",
+        "#191",
+        "#192",
+        "#193",
+        "#194"
+      ]
     },
     {
       "name": "Turbo Slide",
@@ -844,7 +1596,15 @@
       "category": "Pck2, Pck3, Make're'Own",
       "listed": "2",
       "condition": "2: Active",
-      "notes": "60% good condition"
+      "notes": "60% good condition",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#195",
+        "#196"
+      ]
     },
     {
       "name": "Water Guns (5)",
@@ -853,7 +1613,14 @@
       "category": "Make're'Own/ Sale",
       "listed": "10",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#197"
+      ]
     },
     {
       "name": "Waterfall Wall",
@@ -862,7 +1629,15 @@
       "category": "Pck1,Pck2,Pck3",
       "listed": "2",
       "condition": "2: Active",
-      "notes": ""
+      "notes": "",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#198",
+        "#199"
+      ]
     },
     {
       "name": "Wooden Camel with Colour",
@@ -871,7 +1646,14 @@
       "category": "Etertaiment Items",
       "listed": "10",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 10,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#200"
+      ]
     },
     {
       "name": "Wooden Letter",
@@ -880,7 +1662,14 @@
       "category": "Painting",
       "listed": "2",
       "condition": "1: Active",
-      "notes": "The tow letters toghter"
+      "notes": "The tow letters toghter",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#201"
+      ]
     },
     {
       "name": "Face Painting",
@@ -889,7 +1678,14 @@
       "category": "Etertaiment Items",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#202"
+      ]
     },
     {
       "name": "Sand bag",
@@ -898,7 +1694,14 @@
       "category": "Pck1,Pck2,Pck3",
       "listed": "5",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 5,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#203"
+      ]
     },
     {
       "name": "Sofa",
@@ -907,7 +1710,15 @@
       "category": "Winter",
       "listed": "2",
       "condition": "2: Active",
-      "notes": "IN STORE"
+      "notes": "IN STORE",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#204",
+        "#205"
+      ]
     },
     {
       "name": "Table & 2 Chairs (set)",
@@ -916,7 +1727,15 @@
       "category": "Pck1,Pck2,Pck3",
       "listed": "2",
       "condition": "2: Active",
-      "notes": "1 Table & 2pcs chair"
+      "notes": "1 Table & 2pcs chair",
+      "total": 2,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#206",
+        "#207"
+      ]
     },
     {
       "name": "Small towels",
@@ -925,7 +1744,14 @@
       "category": "Pck1,Pck2,Pck3 Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Retired",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 1,
+      "codes": [
+        "#208"
+      ]
     },
     {
       "name": "Toys Box",
@@ -934,7 +1760,14 @@
       "category": "Pck1,Pck2,Pck3 Make're'Own",
       "listed": "Count to verify",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#209"
+      ]
     },
     {
       "name": "Ball-Pit",
@@ -943,7 +1776,14 @@
       "category": "Winter",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#210"
+      ]
     },
     {
       "name": "Basketball inflatabale",
@@ -952,7 +1792,14 @@
       "category": "Winter",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#211"
+      ]
     },
     {
       "name": "House",
@@ -961,7 +1808,14 @@
       "category": "Winter",
       "listed": "1",
       "condition": "1: Active",
-      "notes": ""
+      "notes": "",
+      "total": 1,
+      "damaged": 0,
+      "repair": 0,
+      "retired": 0,
+      "codes": [
+        "#212"
+      ]
     }
   ],
   "usage": [

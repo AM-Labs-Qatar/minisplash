@@ -39,6 +39,7 @@ export function applyOperation(state: ClubState, command: Operation, actor: stri
       if (!importWorkbook(next, actor, at)) return state;
       activity = 'Imported stock and usage from the inventory workbook';
       break;
+    case 'condition':
     case 'stock':
     case 'stock-details':
     case 'count':

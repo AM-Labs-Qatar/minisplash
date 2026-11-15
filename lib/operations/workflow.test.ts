@@ -257,8 +257,8 @@ it('imports real stock once and reserves it atomically after a full demo checkou
   const imported = await run(store, { type: 'import-workbook' });
   const inventory = imported.state.operations!;
   expect(inventory.workbookUsage).toHaveLength(27);
-  expect(inventory.stock.find(item => item.name === 'Bubble Machine')?.quantity).toBe(2);
-  expect(inventory.stock.find(item => item.name === 'Double Water Slide')?.quantity).toBe(0);
+  expect(inventory.stock.find(item => item.name === 'Bubble Machine')).toMatchObject({ quantity: 6, conditionCounts: { repair: 1, retired: 3 } });
+  expect(inventory.stock.find(item => item.name === 'Double Water Slide')).toMatchObject({ quantity: 2, conditionCounts: { retired: 2 } });
   expect((await run(store, { type: 'import-workbook' })).version).toBe(imported.version);
 
   const event = date(15);
@@ -272,6 +272,10 @@ it('imports real stock once and reserves it atomically after a full demo checkou
   };
   expect(itemOpenOn(customer, event, 'Small MiniSplash')).toBe(true);
   expect(itemOpenOn(customer, event, 'Double Water Slide')).toBe(false);
+  const slide = inventory.stock.find(item => item.name === 'Double Water Slide')!;
+  const inspected = await run(store, { type: 'condition', sku: slide.sku, counts: { damaged: 0, repair: 1, retired: 0 } });
+  expect(itemOpenOn(quoteState(publicState(inspected.state)), event, 'Double Water Slide')).toBe(true);
+  expect(inspected.state.operations!.stock.find(item => item.sku === slide.sku)?.quantity).toBe(2);
   const { total, errors } = bookingQuote(pkg, customer, draft, event);
   expect(errors).toEqual([]);
   const request = { packageId: 'custom', date: event, draft, total };
