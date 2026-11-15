@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkoutBooking } from '../booking/checkout';
-import { bookingQuote, itemOpenOn, today } from '../domain/booking';
+import { bookingQuote, itemOpenOn, packageAvailabilityDetails, today } from '../domain/booking';
 import { createTursoStore } from '../infrastructure/store/turso-store';
 import { publicState, type ClubStore } from '../infrastructure/store/types';
 import type { Operation } from './commands';
@@ -264,6 +264,11 @@ it('imports real stock once and reserves it atomically after a full demo checkou
   const event = date(15);
   const customer = quoteState(publicState(imported.state));
   const pkg = customer.packages.find(item => item.id === 'custom')!;
+  const fixed = customer.packages.find(item => item.id === 'lets')!;
+  const reasons = packageAvailabilityDetails(fixed, customer, event);
+  expect(reasons.available).toBe(false);
+  expect(reasons.sources).toContainEqual(['package:lets', 'Not enough setup stock']);
+  expect(reasons.sources).toContainEqual(['item:Rainbow Sprinkler', 'Not enough bookable stock']);
   const draft = {
     name: ['Sample customer'], eventTime: ['15:00'], tel: ['55551234'], email: ['sample@example.com'],
     area: ['West Bay'], house: ['8'], zone: ['54'], location: ['87'], pin: ['25.28,51.53'],

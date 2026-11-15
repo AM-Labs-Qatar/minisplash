@@ -604,3 +604,7 @@ a.cell-main:hover{text-decoration:underline}
 .inventory-category[data-condition="damaged"], .inventory-category[data-condition="missing"] { background: #fee2e2; color: #991b1b; }
 .inventory-category[data-condition="repair"] { background: #fef3c7; color: #78350f; }
 .condition-ready { display: block; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: .5rem; font-weight: 750; }
+
+.availability-reason { padding: .5rem 0; border-top: 1px solid var(--line); }
+.availability-reason > small { display: block; color: var(--muted); }
+.availability-component { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-block: .3rem; }

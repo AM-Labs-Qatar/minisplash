@@ -10,24 +10,26 @@ export function StockMappings({
   recipes,
   labels,
   version,
+  initialSource,
 }: {
   stock: StockItem[];
   recipes: Record<string, Quantity[]>;
   labels: Record<string, string>;
   version: number;
+  initialSource?: string;
 }) {
   const sources = useMemo(
     () => Object.keys(recipes).sort((a, b) => (labels[a] ?? a).localeCompare(labels[b] ?? b)),
     [recipes, labels],
   );
-  const [selected, setSelected] = useState(sources[0] ?? '');
+  const [selected, setSelected] = useState(initialSource && sources.includes(initialSource) ? initialSource : sources[0] ?? '');
   const quantities = selected ? recipes[selected] ?? [] : [];
   const unmapped = sources.filter((key) => !(recipes[key]?.length));
 
   return (
     <section id="stock-mappings" className="panel admin-form stock-mappings">
       <h2>Stock used by bookings</h2>
-      <p className="muted">Map each package or catalog item to the warehouse SKUs it consumes. Add missing SKUs on Inventory first.</p>
+      <p className="muted">Choose the equipment a booking uses and how many units it needs. Add new equipment from Inventory.</p>
       {!sources.length ? (
         <p className="empty">No stock mappings yet. Save packages or seed catalog stock first.</p>
       ) : (
