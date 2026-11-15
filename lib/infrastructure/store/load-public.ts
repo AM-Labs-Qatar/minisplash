@@ -15,8 +15,8 @@ function openSharedClub(env: NodeJS.ProcessEnv = process.env): ClubStore {
       ? createTursoStore({
           TURSO_DATABASE_URL: env.TURSO_DATABASE_URL,
           TURSO_AUTH_TOKEN: env.TURSO_AUTH_TOKEN,
-        })
-      : createMemoryStore();
+        }, true)
+      : createMemoryStore(true);
   }
   return shared;
 }

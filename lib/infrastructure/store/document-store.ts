@@ -1,3 +1,4 @@
+import { seedCatalogStock } from '../../operations/catalog-stock';
 import { applyOperation } from '../../operations/commands';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,7 +34,7 @@ export type SqlDriver = {
   close(): void;
 };
 
-export function createDocumentStore(driver: SqlDriver): ClubStore {
+export function createDocumentStore(driver: SqlDriver, catalogInventory = false): ClubStore {
   const ready = driver.migrate(schemaSql);
   let tail: Promise<void> = Promise.resolve();
 
@@ -56,6 +57,7 @@ export function createDocumentStore(driver: SqlDriver): ClubStore {
     async save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot> {
       assertVersion(expectedVersion);
       const next = copyState(state);
+      if (catalogInventory) seedCatalogStock(next);
       return inTx(async (tx) => {
         const current = await readOrSeed(tx);
         if (current.version !== expectedVersion) throw new StaleVersionError();
@@ -171,29 +173,35 @@ export function createDocumentStore(driver: SqlDriver): ClubStore {
       const current = await readOrSeed(tx);
       if (current.version !== expectedVersion) throw new StaleVersionError();
       const next = change(current.state);
+      if (catalogInventory) seedCatalogStock(next);
       await persist(tx, expectedVersion, next);
       return { state: next, version: expectedVersion + 1 };
     });
   }
-}
 
-async function readOrSeed(tx: SqlTx): Promise<ClubSnapshot> {
-  const meta = await tx.get('SELECT version FROM meta WHERE id = 1');
-  const doc = await tx.get('SELECT body FROM club_document WHERE id = 1');
-  if (!meta && !doc) {
-    const state = freshState();
-    await tx.run('INSERT INTO meta (id, version) VALUES (1, 1)');
-    await tx.run('INSERT INTO club_document (id, body) VALUES (1, ?)', [JSON.stringify(state)]);
-    return { state, version: 1 };
+  async function readOrSeed(tx: SqlTx): Promise<ClubSnapshot> {
+    const meta = await tx.get('SELECT version FROM meta WHERE id = 1');
+    const doc = await tx.get('SELECT body FROM club_document WHERE id = 1');
+    if (!meta && !doc) {
+      const state = freshState();
+      if (catalogInventory) seedCatalogStock(state);
+      await tx.run('INSERT INTO meta (id, version) VALUES (1, 1)');
+      await tx.run('INSERT INTO club_document (id, body) VALUES (1, ?)', [JSON.stringify(state)]);
+      return { state, version: 1 };
+    }
+    if (!meta || !doc || typeof doc.body !== 'string') throw new StoreError('Stored club state is unreadable.', 500);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(doc.body);
+    } catch {
+      throw new StoreError('Stored club state is unreadable.', 500);
+    }
+    const state = parseClubState(parsed);
+    const version = readVersion(meta.version);
+    if (!catalogInventory || !seedCatalogStock(state)) return { state, version };
+    await persist(tx, version, state);
+    return { state, version: version + 1 };
   }
-  if (!meta || !doc || typeof doc.body !== 'string') throw new StoreError('Stored club state is unreadable.', 500);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(doc.body);
-  } catch {
-    throw new StoreError('Stored club state is unreadable.', 500);
-  }
-  return { state: parseClubState(parsed), version: readVersion(meta.version) };
 }
 
 async function persist(tx: SqlTx, expectedVersion: number, state: ClubState): Promise<void> {

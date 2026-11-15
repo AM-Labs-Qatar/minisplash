@@ -6,6 +6,8 @@ import { availableStock, buildReservation, demand, getStock, inspect, isQuantity
 
 export type Operation = { id: string } & (
   | { type: 'stock'; item: Omit<StockItem, 'quantity'> }
+  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; openingCount?: number }
+  | { type: 'count'; sku: string; quantity: number; expected: number }
   | { type: 'movement'; sku: string; quantity: number; reason: string; bookingId?: string }
   | { type: 'recipe'; source: string; items: Quantity[] }
   | { type: 'buffers'; setup: number; turnaround: number }
@@ -39,24 +41,67 @@ export function applyOperation(state: ClubState, command: Operation, actor: stri
   let activity = '';
 
   switch (command.type) {
+    case 'stock-details':
     case 'stock': {
       const item = command.item;
       requireCondition(/^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(item.sku) && item.name.trim().length > 0 && item.name.length <= 100 && ['equipment', 'consumable'].includes(item.kind) && isQuantity(item.low), 'Enter a valid SKU, stock name, type and threshold.');
       const existing = ops.stock.find(row => row.sku === item.sku);
+      if (command.type === 'stock-details') {
+        if (!command.originalSku) {
+          requireCondition(!existing, 'That SKU is already in use.', 409);
+          const quantity = command.openingCount ?? 0;
+          requireCondition(isQuantity(quantity), 'Enter a valid starting quantity.');
+          ops.stock.push({ ...item, quantity });
+          if (quantity) ops.movements.push({ sku: item.sku, quantity, reason: 'Starting stock', actor, at });
+          activity = `Added stock item ${item.sku}`;
+          break;
+        }
+        const stock = getStock(ops, command.originalSku);
+        requireCondition(!existing || existing === stock, 'That SKU is already in use.', 409);
+        const oldSku = stock.sku;
+        const linkedRows = [
+          ...Object.values(ops.recipes).flat(),
+          ...next.bookings.flatMap(order => order.inventoryOverride ?? []),
+        ];
+        const fulfillmentRows = [
+          ...ops.reservations.flatMap(reservation => [...reservation.items, ...reservation.inspection ?? []]),
+          ...ops.exceptions,
+        ];
+        requireCondition(stock.kind === item.kind || !fulfillmentRows.some(row => row.sku === oldSku), 'Stock type cannot change after this item has been reserved or inspected.', 409);
+        if (oldSku !== item.sku) {
+          for (const row of [...linkedRows, ...fulfillmentRows, ...ops.movements]) {
+            if (row.sku === oldSku) row.sku = item.sku;
+          }
+        }
+        Object.assign(stock, item);
+        activity = oldSku === item.sku ? `Edited stock item ${item.sku}` : `Changed SKU from ${oldSku} to ${item.sku}`;
+        break;
+      }
       requireCondition(!existing || existing.kind === item.kind, 'An existing SKU cannot change stock type.');
       if (existing) Object.assign(existing, item);
       else ops.stock.push({ ...item, quantity: 0 });
       activity = `Saved stock item ${item.sku}`;
       break;
     }
+    case 'count':
     case 'movement': {
       const stock = getStock(ops, command.sku);
-      requireCondition(isQuantity(Math.abs(command.quantity)) && command.quantity !== 0 && command.reason.trim().length > 0 && command.reason.length <= 160, 'Enter a nonzero quantity and a reason.');
-      requireCondition(isQuantity(stock.quantity + command.quantity), 'Stock quantity would be invalid.');
-      requireCondition(command.quantity > 0 || availableStock(ops, stock, now, Infinity, now) + command.quantity >= 0, 'Adjustment would remove reserved or quarantined stock.', 409);
-      stock.quantity += command.quantity;
-      ops.movements.push({ sku: stock.sku, quantity: command.quantity, reason: command.reason, actor, at, bookingId });
-      activity = `Adjusted ${stock.sku} by ${command.quantity}: ${command.reason}`;
+      let quantity = command.quantity;
+      let reason = 'Stock count updated';
+      if (command.type === 'count') {
+        requireCondition(isQuantity(quantity), 'Enter a whole stock count between 0 and 1,000,000.');
+        requireCondition(quantity === stock.quantity || stock.quantity === command.expected, 'The stock count changed. Reload and try again.', 409);
+        quantity -= stock.quantity;
+        if (!quantity) return state;
+      } else {
+        reason = command.reason;
+        requireCondition(isQuantity(Math.abs(quantity)) && quantity !== 0 && reason.trim().length > 0 && reason.length <= 160, 'Enter a nonzero quantity and a reason.');
+      }
+      requireCondition(isQuantity(stock.quantity + quantity), 'Stock quantity would be invalid.');
+      requireCondition(quantity > 0 || availableStock(ops, stock, now, Infinity, now) + quantity >= 0, 'Adjustment would remove reserved or quarantined stock.', 409);
+      stock.quantity += quantity;
+      ops.movements.push({ sku: stock.sku, quantity, reason, actor, at, bookingId });
+      activity = `Adjusted ${stock.sku} by ${quantity}: ${reason}`;
       break;
     }
     case 'recipe':

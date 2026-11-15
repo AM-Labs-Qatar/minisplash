@@ -3,8 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { createDocumentStore, type SqlDriver, type SqlTx, type SqlValue } from './document-store';
 import type { ClubStore } from './types';
 
-export function createMemoryStore(): ClubStore {
-  return createDocumentStore(new NodeSqliteDriver(new DatabaseSync(':memory:')));
+export function createMemoryStore(catalogInventory = false): ClubStore {
+  return createDocumentStore(new NodeSqliteDriver(new DatabaseSync(':memory:')), catalogInventory);
 }
 
 class NodeSqliteDriver implements SqlDriver {

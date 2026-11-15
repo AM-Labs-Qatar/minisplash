@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   serverExternalPackages: ['pdfkit'],
   outputFileTracingIncludes: {
-    '/staff/invoices/*/pdf': ['./node_modules/@fontsource/noto-sans-arabic/files/*arabic-400-normal.woff'],
+    '/staff/invoices/*/pdf': ['./node_modules/@fontsource/noto-sans-arabic/files/*arabic-400-normal.woff', './public/assets/brand-logo.png'],
   },
   allowedDevOrigins: ['127.0.0.1', 'localhost', ...lanHosts],
   devIndicators: false,

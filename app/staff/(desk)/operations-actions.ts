@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { requireOperationsStaff } from '../../../lib/operations/access';
 import type { Operation } from '../../../lib/operations/commands';
 import { readOperation } from '../../../lib/operations/form';
@@ -9,20 +10,26 @@ import type { DeskFormState } from './actions';
 
 export async function runOperation(_state: DeskFormState, form: FormData): Promise<DeskFormState> {
   const { store, actor } = await requireOperationsStaff();
+  let savedDetails = false;
   try {
     const command = readOperation(form);
     enforceWritePermission(command);
     await store.operate(command, actor);
     revalidatePath('/staff', 'layout');
-    return { ok: true, message: 'Saved.' };
+    savedDetails = command.type === 'stock-details';
   } catch (error) {
     if (error instanceof StoreError) return { ok: false, status: error.status, message: error.message };
     console.error('Mini Splash staff operation failed', error instanceof Error ? error.name : 'Unknown error');
     return { ok: false, status: 400, message: 'The action could not be saved. Review the form and try again.' };
   }
+  if (savedDetails) redirect('/staff/inventory#stock-items');
+  return { ok: true, message: 'Saved.' };
 }
 
 function enforceWritePermission(command: Operation) {
+  if (command.type === 'stock' || command.type === 'recipe' || command.type === 'movement') {
+    throw new StoreError('Update the on-hand quantity from the inventory list.', 403);
+  }
   const payments = command.type === 'entry' || command.type === 'invoice';
   const disabled = payments ? process.env.STAFF_PAYMENTS_DISABLED : process.env.STAFF_STOCK_DISABLED;
   if (disabled === 'true') throw new StoreError('Your staff account does not have permission for this action.', 403);
