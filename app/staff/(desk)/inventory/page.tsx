@@ -1,17 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { CUSTOM } from '../../../../lib/domain/catalog';
-import { emptyOperations, STOCK_CONDITIONS } from '../../../../lib/operations/model';
+import { emptyOperations } from '../../../../lib/operations/model';
 import { inventoryCategories } from '../../../../lib/operations/inventory-categories';
 import { availableStock } from '../../../../lib/operations/stock';
 import { loadStaffDesk } from '../actions';
 import { OperationForm } from '../operation-form';
 import { InventoryUsage } from './usage';
+import { ConditionFields } from './condition-fields';
 import { StockCounts } from './stock-counts';
 
 const seatingNames = new Set(CUSTOM.seating.map(item => item.name));
 const itemLabel = (name: string) => seatingNames.has(name) ? `Tables & chairs for ${name}` : name;
 
-export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; section?: string; edit?: string; add?: string; mapping?: string; from?: string; to?: string; usage?: string }> }) {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; section?: string; condition?: string; edit?: string; add?: string; mapping?: string; from?: string; to?: string; usage?: string }> }) {
   const { state, version } = await loadStaffDesk();
   const ops = state.operations ?? emptyOperations();
   const filters = await searchParams;
@@ -32,6 +33,18 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const mappingName = (key: string) => key.startsWith('package:')
     ? (packageNames.get(key.slice(8)) ?? key.slice(8)) + ' · setup supplies'
     : itemLabel(key.slice(5));
+  const conditionFilters = [['all', 'All'], ['ready', 'Ready'], ['damaged', 'Damaged'], ['repair', 'In repair'], ['retired', 'Retired'], ['missing', 'Missing']] as const;
+  const conditionFilter = conditionFilters.find(([key]) => key === filters.condition)?.[0] ?? 'all';
+  const openIssues = ops.exceptions.filter(issue => !issue.resolved);
+  const conditionRows = rows.map(item => {
+    const issues = openIssues.filter(issue => issue.sku === item.sku);
+    const damagedAtReturn = issues.filter(issue => issue.kind === 'damaged').reduce((sum, issue) => sum + issue.quantity, 0);
+    const missing = issues.filter(issue => issue.kind === 'missing').reduce((sum, issue) => sum + issue.quantity, 0);
+    const counts = item.conditionCounts ?? { damaged: 0, repair: 0, retired: 0 };
+    const held = damagedAtReturn + missing;
+    const ready = Math.max(0, item.quantity - held - counts.damaged - counts.repair - counts.retired);
+    return { item, counts, held, totals: { ready, damaged: counts.damaged + damagedAtReturn, repair: counts.repair, retired: counts.retired, missing } };
+  }).filter(row => conditionFilter === 'all' || row.totals[conditionFilter] > 0);
   return <div className="operations-desk">
     <div className="staff-page-title inventory-stock-heading">
       <h1>{view === 'low' && active === 'stock' ? 'Supplies running low' : 'Inventory'}</h1>
@@ -102,28 +115,33 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         </div></OperationForm>
       </section>}
       {active === 'issues' && <section id="stock-issues" className="panel inventory-section"><h2>Equipment condition</h2>
-        <p>Damaged, in-repair and retired units stay in total stock and are unavailable for booking. Update the counts when an item’s condition changes.</p>
+        <p><strong>Ready</strong> means usable. <strong>Free now</strong> also accounts for units already reserved or out on a booking.</p>
+        <nav className="inventory-jump inventory-tabs" aria-label="Filter by condition">
+          {conditionFilters.map(([key, label]) => <a key={key} aria-current={conditionFilter === key ? 'page' : undefined}
+            href={`/staff/inventory?section=issues&condition=${key}`}>{label}</a>)}
+        </nav>
         <div className="inventory-report">
-          {[...rows].sort((a, b) => Number(Object.values(b.conditionCounts ?? {}).some(Boolean)) - Number(Object.values(a.conditionCounts ?? {}).some(Boolean))).map(item =>
-            <details className="ops-ledger" key={item.sku}><summary>{itemLabel(item.name)} <small>· {item.quantity} total
-              {item.conditionCounts?.damaged ? ` · ${item.conditionCounts.damaged} damaged` : ''}
-              {item.conditionCounts?.repair ? ` · ${item.conditionCounts.repair} in repair` : ''}
-              {item.conditionCounts?.retired ? ` · ${item.conditionCounts.retired} retired` : ''}
-            </small></summary>
+          {conditionRows.map(({ item, counts, held, totals }) =>
+            <details className="ops-ledger" key={item.sku}>
+              <summary>{itemLabel(item.name)} <small>· {item.quantity} total · {Math.max(0, available(item))} free now</small>
+                <span className="inventory-badges">{conditionFilters.slice(1).map(([key, label]) =>
+                  key !== 'all' && (key !== 'missing' || totals.missing > 0) &&
+                  <span className="inventory-category" data-condition={key} key={key}>{totals[key]} {label}</span>
+                )}</span>
+              </summary>
               <OperationForm version={version} id={randomUUID()} operation="condition" label="Save condition">
                 <input type="hidden" name="sku" value={item.sku} />
-                <div className="field-grid">
-                  {STOCK_CONDITIONS.map(key => <label className="field" key={key}>{key === 'repair' ? 'In repair' : key === 'damaged' ? 'Damaged' : 'Retired'}
-                    <input type="number" name={key} min={0} max={item.quantity} required defaultValue={item.conditionCounts?.[key] ?? 0} />
-                  </label>)}
-                </div>
+                {!!held && <p>{held} held for return reports. Resolve those in the section below.</p>}
+                <ConditionFields key={`${item.sku}:${version}`} total={item.quantity} held={held} initial={counts} />
               </OperationForm>
             </details>
           )}
+          {conditionRows.length === 0 && <p className="empty">No stock under this condition.</p>}
         </div>
-        <h3>Open booking return issues</h3>
-        {!ops.exceptions.some(issue => !issue.resolved) && <p className="empty">No damaged or missing equipment.</p>}
-        {ops.exceptions.filter(issue => !issue.resolved).map(issue => <details className="ops-ledger" key={issue.id}><summary>{stockBySku.get(issue.sku) ?? issue.sku} × {issue.quantity} · {issue.kind}</summary>
+        <h3>Items flagged after a booking</h3>
+        <p>Units reported damaged or missing after a booking stay unavailable until staff resolve the report here. Open a report to see its booking and choose what happens to the units.</p>
+        {!openIssues.length && <p className="empty">No open return reports.</p>}
+        {openIssues.map(issue => <details className="ops-ledger" key={issue.id}><summary>{stockBySku.get(issue.sku) ?? issue.sku} × {issue.quantity} · {issue.kind}</summary>
           <a href={`/staff/bookings/${issue.bookingId}`}>{issue.bookingId}</a>
           <OperationForm version={version} id={randomUUID()} operation="resolve" label="Resolve issue"><input type="hidden" name="exceptionId" value={issue.id} /><label className="field">What should happen?<select name="resolution"><option value="ready">Make available again</option><option value="retire">{issue.kind === 'damaged' ? 'Retire and keep in stock' : 'Remove missing units from stock'}</option></select></label><label className="field">Reason<input name="reason" required maxLength={160} /></label></OperationForm>
         </details>)}
