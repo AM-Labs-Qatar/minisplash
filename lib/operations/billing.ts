@@ -32,7 +32,7 @@ export function appendEntry(ops: Operations, invoice: Invoice, entry: InvoiceEnt
   } else {
     requireCondition(Number.isSafeInteger(entry.amount) && entry.amount > 0, 'Enter a positive QAR amount.');
     if (entry.type === 'payment') {
-      requireCondition(['Cash', 'Bank transfer', 'Card terminal', 'Other'].includes(entry.method ?? ''), 'Choose a payment method.');
+      requireCondition(['Cash', 'Bank transfer', 'Card terminal', 'Card online', 'Other'].includes(entry.method ?? ''), 'Choose a payment method.');
       requireCondition(entry.amount <= ledger.balance, 'Payment exceeds the outstanding balance.', 409);
       requireCondition(!ops.invoices.some(record => record.entries.some(row => row.type === 'payment' && row.method === entry.method && row.reference.toLowerCase() === entry.reference.toLowerCase())), 'That payment reference has already been recorded.', 409);
     } else if (entry.type === 'credit') {

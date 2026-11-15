@@ -13,6 +13,7 @@ import {
   today,
   validDetails,
 } from '../../domain/booking';
+import { toPublicWarehouse, warehouseCovers } from '../../operations/booking-stock';
 import type { AdminRequest, AvailabilityRequest, BookingReceipt, BookingRequest, ClubState, DaySnapshot } from './types';
 import { StoreError } from './types';
 
@@ -39,21 +40,29 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
         packageName: duplicate.packageName ?? '',
         date: duplicate.date,
         quote: typeof duplicate.quote === 'number' ? duplicate.quote : 0,
-        payment: 'Simulated',
+        payment: typeof duplicate.payment === 'string' ? duplicate.payment : 'Pending',
         ...(duplicate.stockTracked ? { confirmed: true } : {}),
       },
     };
   }
   const checkoutState = state.operations?.workbookUsage ? { ...state, stockBlocks: customerStock(state) } : state;
   const pkg = state.packages.find((item) => item.id === packageId);
-  if (!pkg || availability(checkoutState, date) !== 'Available') {
+  const quoteView = {
+    ...checkoutState,
+    warehouse: toPublicWarehouse(state.operations, state.bookings),
+  };
+  if (!pkg || availability(quoteView, date) !== 'Available') {
     throw new StoreError('That date or package is no longer available.', 409);
   }
   const view = dataView(draft);
   if(view.get('termsAccepted')!=='yes'||view.get('policyVersion')!==POLICY_VERSION) throw new StoreError('Check the following box to accept the customer policy.',400);
   const issue = validDetails(view);
-  const quoted = bookingQuote(pkg, checkoutState, draft, date);
+  const quoted = bookingQuote(pkg, quoteView, draft, date);
   if (issue || quoted.errors.length) throw new StoreError(issue || quoted.errors.join(' '), 409);
+  const warehouse = quoteView.warehouse;
+  if (warehouse && !warehouseCovers(warehouse, [{ key: `package:${packageId}`, quantity: 1 }, ...quoted.inventorySources], date)) {
+    throw new StoreError('Not enough stock is free for this package on your date.', 409);
+  }
   if (total !== quoted.total) throw new StoreError('The total changed. Go back to review your booking.', 409);
   const fields = bookingDetails(view, quoted.delivery);
   const receipt: BookingReceipt = {
@@ -61,7 +70,7 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
     packageName: pkg.name,
     date,
     quote: quoted.total,
-    payment: 'Simulated',
+    payment: 'Pending',
   };
   const confirm = randomBytes(32).toString('base64url');
   const next = structuredClone(state);

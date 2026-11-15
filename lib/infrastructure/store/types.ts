@@ -1,5 +1,6 @@
 import { customerStock } from '../../operations/customer-stock';
 import type { Operation } from '../../operations/commands';
+import { toPublicWarehouse, type PublicWarehouse } from '../../operations/booking-stock';
 import type { Operations, Quantity, Schedule, Source } from '../../operations/model';
 import type { AppState, DeliveryQuote, QuoteLine, StoredBooking } from '../../domain/booking';
 
@@ -39,6 +40,7 @@ export type PublicBooking = {
 
 export type PublicClubState = Omit<ClubState, 'bookings' | 'operations'> & {
   bookings: PublicBooking[];
+  warehouse?: PublicWarehouse;
 };
 
 export type ClubSnapshot = {
@@ -59,7 +61,7 @@ export type BookingReceipt = {
   packageName: string;
   date: string;
   quote: number;
-  payment: 'Simulated';
+  payment: string;
   confirmed?: boolean;
 };
 
@@ -144,6 +146,7 @@ export function publicState(state: ClubState): PublicClubState {
         items: booking.items,
         stockTracked: booking.stockTracked,
       })),
+    warehouse: toPublicWarehouse(state.operations, state.bookings),
   };
 }
 

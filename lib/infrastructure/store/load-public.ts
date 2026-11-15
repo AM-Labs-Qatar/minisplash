@@ -4,8 +4,14 @@ import { createMemoryStore } from './memory-store';
 import { createTursoStore } from './turso-store';
 import { publicState, type ClubStore, type PublicClubState } from './types';
 
-let shared: ClubStore | undefined;
-let catalogReady: Promise<void> | undefined;
+type SharedClub = {
+  store: ClubStore;
+  catalogReady: Promise<void>;
+};
+
+const globalForClub = globalThis as typeof globalThis & {
+  __minisplashClub?: SharedClub;
+};
 
 function usesTurso(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(env.TURSO_DATABASE_URL?.trim());
@@ -19,19 +25,25 @@ async function ensureCatalogSeeded(store: ClubStore): Promise<void> {
   await store.save(snapshot.version, next);
 }
 
-function openSharedClub(env: NodeJS.ProcessEnv = process.env): ClubStore {
-  if (!shared) {
-    shared = usesTurso(env)
-      ? createTursoStore({
-          TURSO_DATABASE_URL: env.TURSO_DATABASE_URL,
-          TURSO_AUTH_TOKEN: env.TURSO_AUTH_TOKEN,
-        }, true)
+function openSharedClub(env: NodeJS.ProcessEnv = process.env): SharedClub {
+  if (!globalForClub.__minisplashClub) {
+    const store = usesTurso(env)
+      ? createTursoStore(
+          {
+            TURSO_DATABASE_URL: env.TURSO_DATABASE_URL,
+            TURSO_AUTH_TOKEN: env.TURSO_AUTH_TOKEN,
+          },
+          true,
+        )
       : createMemoryStore(true);
-    catalogReady = ensureCatalogSeeded(shared).catch((error) => {
-      console.error('Mini Splash catalog stock seed failed', error instanceof Error ? error.name : 'Unknown error');
-    });
+    globalForClub.__minisplashClub = {
+      store,
+      catalogReady: ensureCatalogSeeded(store).catch((error) => {
+        console.error('Mini Splash catalog stock seed failed', error instanceof Error ? error.name : 'Unknown error');
+      }),
+    };
   }
-  return shared;
+  return globalForClub.__minisplashClub;
 }
 
 export async function loadPublicClub(store: ClubStore, showFixture = false): Promise<PublicClubState> {
@@ -40,11 +52,11 @@ export async function loadPublicClub(store: ClubStore, showFixture = false): Pro
 }
 
 export async function loadRequestClub(env: NodeJS.ProcessEnv = process.env): Promise<PublicClubState> {
-  const store = openSharedClub(env);
-  await catalogReady;
-  return loadPublicClub(store, !usesTurso(env));
+  const shared = openSharedClub(env);
+  await shared.catalogReady;
+  return loadPublicClub(shared.store, !usesTurso(env));
 }
 
 export function sharedClubStore(env: NodeJS.ProcessEnv = process.env): ClubStore {
-  return openSharedClub(env);
+  return openSharedClub(env).store;
 }

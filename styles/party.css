@@ -100,18 +100,12 @@
 .customer-shell .summary > .muted{text-align:center}
 .club.admin-shell{--paper:#eff7f4;--accent:#c6f0d6}
 .club .admin .wrap{max-width:1040px}
-.admin-title{flex-direction:column;align-items:center;gap:10px;text-align:center}
-.admin-title .eyebrow{justify-content:center}
 .admin .tabs{justify-content:center;gap:9px;margin-bottom:20px}
 .admin .metrics{text-align:center}
 .admin .staff-bookings .section-head{flex-direction:column;align-items:center;text-align:center;gap:13px}
 .admin .staff-bookings .section-head .field{width:min(100%,180px)}
 .staff-bookings .table .package-label{margin-bottom:5px}
-.admin-columns .panel{text-align:center}
-.admin-columns .field-grid,.admin-columns .block-row{text-align:left}
-.admin-columns .package-label{margin-bottom:6px}
 .admin-form label.check{justify-content:center}
-.admin-columns .custom-pricing{grid-column:1/-1;width:min(100%,610px);justify-self:center}
 @keyframes sun-wave{0%,100%{transform:rotate(5deg)}50%{transform:rotate(-10deg)}}
 @keyframes float-piece{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(12deg)}}
 @keyframes slide-pop{from{opacity:.35;transform:translateY(10px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -174,13 +168,7 @@
 .package-picker,.addon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,146px),1fr));gap:8px;margin-bottom:16px}
 .package-picker button{display:grid;gap:.15rem;justify-items:center;border:1px solid var(--line);border-radius:11px;padding:.65rem .4rem;background:var(--paper);color:var(--ink);font-size:.8rem}
 .package-picker button[aria-pressed=true]{border-color:var(--ink);background:#ffeab0}.package-picker button span{font-size:.73rem}
-.addon-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:.58rem;border:1px solid var(--line);border-radius:11px;background:var(--white);color:var(--ink);text-align:center;font-size:.8rem}
-.addon-card img{width:100%;height:76px;object-fit:contain;background:#f1f9f7;border-radius:6px;padding:3px}
-.addon-card b{font-size:.83rem}.addon-card small{color:var(--muted);line-height:1.2}.addon-card>span{font-weight:750}
-.addon-card:has(input:checked){background:#fff2bd;border-color:var(--ink)}
-.addon-card select,.addon-card input[type=number]{width:100%;background:var(--white);border:1px solid var(--line);border-radius:7px;padding:.25rem;color:var(--ink)}
-.addon-select{display:flex;align-items:center;gap:5px;margin-top:auto;font-size:.74rem}
-.addon-select input[type=number]{width:3.65rem}.addon-field{margin:.85rem 0;max-width:260px}
+.addon-field{margin:.85rem 0;max-width:260px}
 .all-addons{margin-top:13px;border:1px solid var(--line);border-radius:10px;padding:.65rem}
 .all-addons summary{cursor:pointer;font-size:.85rem;font-weight:850}.all-addons .addon-grid{margin:10px 0 0}
 .last-extras,.review-details{margin:.8rem 0;padding:.75rem;background:#edf8f2;border-radius:11px;text-align:center}
@@ -189,7 +177,6 @@
 .review-package div{min-width:0;text-align:left}
 .review-package small{display:block;font-size:.72rem;font-weight:800;color:#23483f}
 .review-package b{display:block;font-size:1.05rem;line-height:1.2}
-.review-contact{display:flex;justify-content:center;flex-wrap:wrap;gap:.6rem;margin:0;text-align:center}
 .quick-extras{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:9px}
 .summary h2+.muted{margin-bottom:9px}
 .gateway{max-width:560px;margin:0 auto;padding:clamp(14px,4vw,30px);border:1px solid #d9e1e2;background:#fff}
@@ -200,7 +187,7 @@
 .gateway-amount,.gateway-method{padding:.7rem;margin:.8rem 0;background:#eff8f7;border-radius:11px}
 .gateway-amount strong{font-size:1.2rem}.gateway-method{display:flex;align-items:center;gap:10px}.gateway-method>span{font-size:1.5rem;color:#08738c}
 .gateway-actions{margin-top:13px}.link-button{border:0;background:transparent;text-decoration:underline;color:#075f73;padding:5px 0;font-weight:800;font-size:.8rem}
-.daily-panel{text-align:center}.daily-columns{margin-top:15px}.daily-controls{display:flex;align-items:end;justify-content:center;gap:12px;flex-wrap:wrap;margin:12px 0}.daily-controls .field{min-width:155px}
+.daily-panel{text-align:center}
 .stock-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);text-align:left;padding:9px 0;font-size:.83rem}
 .stock-row[hidden]{display:none}.stock-row small{display:block;color:var(--muted);margin-top:2px}.stock-row:first-of-type{margin-top:10px}
 .stock-search{margin:.75rem auto;max-width:260px}.stock-list{max-height:430px;overflow:auto;padding-right:4px}
@@ -220,7 +207,7 @@
 .staff-calendar-layout .panel{margin:0}.staff-calendar .calendar-head h2{margin:0}
 .staff-day{display:grid;justify-items:start;gap:2px;min-height:51px;padding:6px;border:1px solid #d6e2da;background:#f4fbf5;border-radius:7px;color:var(--ink);font-size:.88rem}
 .staff-day small{font-size:.63rem;white-space:nowrap}.staff-day[data-day-status=closed]{background:#ffe9e7}.staff-day[data-day-status=limited]{background:#fff2c7}.staff-day[data-day-status=booked]{background:#e0f0ff}.staff-day[aria-pressed=true]{outline:2px solid #126254;outline-offset:-2px}
-.calendar-key{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:9px}.calendar-key span{border-radius:8px;padding:2px 6px;background:#f4fbf5}.calendar-key span:nth-child(2){background:#fff2c7}.calendar-key span:nth-child(3){background:#e0f0ff}.calendar-key span:nth-child(4){background:#ffe9e7}
+.calendar-key{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:9px}.calendar-key span{border-radius:8px;padding:2px 6px;background:#f4fbf5}.calendar-key span:nth-child(2){background:#fff2c7}.calendar-key span:nth-child(3){background:#ffe9e7}
 @media(max-width:760px){.staff-calendar-layout{grid-template-columns:1fr}.staff-day{padding:4px}.staff-day small{font-size:.55rem}}
 
 /* Compact customer and staff layouts */
@@ -253,27 +240,28 @@
 .wizard-actions{margin-top:13px}
 .wizard-panel .day{min-height:37px}
 .club .summary .card-picture{height:78px}
-.admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px}
-.admin-toolbar .admin-title,.admin-toolbar .tabs{margin:0}
-.admin-toolbar .admin-title h1{font-size:clamp(1.65rem,3.5vw,2.35rem);line-height:1.05;margin:0}
-.admin .tabs .button{min-height:32px}
 .admin .staff-bookings .section-head{flex-direction:row;justify-content:space-between;align-items:center;text-align:left}
 .staff-availability{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"calendar controls" "packages items";gap:12px}
 .availability-calendar{grid-area:calendar}
-.availability-controls{grid-area:controls}
+.availability-controls{grid-area:controls;display:grid;gap:12px;align-content:start}
 .availability-packages{grid-area:packages}
 .availability-items{grid-area:items}
-.staff-availability .daily-panel{text-align:left;padding:14px}
-.staff-availability .daily-controls{justify-content:flex-start;margin:8px 0;gap:8px}
-.staff-availability .daily-controls .field{min-width:0;flex:1 1 126px}
-.staff-availability .stock-search{margin:7px 0;max-width:none}
-.staff-availability .stock-list{max-height:310px}
-.staff-availability .stock-row{padding:6px 0}
+.staff-availability .daily-panel{text-align:left;padding:16px 18px}
+.staff-availability .daily-panel h2{margin:0 0 10px;font-size:1.05rem;font-weight:600}
+.staff-availability .avail-day .pkg-section-head{margin-bottom:10px}
+.staff-availability .avail-hint{margin:0;font-size:.8rem}
+.staff-availability .avail-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.staff-availability .avail-buffer-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.staff-availability .stock-search{margin:0 0 10px;max-width:none}
+.staff-availability .stock-list{max-height:280px;overflow:auto}
+.staff-availability .stock-row{padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .staff-availability .staff-day{min-height:42px}
-.staff-availability .stock-row:first-of-type{margin-top:6px}
+.staff-availability .staff-day[data-edited=true]{box-shadow:inset 0 -3px #4d8865}
+.staff-availability .ops-form{display:grid;gap:8px;margin:0;padding:0}
 @media(max-width:760px){
   .staff-availability{grid-template-columns:1fr;grid-template-areas:"calendar" "controls" "packages" "items"}
   .staff-availability .staff-day{min-height:36px}
+  .staff-availability .avail-buffer-row{grid-template-columns:1fr}
 }
 @media(max-width:660px){
   .club .hero{padding:12px 0 16px}
@@ -282,8 +270,6 @@
   .club .brand img{width:48px;height:48px}
   .club .party-card .card-picture{height:90px}
   .club .how{gap:8px}
-  .admin-toolbar{align-items:flex-start}
-  .admin-toolbar .tabs{justify-content:flex-start}
 }
 
 .ui-icon{width:1.1em;height:1.1em;flex:none;vertical-align:-.17em;display:inline-block}

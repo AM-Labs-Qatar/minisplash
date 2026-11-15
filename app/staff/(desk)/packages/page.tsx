@@ -2,7 +2,6 @@ import { CUSTOM } from '../../../../lib/domain/catalog';
 import { emptyOperations } from '../../../../lib/operations/model';
 import { loadStaffDesk } from '../actions';
 import { PackageEditor } from './package-editor';
-import { StockMappings } from './stock-mappings';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -18,7 +17,7 @@ export default async function StaffPackagesPage({ searchParams }: { searchParams
   const { packages, custom } = snapshot.state;
   const ops = snapshot.state.operations ?? emptyOperations();
   const packageNames = new Map(packages.map((pkg) => [pkg.id, pkg.name]));
-  const labels = Object.fromEntries(
+  const labels: Record<string, string> = Object.fromEntries(
     Object.keys(ops.recipes).map((key) => [
       key,
       key.startsWith('package:')
@@ -26,10 +25,23 @@ export default async function StaffPackagesPage({ searchParams }: { searchParams
         : itemLabel(key.slice(5)),
     ]),
   );
+  for (const pkg of packages) {
+    const setup = `package:${pkg.id}`;
+    if (!labels[setup]) labels[setup] = `${pkg.name} · setup supplies`;
+    for (const name of [...pkg.fixed, ...pkg.groups.flatMap((group) => group.options)]) {
+      const key = `item:${name}`;
+      if (!labels[key]) labels[key] = itemLabel(name);
+    }
+  }
   return (
-    <>
-      <PackageEditor packages={packages} custom={custom} version={snapshot.version} />
-      <StockMappings key={mapping} initialSource={mapping} stock={ops.stock} recipes={ops.recipes} labels={labels} version={snapshot.version} />
-    </>
+    <PackageEditor
+      packages={packages}
+      custom={custom}
+      version={snapshot.version}
+      stock={ops.stock}
+      recipes={ops.recipes}
+      labels={labels}
+      initialSource={mapping}
+    />
   );
 }

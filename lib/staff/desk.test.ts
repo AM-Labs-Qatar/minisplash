@@ -36,14 +36,26 @@ function party(total = 1250): BookingRequest {
 }
 
 describe('staff desk writes', () => {
-  it('seeds one demo request and leaves a second call unchanged', async () => {
-    const store = createMemoryStore();
+  it('seeds a local desk sample and leaves a second call unchanged', async () => {
+    const store = createMemoryStore(true);
     try {
       await ensureDemoRequest(store);
       await ensureDemoRequest(store);
       const loaded = await store.load();
-      expect(loaded.state.bookings.map((booking) => booking.id)).toEqual([STAFF_DEMO_BOOKING_ID]);
-      expect(loaded.state.bookings[0]?.status).toBe('Requested');
+      const ids = loaded.state.bookings.map((booking) => booking.id).sort();
+      expect(ids).toEqual([
+        'MS-AAA1110001',
+        'MS-BBB2220002',
+        'MS-CCC3330003',
+        'MS-DDD4440004',
+        STAFF_DEMO_BOOKING_ID,
+        'MS-EEE5550005',
+        'MS-FFF6660006',
+      ].sort());
+      expect(loaded.state.bookings.find((booking) => booking.id === STAFF_DEMO_BOOKING_ID)?.status).toBe('Requested');
+      expect(loaded.state.bookings.find((booking) => booking.id === 'MS-BBB2220002')?.status).toBe('Confirmed');
+      expect(loaded.state.bookings.find((booking) => booking.id === 'MS-FFF6660006')?.status).toBe('Cancelled');
+      expect(loaded.state.operations?.invoices.length).toBeGreaterThan(0);
       expect(publicState(loaded.state).bookings[0]?.items?.length).toBeGreaterThan(0);
     } finally {
       store.close();
@@ -54,8 +66,11 @@ describe('staff desk writes', () => {
     const store = createMemoryStore(true);
     try {
       const loaded = await store.load();
+      const stocked = structuredClone(loaded.state);
+      for (const item of stocked.operations?.stock ?? []) item.quantity = Math.max(item.quantity, 2);
+      await store.save(loaded.version, stocked);
       const date = futureDate();
-      const booked = await store.book(loaded.version, party());
+      const booked = await store.book((await store.load()).version, party());
       expect(publicState(booked.state).bookings).toEqual([expect.objectContaining({ date })]);
       const cancelled = await store.operate(
         { id: '11111111-1111-4111-8111-111111111111', type: 'cancel', bookingId: 'MS-AABBCCDDEE' },

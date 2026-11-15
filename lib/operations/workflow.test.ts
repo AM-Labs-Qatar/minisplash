@@ -127,26 +127,23 @@ describe('catalog and inventory', () => {
 });
 
 describe('billing', () => {
-  it('uses checkout records, freezes the invoice, records one deposit and survives a database reopen', () => withStore(async (store, url) => {
+  it('auto-invoices at checkout, posts Card online, and survives a database reopen', () => withStore(async (store, url) => {
     await checkout(store, bookingA, 10);
     const before = await store.load();
     expect(before.state.bookings[0]).toMatchObject({ id: bookingA, eventTime: '15:00', delivery: { fee: 100 } });
-    await run(store, { type: 'invoice', bookingId: bookingA, due: date(10) });
-    const payment = { type: 'entry', bookingId: bookingA, entry: {type: 'payment', amount: 62500, method: 'Bank transfer', reference: 'TRANSFER-1'} } as const;
-    const id = randomUUID();
-    await run(store, payment, id);
-    await run(store, payment, id);
-    await expect(run(store, payment)).rejects.toThrow('already been recorded');
+    const invoice = before.state.operations!.invoices[0]!;
+    expect(invoice.number).toBe('MSI-000001');
+    expect(invoice.lines).toEqual(before.state.bookings[0]!.lines);
+    expect(invoice.entries[0]).toMatchObject({ type: 'payment', method: 'Card online' });
+    expect(invoiceBalance(invoice, date(10))).toMatchObject({ status: 'Settled', balance: 0, paid: invoice.total });
+    await expect(run(store, { type: 'invoice', bookingId: bookingA, due: date(10) })).rejects.toThrow('already has an invoice');
     const reopened = createTursoStore({ TURSO_DATABASE_URL: url });
     try {
       const persisted = await reopened.load();
-      const invoice = persisted.state.operations!.invoices[0]!;
-      expect(invoice.number).toBe('MSI-000001');
-      expect(invoice.lines).toEqual(before.state.bookings[0]!.lines);
-      expect(invoiceBalance(invoice, date(11))).toMatchObject({ paid: 62500, balance: 62500, overdue: true });
-      expect(invoice.entries).toHaveLength(1);
+      const saved = persisted.state.operations!.invoices[0]!;
+      expect(saved.entries).toHaveLength(1);
       expect(publicState(persisted.state)).not.toHaveProperty('operations');
-      const pdf = await invoicePdf(invoice);
+      const pdf = await invoicePdf(saved);
       expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
       if (process.env.MINISPLASH_TEST_INVOICE_PATH) writeFileSync(process.env.MINISPLASH_TEST_INVOICE_PATH, pdf);
     } finally { reopened.close(); }
@@ -154,12 +151,11 @@ describe('billing', () => {
 
   it('traces credit, refund and void entries against the frozen invoice', () => withStore(async store => {
     await checkout(store, bookingA, 10);
-    await run(store,{type:'invoice',bookingId:bookingA,due:date(10)});
-    const paymentId = randomUUID();
-    await run(store,{type:'entry',bookingId:bookingA,entry:{type:'payment',amount:62500,method:'Cash',reference:'Receipt A'}},paymentId);
+    const loaded = await store.load();
+    const card = loaded.state.operations!.invoices[0]!.entries.find(row => row.type === 'payment')!;
     await expect(run(store,{type:'entry',bookingId:bookingA,entry:{type:'void',amount:0,reference:'Wrong invoice'}})).rejects.toThrow('Refund recorded payments');
     await run(store,{type:'entry',bookingId:bookingA,entry:{type:'credit',amount:125000,reference:'Cancelled charge'}});
-    const refund = {type:'entry',bookingId:bookingA,entry:{type:'refund',amount:62500,reference:'Refund A',paymentId}} as const;
+    const refund = {type:'entry',bookingId:bookingA,entry:{type:'refund',amount:card.amount,reference:'Refund A',paymentId:card.id}} as const;
     await run(store,refund);
     await expect(run(store,refund)).rejects.toThrow('already been recorded');
     const final = await run(store,{type:'entry',bookingId:bookingA,entry:{type:'void',amount:0,reference:'Invoice replaced'}});

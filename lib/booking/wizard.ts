@@ -28,12 +28,12 @@ export const STEP_ACTION: Record<WizardStep, string> = {
   items: 'Continue to add-ons',
   addons: 'Continue to details',
   details: 'Review booking',
-  checkout: 'Open Sadad demo',
+  checkout: 'Pay now',
 };
 
-export const DEMO_GATEWAY_NOTE = 'Demo only. No payment will be collected.';
-export const DECLINE_COPY = 'Demo payment declined. No charge was made. Retry with the sample card or go back.';
-export const NO_MONEY_COPY = 'No money was charged.';
+export const DEMO_GATEWAY_NOTE =
+  'Card payment creates your invoice automatically. Without Stripe keys, test mode posts the same ledger entry the webhook would.';
+export const NO_MONEY_COPY = 'Your booking and invoice are confirmed.';
 
 export type AdvanceResult = { ok: true; step: WizardStep } | { ok: false; message: string };
 
@@ -52,6 +52,7 @@ export function quoteState(state: PublicClubState): AppState {
       items: booking.items,
       stockTracked: booking.stockTracked,
     })),
+    warehouse: state.warehouse,
   };
 }
 

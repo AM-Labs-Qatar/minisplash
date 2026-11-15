@@ -1,16 +1,10 @@
 import {englishDigits,qatarPhone,POLICY_VERSION} from './customer-policy';
 import { packageOffer, ADDONS, CATALOG, CUSTOM, FEATURED, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
+import { warehouseCovers, type PublicWarehouse } from '../operations/booking-stock';
 
-declare const bookingIdBrand: unique symbol;
 declare const isoDateBrand: unique symbol;
 
-export type BookingId = string & { readonly [bookingIdBrand]: 'BookingId' };
 export type IsoDate = string & { readonly [isoDateBrand]: 'IsoDate' };
-
-export function parseBookingId(value: string): BookingId | null {
-  if (!/^MS-[A-F0-9]{10}$/.test(value)) return null;
-  return value as BookingId;
-}
 
 export function parseIsoDate(value: string): IsoDate | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -58,6 +52,8 @@ export type AppState = {
   blocks: { date: string }[];
   stockBlocks?: { baseline: string[]; days: Record<string, string[]> };
   daily: Record<string, { packages?: string[]; items?: string[] }>;
+  /** When set, customer availability uses warehouse free quantity instead of exclusive item locks. */
+  warehouse?: PublicWarehouse;
 };
 
 export type QuoteLine = { name: string; amount: number | null };
@@ -261,9 +257,11 @@ export function dayStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily' |
   };
 }
 
-function openItem(stock: Stock, name: string): boolean {
+function openItem(stock: Stock, name: string, warehouse?: PublicWarehouse, date?: string): boolean {
   const id = itemKey(name);
-  return !stock.items.has(id) && !stock.reserved.has(id) && !stock.unavailableSources.has("item:" + name);
+  if (stock.items.has(id) || stock.unavailableSources.has('item:' + name) || stock.reserved.has(id)) return false;
+  if (!warehouse || !date) return true;
+  return warehouseCovers(warehouse, [{ key: 'item:' + name, quantity: 1 }], date);
 }
 
 function packageGroups(pkg: PartyPackage, settings: CustomMenu) {
@@ -272,17 +270,27 @@ function packageGroups(pkg: PartyPackage, settings: CustomMenu) {
     : pkg.groups;
 }
 
-function groupAvailable(group: { options: string[]; min: number }, stock: Stock): boolean {
-  return new Set(group.options.filter(name => openItem(stock, name)).map(itemKey)).size >= group.min;
+function groupAvailable(group: { options: string[]; min: number }, stock: Stock, warehouse?: PublicWarehouse, date?: string): boolean {
+  return new Set(group.options.filter((name) => openItem(stock, name, warehouse, date)).map(itemKey)).size >= group.min;
 }
 
-function packageAvailable(pkg: PartyPackage, settings: CustomMenu, stock: Stock): boolean {
-  if (pkg.hidden || stock.closed || stock.legacyHold || stock.packages.has(pkg.id) || stock.unavailableSources.has("package:" + pkg.id)) return false;
-  return pkg.fixed.every(name => openItem(stock, name)) && packageGroups(pkg, settings).every(group => groupAvailable(group, stock));
+function packageSources(pkg: PartyPackage): Array<{ key: string; quantity: number }> {
+  return [
+    { key: `package:${pkg.id}`, quantity: 1 },
+    ...pkg.fixed.map((name) => ({ key: 'item:' + name, quantity: 1 })),
+  ];
+}
+
+function packageAvailable(pkg: PartyPackage, settings: CustomMenu, stock: Stock, warehouse?: PublicWarehouse, date?: string): boolean {
+  if (pkg.hidden || stock.closed || stock.legacyHold || stock.packages.has(pkg.id) || stock.unavailableSources.has('package:' + pkg.id)) return false;
+  if (!pkg.fixed.every((name) => openItem(stock, name, warehouse, date))) return false;
+  if (warehouse && date && !warehouseCovers(warehouse, packageSources(pkg), date)) return false;
+  return packageGroups(pkg, settings).every((group) => groupAvailable(group, stock, warehouse, date));
 }
 
 export function packageAvailabilityDetails(pkg: PartyPackage, state: AppState, date: string) {
   const stock = dailyStock(state, date);
+  const warehouse = state.warehouse;
   const messages = [
     ...(pkg.hidden ? ['Hidden from the customer site'] : []),
     ...(stock.closed ? ['Date closed by staff'] : []),
@@ -295,17 +303,19 @@ export function packageAvailabilityDetails(pkg: PartyPackage, state: AppState, d
     if (stock.items.has(itemKey(name))) sources.set(key, 'Blocked by staff for this date');
     else if (stock.reserved.has(itemKey(name))) sources.set(key, 'Held by an existing booking');
     else if (stock.unavailableSources.has(key)) sources.set(key, 'Not enough bookable stock');
+    else if (warehouse && !warehouseCovers(warehouse, [{ key, quantity: 1 }], date)) sources.set(key, 'Not enough bookable stock');
   };
   const packageSource = 'package:' + pkg.id;
   if (stock.unavailableSources.has(packageSource)) sources.set(packageSource, 'Not enough setup stock');
+  else if (warehouse && !warehouseCovers(warehouse, [{ key: packageSource, quantity: 1 }], date)) sources.set(packageSource, 'Not enough setup stock');
   pkg.fixed.forEach(addItem);
   for (const group of packageGroups(pkg, state.custom)) {
-    if (!groupAvailable(group, stock)) {
+    if (!groupAvailable(group, stock, warehouse, date)) {
       messages.push(`${group.name}: needs at least ${group.min} available option${group.min === 1 ? '' : 's'}`);
       group.options.forEach(addItem);
     }
   }
-  return { available: packageAvailable(pkg, state.custom, stock), messages, sources: [...sources] };
+  return { available: packageAvailable(pkg, state.custom, stock, warehouse, date), messages, sources: [...sources] };
 }
 
 function bookingItems(pkg: PartyPackage, data: FieldBag): string[] {
@@ -323,9 +333,9 @@ function listedForPackage(packageId: string, name: string): boolean {
   return !seatingItem(name) && name !== 'Chair Only';
 }
 
-function availableAddons(pkg: PartyPackage, data: FieldBag, stock: Stock, settings: CustomMenu): Addon[] {
+function availableAddons(pkg: PartyPackage, data: FieldBag, stock: Stock, settings: CustomMenu, warehouse?: PublicWarehouse, date?: string): Addon[] {
   const included = new Set(bookingItems(pkg, data).map(itemKey));
-  return ADDONS.filter((item) => listedForPackage(pkg.id, item.name) && !included.has(itemKey(item.name)) && openItem(stock, item.name))
+  return ADDONS.filter((item) => listedForPackage(pkg.id, item.name) && !included.has(itemKey(item.name)) && openItem(stock, item.name, warehouse, date))
     .map((item) => (item.name === 'Chair Only' ? { ...item, price: settings.chair } : item));
 }
 
@@ -346,16 +356,16 @@ export function bookingDetails(data: FieldBag, delivery: DeliveryQuote | null) {
 }
 
 export function itemOpenOn(state: AppState, date: string, name: string): boolean {
-  return openItem(dailyStock(state, date), name);
+  return openItem(dailyStock(state, date), name, state.warehouse, date);
 }
 
 export function openGameCount(state: AppState, date: string): number {
   const stock = dailyStock(state, date);
-  return GAMES.filter((name) => openItem(stock, name)).length;
+  return GAMES.filter((name) => openItem(stock, name, state.warehouse, date)).length;
 }
 
 export function addonMenu(pkg: PartyPackage, state: AppState, draft: Record<string, string[]>, date: string): { featured: Addon[]; seating: Addon[]; rest: Addon[] } {
-  const options = availableAddons(pkg, dataView(draft), dailyStock(state, date), state.custom);
+  const options = availableAddons(pkg, dataView(draft), dailyStock(state, date), state.custom, state.warehouse, date);
   const favorites = pkg.recommendedAddons ?? FEATURED[pkg.id as keyof typeof FEATURED] ?? [];
   const priority = favorites
     .map((name) => options.find((item) => item.name === name))
@@ -386,7 +396,7 @@ export function availability(state: AppState, date: string): Availability {
   if (!date || date < today()) return 'Past date';
   const stock = dailyStock(state, date);
   if (stock.closed) return 'Closed';
-  return state.packages.some((pkg) => packageAvailable(pkg, state.custom, stock)) ? 'Available' : 'Unavailable';
+  return state.packages.some((pkg) => packageAvailable(pkg, state.custom, stock, state.warehouse, date)) ? 'Available' : 'Unavailable';
 }
 
 export type HourlyQuote = {
@@ -410,9 +420,12 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
   const names = bookingItems(pkg, data);
   const inventorySources = names.map(name => ({ key: 'item:' + name, quantity: 1 }));
   const errors = [...result.errors];
-  if (!packageAvailable(pkg, state.custom, stock)) errors.push('This package is unavailable for your date.');
-  if (names.some((name) => !openItem(stock, name))) errors.push('Some of your items are no longer available for this date.');
-  const options = availableAddons(pkg, data, stock, state.custom);
+  if (!packageAvailable(pkg, state.custom, stock, state.warehouse, date)) errors.push('This package is unavailable for your date.');
+  if (names.some((name) => !openItem(stock, name, state.warehouse, date))) errors.push('Some of your items are no longer available for this date.');
+  if (state.warehouse && !warehouseCovers(state.warehouse, [{ key: `package:${pkg.id}`, quantity: 1 }, ...inventorySources], date)) {
+    errors.push('Not enough stock is free for this package on your date.');
+  }
+  const options = availableAddons(pkg, data, stock, state.custom, state.warehouse, date);
   const seating = ADDONS.filter((item) => seatingItem(item.name));
   const seatingChoice = data.get('addon-seating-set');
   const selected = [
@@ -444,7 +457,7 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
   if (pkg.id === 'custom') {
     const customExtras = [...data.getAll('opt-seating').filter(Boolean)];
     if (Number(data.get('chairs') || 0) > 0) customExtras.push('Chair Only');
-    if (customExtras.some((name) => !openItem(stock, name))) errors.push('Your selected seating is unavailable for this date.');
+    if (customExtras.some((name) => !openItem(stock, name, state.warehouse, date))) errors.push('Your selected seating is unavailable for this date.');
     names.push(...customExtras);
     inventorySources.push(...customExtras.map(name => ({key: 'item:' + name, quantity: name === 'Chair Only' ? Number(data.get('chairs')) : 1})));
   }
@@ -455,12 +468,6 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
     inventorySources,
     total: lineTotal(result.lines),
   };
-}
-
-export function canRestore(state: AppState, booking: BookingHold): boolean {
-  const stock = dailyStock(state, booking.date, booking.id);
-  if (stock.closed || stock.legacyHold || stock.packages.has(booking.packageId)) return false;
-  return booking.items ? booking.items.every((id) => !stock.items.has(id) && !stock.reserved.has(id)) : !stock.bookings.length;
 }
 
 export type DetailField = 'name' | 'tel' | 'email' | 'area' | 'house' | 'zone' | 'location' | 'pin';

@@ -1,6 +1,7 @@
 import { invoiceBalance, money, type Operations } from '../../../../lib/operations/model';
 import { staffDate, staffMoney } from '../../../../lib/staff/desk';
 import type { ClubBooking } from '../../../../lib/infrastructure/store/types';
+
 export type BookingRow = {
   id: string;
   date: string;
@@ -9,7 +10,8 @@ export type BookingRow = {
   balance: string;
   fulfillment: string;
   upcoming: boolean;
-  when: string;
+  dateLabel: string;
+  timeLabel: string;
   packageLabel: string;
   packageName: string;
   status: string;
@@ -58,14 +60,15 @@ export function bookingRow(packages: { id: string; no?: string }[], booking: Clu
   const fulfillment = ops.reservations.find(row => row.bookingId === booking.id && row.phase !== 'released')?.phase ?? 'Unscheduled';
   return {
     paymentStatus: billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced'),
-    balance: billing ? money(billing.balance) : '—',
+    balance: billing && billing.balance > 0 ? money(billing.balance) : '',
     fulfillment,
     upcoming: booking.status === 'Confirmed' && !['delivered', 'collected', 'returned'].includes(fulfillment) && (booking.schedule?.delivery.slice(0, 10) ?? booking.date) >= now,
     id: booking.id,
     date: booking.date,
     amount: booking.quote ?? 0,
-    when: `${staffDate(booking.date)}${booking.eventTime ? ` · ${booking.eventTime}` : ''}`,
-    packageLabel: pkg?.id === 'custom' || !pkg?.no ? 'Custom package' : `Package ${Number(pkg.no)}`,
+    dateLabel: staffDate(booking.date),
+    timeLabel: booking.eventTime ?? '',
+    packageLabel: pkg?.id === 'custom' || !pkg?.no ? 'Custom' : `No. ${Number(pkg.no)}`,
     packageName: booking.packageName ?? pkg?.id ?? '',
     status: booking.status,
     name: booking.name ?? '',

@@ -8,6 +8,7 @@ import { OperationForm } from '../operation-form';
 import { InventoryUsage } from './usage';
 import { ConditionFields } from './condition-fields';
 import { StockCounts } from './stock-counts';
+import { StockEditor } from './stock-editor';
 
 const seatingNames = new Set(CUSTOM.seating.map(item => item.name));
 const itemLabel = (name: string) => seatingNames.has(name) ? `Tables & chairs for ${name}` : name;
@@ -16,12 +17,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const { state, version } = await loadStaffDesk();
   const ops = state.operations ?? emptyOperations();
   const filters = await searchParams;
-  const { view, edit, add, mapping } = filters;
+  const { view, mapping } = filters;
   const focusedStock = ops.stock.find(item => item.sku === filters.sku);
-  const editing = ops.stock.find(item => item.sku === edit);
   const section = filters.section ?? (mapping ? 'mappings' : 'stock');
-  const base = view === 'low' ? '/staff/inventory?view=low' : '/staff/inventory';
-  const separator = view === 'low' ? '&' : '?';
   const now = Date.now();
   const sections = [['stock', 'Stock'], ['usage', 'Usage'], ['mappings', 'Mappings'], ['issues', 'Item condition'], ['history', 'History'], ['settings', 'Settings']] as const;
   const active = sections.some(([id]) => id === section) ? section : 'stock';
@@ -47,7 +45,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     const ready = Math.max(0, item.quantity - held - counts.damaged - counts.repair - counts.retired);
     return { item, counts, held, totals: { ready, damaged: counts.damaged + damagedAtReturn, repair: counts.repair, retired: counts.retired, missing } };
   }).filter(row => conditionFilter === 'all' || row.totals[conditionFilter] > 0);
-  return <div className="operations-desk">
+  return <div className="operations-desk inventory-desk">
     <div className="staff-page-title inventory-stock-heading">
       <h1>{view === 'low' && active === 'stock' ? 'Supplies running low' : 'Inventory'}</h1>
       <a className="button small light" href="/staff/inventory/export" download>Export Excel</a>
@@ -61,21 +59,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <OperationForm version={version} id={randomUUID()} operation="import-workbook" label="Import stock and history" />
     </details>}
     {active === 'stock' && <section id="stock-items" className="panel inventory-section">
-      <div className="inventory-stock-heading"><h2>Stock counts</h2><a className="button small dark" href={`${base}${separator}add=1#stock-editor`}>Add stock</a></div>
-      {(editing || add === '1') && <div id="stock-editor" className="inventory-editor">
-        <h3>{editing ? `Edit ${itemLabel(editing.name)}` : 'Add a stock item'}</h3>
-        <OperationForm version={version} key={editing?.sku ?? 'add'} id={randomUUID()} operation="stock-details" label={editing ? 'Save changes' : 'Add item'}>
-          {editing && <input type="hidden" name="originalSku" value={editing.sku} />}
-          <div className="field-grid">
-            <label className="field">Item name<input name="name" required maxLength={100} defaultValue={editing?.name} /></label>
-            <label className="field">SKU<input name="sku" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" defaultValue={editing?.sku} /></label>
-            <label className="field">Type<select name="kind" defaultValue={editing?.kind ?? 'equipment'}><option value="equipment">Reusable equipment</option><option value="consumable">Supply</option></select></label>
-            <label className="field">Low stock alert at<input type="number" name="low" min={0} max={1000000} required defaultValue={editing?.low ?? 0} /></label>
-            {!editing && <label className="field">Starting stock count<input type="number" name="openingCount" min={0} max={1000000} required defaultValue={0} /></label>}
-          </div>
-          <a href={`${base}#stock-items`}>Cancel</a>
-        </OperationForm>
-      </div>}
+      <div className="inventory-stock-heading"><h2>Stock counts</h2><StockEditor version={version} title="Add stock" trigger="Add stock" /></div>
       <StockCounts low={view === 'low'} rows={rows.map(item => {
         const name = itemLabel(item.name);
         const categories = inventoryCategories(item);
@@ -84,8 +68,13 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           categories,
           searchText: `${name} ${item.sku} ${item.workbook?.category ?? ''}`.toLowerCase(),
           cells: <>
-            <th scope="row">{name}<small>{item.sku} · {item.kind === 'equipment' ? 'Reusable' : 'Supply'}</small><span className="inventory-badges">{categories.map(category => <span key={category} className="inventory-category" data-category={category}>{category}</span>)}</span>
-              {item.workbook && <details><summary>Workbook details</summary><small>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</small>{item.workbook.codes && <small>Item codes: {item.workbook.codes.join(", ")}</small>}{item.workbook.notes && <small>{item.workbook.notes}</small>}</details>}
+            <th scope="row">
+              <span className="inventory-item">
+                <span className="cell-primary">{name}</span>
+                <span className="cell-secondary">{item.sku}, {item.kind === 'equipment' ? 'Reusable' : 'Supply'}</span>
+              </span>
+              <span className="inventory-badges">{categories.map(category => <span key={category} className="inventory-category" data-category={category}>{category}</span>)}</span>
+              {item.workbook && <details><summary>Workbook details</summary><small>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</small>{item.workbook.codes && <small>Item codes: {item.workbook.codes.join(', ')}</small>}{item.workbook.notes && <small>{item.workbook.notes}</small>}</details>}
             </th>
             <td>{Math.max(0, available(item))}</td>
             <td><div className="inventory-item-actions"><OperationForm version={version} key={item.quantity} id={randomUUID()} operation="count" label="Save">
@@ -93,7 +82,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <input type="hidden" name="expected" value={item.quantity} />
               <input aria-label={`Stock count for ${name}, ${item.sku}`} name="quantity" type="number" inputMode="numeric" step={1} min={0} max={1000000} defaultValue={item.quantity} required />
             </OperationForm>
-              <a className="button small light" aria-label={`Edit ${name}`} href={`${base}${separator}edit=${encodeURIComponent(item.sku)}#stock-editor`}>Edit</a>
+              <StockEditor version={version} title={`Edit ${name}`} trigger="Edit" item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low }} />
             </div></td>
           </>,
         };

@@ -4,11 +4,9 @@ import {
   availability,
   bookingQuote,
   hourlyQuote,
-  canRestore,
   dataView,
   freshState,
   sellableItems,
-  parseBookingId,
   parseIsoDate,
   today,
   validDetails,
@@ -70,13 +68,26 @@ describe('booking domain', () => {
     expect(availability(state, date)).toBe('Unavailable');
   });
 
-  it('canRestore is false when the day is closed', () => {
+  it('warehouse stock of zero blocks the package that needs that item', () => {
     const state = freshState();
     const date = futureDate();
-    const booking = { id: 'MS-AABBCCDDEE', date, packageId: 'mini', items: ['slide'] };
-    expect(canRestore(state, booking)).toBe(true);
-    state.blocks.push({ date });
-    expect(canRestore(state, booking)).toBe(false);
+    const mini = state.packages.find((pkg) => pkg.id === 'mini');
+    if (!mini) throw new Error('missing Mini Play');
+    for (const pkg of state.packages) pkg.hidden = pkg.id !== 'mini';
+    state.warehouse = {
+      stock: [{ sku: 'SLIDE', name: 'Slide', kind: 'equipment', quantity: 0 }],
+      recipes: {
+        'package:mini': [],
+        ...Object.fromEntries(mini.fixed.map((name) => [`item:${name}`, name === 'Slide' ? [{ sku: 'SLIDE', quantity: 1 }] : []])),
+      },
+      holds: [],
+      exceptions: [],
+      setup: 0,
+      turnaround: 0,
+      pending: [],
+    };
+    expect(availability(state, date)).toBe('Unavailable');
+    expect(bookingQuote(mini, state, {}, date).errors).toContain('This package is unavailable for your date.');
   });
 
   it('validDetails rejection for a blank name', () => {
@@ -142,10 +153,7 @@ describe('booking domain', () => {
     expect(today()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it('parses BookingId and IsoDate at the boundary', () => {
-    expect(parseBookingId('MS-A1B2C3D4E5')).toBe('MS-A1B2C3D4E5');
-    expect(parseBookingId('ms-A1B2C3D4E5')).toBeNull();
-    expect(parseBookingId('MS-A1B2C3D4E')).toBeNull();
+  it('parses IsoDate at the boundary', () => {
     expect(parseIsoDate('2026-11-08')).toBe('2026-11-08');
     expect(parseIsoDate('2026-02-31')).toBeNull();
     expect(parseIsoDate('2026-11-08T00:00:00Z')).toBeNull();

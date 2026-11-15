@@ -28,7 +28,6 @@ import { packageCover } from '../../lib/marketing/landing';
 import {
   advanceWizard,
   DEMO_GATEWAY_NOTE,
-  DECLINE_COPY,
   formatPartyDate,
   formatQar,
   monthOf,
@@ -201,10 +200,14 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
         setMessage(result.message);
         return;
       }
+      if (result.payUrl) {
+        window.location.assign(result.payUrl);
+        return;
+      }
       const secret = encodeURIComponent(result.confirm);
       router.push(`/book/${pkg.id}/done/${result.receipt.id}?c=${secret}`);
     } catch {
-      setMessage('The booking could not be saved. Try the sample card again.');
+      setMessage('Payment could not be completed. Try again.');
     } finally {
       busy.current = false;
       setPending(false);
@@ -218,29 +221,28 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
           <div className="gateway panel">
             <div className="gateway-top">
               <div>
-                <b className="gateway-wordmark">SADAD</b>
-                <span>PAYMENT PORTAL DEMO</span>
+                <b className="gateway-wordmark">Mini Splash</b>
+                <span>SECURE CHECKOUT</span>
               </div>
-              <span className="badge">TEST MODE</span>
+              <span className="badge">CARD</span>
             </div>
             <h1 id="wizard-heading" tabIndex={-1}>Pay Mini Splash</h1>
             <p>{pkg.name}, {formatPartyDate(date)}</p>
             <div className="gateway-amount">
-              <span>Total in Qatari riyals</span>
+              <span>Amount due now</span>
               <strong>{formatQar(lockedTotal)}</strong>
             </div>
             <div className="gateway-method">
               <Icon name="card" />
-              <div><strong>Sample card</strong><br /><small>Demo method, •••• 4242</small></div>
+              <div><strong>Card payment</strong><br /><small>Invoice issued on success</small></div>
             </div>
             <p className="muted">{DEMO_GATEWAY_NOTE}</p>
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
             <button className="button dark wide" type="button" onClick={approve} disabled={pending}>
-              Simulate full payment, {formatQar(lockedTotal)}
+              Pay {formatQar(lockedTotal)}
             </button>
             <div className="gateway-actions">
               <button className="link-button" type="button" onClick={back}>Back to checkout</button>
-              <button className="link-button" type="button" onClick={() => setMessage(DECLINE_COPY)}>Simulate decline</button>
             </div>
           </div>
         </div>

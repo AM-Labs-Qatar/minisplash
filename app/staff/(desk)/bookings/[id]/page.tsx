@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { today } from '../../../../../lib/domain/booking';
 import { emptyOperations, invoiceBalance, money } from '../../../../../lib/operations/model';
+import { staffDate } from '../../../../../lib/staff/desk';
 import { loadStaffDesk } from '../../actions';
 import { OperationForm } from '../../operation-form';
 import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type BookingFilters } from '../booking-list';
+import { StatusChip } from '../status-chip';
 
 export default async function BookingDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Partial<BookingFilters>> }) {
   const { id } = await params;
@@ -47,7 +49,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
     awaitingPayment && schedule ? ['Record full payment', 'Issue an invoice if needed and record the full balance to unlock confirmation.', '#booking-payment'] :
     booking.status === 'Requested' && schedule ? ['Confirm and reserve stock', 'Confirmation checks stock and changes the request to Confirmed.', '#booking-schedule'] :
     ['Save the schedule', 'Set the event, delivery and collection times.', '#booking-schedule'];
-  return <div className="operations-desk">
+  return <div className="operations-desk booking-detail">
     <nav className="booking-record-nav" aria-label="Booking navigation">
       <a className="crumb" href={`/staff/bookings${query}`}>← Back to bookings</a>
       <div>
@@ -55,29 +57,55 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {nextBooking && <a className="button small light" href={`/staff/bookings/${nextBooking.id}${query}`}>Next →</a>}
       </div>
     </nav>
-    <div className="staff-page-title"><h1>{booking.id}</h1><p>{booking.name || 'Customer'} · {booking.packageName || booking.packageId} · {booking.date} {booking.eventTime ?? ''}</p></div>
-    <div className="metrics">
-      <div className="panel"><strong>{booking.status}</strong><small>Booking status</small></div>
-      <div className="panel"><strong>{billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced')}</strong><small>Payment status</small></div>
-      <div className="panel"><strong className="ops-phase">{stage}</strong><small>Delivery progress</small></div>
-    </div>
-    {nextAction && <section className="panel booking-next-action" aria-label="Next step">
-      <div><small>Next step</small><h2>{nextAction[0]}</h2><p>{nextAction[1]}</p></div>
+    <header className="booking-detail-head">
+      <div>
+        <p className="booking-ref">{booking.id}</p>
+        <h1>{booking.name || 'Customer'}</h1>
+        <p className="booking-meta">{booking.packageName || booking.packageId}</p>
+        <p className="booking-meta">
+          {staffDate(booking.date)}
+          {booking.eventTime ? ` at ${booking.eventTime}` : ''}
+        </p>
+      </div>
+      <div className="booking-status-row" aria-label="Booking status">
+        <StatusChip kind="booking" value={booking.status} />
+        <StatusChip kind="payment" value={billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced')} />
+        <StatusChip kind="fulfillment" value={stage} />
+      </div>
+    </header>
+    {nextAction && <section className="booking-next-action" aria-label="Next step">
+      <div><strong>{nextAction[0]}</strong><span>{nextAction[1]}</span></div>
       <a className="button small dark" href={nextAction[2]}>Go to step</a>
     </section>}
     <nav className="inventory-jump" aria-label="Booking sections">
       <a href="#booking-schedule">Schedule</a><a href="#booking-payment">Invoice &amp; payments</a><a href="#delivery-progress">Delivery &amp; return</a><a href="#booking-activity">Activity</a>
     </nav>
     <div className="ops-grid">
-      <section className="panel"><h2>Party details</h2>
-        <p>{booking.email} {booking.tel}</p><p>{booking.delivery?.area} · {booking.location}</p>
-        {booking.pin && <a href={`https://www.google.com/maps/search/?api=1&query=${booking.pin.lat},${booking.pin.lng}`} target="_blank" rel="noreferrer">Open delivery pin</a>}
-        {booking.notes && <p>{booking.notes}</p>}
-        <ul className="ops-list">{booking.chosen?.map((line, index) => <li key={index}>{line}</li>)}</ul>
-        <p><strong>{money(Math.round((booking.quote ?? 0) * 100))}</strong> booking total</p>
+      <section className="panel"><h2>Party</h2>
+        <dl className="booking-facts">
+          <div>
+            <dt>Contact</dt>
+            <dd className="booking-contact">
+              {booking.email ? <a href={`mailto:${booking.email}`}>{booking.email}</a> : <span>-</span>}
+              {booking.tel ? <a href={`tel:${booking.tel.replace(/\s+/g, '')}`}>{booking.tel}</a> : null}
+            </dd>
+          </div>
+          <div>
+            <dt>Delivery</dt>
+            <dd className="booking-delivery">
+              {booking.delivery?.area ? <span>{booking.delivery.area}</span> : null}
+              {booking.location ? <span>{booking.location}</span> : null}
+              {!booking.delivery?.area && !booking.location ? <span>-</span> : null}
+            </dd>
+          </div>
+          {booking.pin && <div><dt>Map</dt><dd><a href={`https://www.google.com/maps/search/?api=1&query=${booking.pin.lat},${booking.pin.lng}`} target="_blank" rel="noreferrer">Open pin</a></dd></div>}
+          {booking.notes && <div><dt>Notes</dt><dd>{booking.notes}</dd></div>}
+          <div><dt>Total</dt><dd><strong>{money(Math.round((booking.quote ?? 0) * 100))}</strong></dd></div>
+        </dl>
+        {!!booking.chosen?.length && <ul className="ops-list booking-chosen">{booking.chosen.map((line, index) => <li key={index}>{line}</li>)}</ul>}
       </section>
       <section className="panel" id="booking-schedule"><h2>Schedule</h2>
-        {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time?.replace('T', ' · ')}</dd></div>)}</dl>}
+        {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time?.replace('T', ' ')}</dd></div>)}</dl>}
         {canEdit && <>
           <OperationForm id={randomUUID()} version={version} bookingId={id} operation="schedule" label="Save schedule">
             <div className="field-grid">
@@ -96,8 +124,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
 
       </section>
       <section className="panel" id="delivery-progress"><h2>Delivery &amp; return</h2>
-        <p>After confirmation, mark the order packed, delivered and collected. Inspect the equipment before completing the booking.</p>
-        {!hold && <p className="muted">Reserved stock appears here after confirmation.</p>}
+        {!hold && <p className="muted">Confirm the booking to reserve stock here.</p>}
         {!!hold?.items.length && <ul className="ops-list">{hold.items.map(row => <li key={row.sku}>{stockName(row.sku)} <b>× {row.quantity}</b></li>)}</ul>}
         {next && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="fulfil" label={`Mark ${next}`}><input type="hidden" name="phase" value={next} /></OperationForm>}
         {hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
@@ -113,6 +140,9 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       <section className="panel" id="booking-payment"><h2>Invoice &amp; payments</h2>
         <p>Issue an invoice and record the full outstanding balance when payment is received. Payment status updates separately from booking status.</p>
         {booking.payment === 'Simulated' && <p className="muted">Website checkout simulated payment. Only record money actually received.</p>}
+        {(booking.payment === 'Pending' || booking.payment === 'Awaiting payment') && !(billing && billing.paid > 0) && (
+          <p className="muted">Card checkout is pending. The gateway webhook posts payment when it clears.</p>
+        )}
         {invoice && billing && <>
           <div className="invoice-toolbar">
             <div><strong>{invoice.number}</strong><br /><small>Issued {invoice.issued} · Due {invoice.due}</small></div>
@@ -126,11 +156,14 @@ export default async function BookingDetail({ params, searchParams }: { params: 
                 <input type="hidden" name="entryType" value={type} />
                 {type !== 'void' && <label className="field">Amount (QAR)<input name="amount" type="number" min="0.01" step="0.01" required readOnly={type === 'payment' && Boolean(ops.workbookUsage)} defaultValue={type === 'payment' && ops.workbookUsage ? (billing.balance / 100).toFixed(2) : undefined} /></label>}
                 {type === 'payment' && <label className="field">Method<select name="method">{['Cash', 'Bank transfer', 'Card terminal', 'Other'].map(method => <option key={method}>{method}</option>)}</select></label>}
-                {type === 'refund' && <label className="field">Original payment<select name="paymentId" required><option value="">Select payment</option>{invoice.entries.filter(row => row.type === 'payment').map(row => <option key={row.id} value={row.id}>{row.reference} · {money(row.amount)}</option>)}</select></label>}
+                {type === 'refund' && <label className="field">Original payment<select name="paymentId" required><option value="">Select payment</option>{invoice.entries.filter(row => row.type === 'payment').map(row => <option key={row.id} value={row.id}>{row.method} · {row.reference} · {money(row.amount)}</option>)}</select></label>}
                 <label className="field">{type === 'payment' || type === 'refund' ? 'Reference' : 'Reason'}<input name="reference" required maxLength={160} /></label>
               </OperationForm>
             </details>)}
           </div>}
+          {invoice.entries.some(row => row.method === 'Card online') && (
+            <p className="muted">Card online refunds go through the payment gateway, then this ledger.</p>
+          )}
         </>}
         {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
       </section>

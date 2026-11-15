@@ -1,4 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { settleCheckoutPayment } from '../payments/settle';
+import { invoiceBalance } from '../operations/model';
 import { StaleVersionError, StoreError, type BookedClub, type BookingReceipt, type BookingRequest, type ClubStore } from '../infrastructure/store/types';
 
 export const BOOKING_CONFIRM_COOKIE = 'ms_confirm';
@@ -7,7 +9,7 @@ export const BOOKING_CONFIRM_MAX_AGE = 60 * 60 * 24 * 7;
 const CONFIRM_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 export type CheckoutResult =
-  | { ok: true; receipt: BookingReceipt; confirm: string }
+  | { ok: true; receipt: BookingReceipt; confirm: string; payUrl?: string }
   | { ok: false; status: number; message: string };
 
 export type BookingConfirmCookie = {
@@ -20,11 +22,17 @@ export type BookingConfirmCookie = {
   maxAge: number;
 };
 
-export async function checkoutBooking(store: ClubStore, raw: unknown): Promise<CheckoutResult> {
+export async function checkoutBooking(
+  store: ClubStore,
+  raw: unknown,
+  urls?: { successUrl: string; cancelUrl: string },
+): Promise<CheckoutResult> {
   if (!isBookingRequest(raw)) return { ok: false, status: 400, message: 'Invalid booking request.' };
   try {
     const booked = await writeBooking(store, raw);
-    return { ok: true, receipt: booked.receipt, confirm: booked.confirm };
+    const origin = urls ?? { successUrl: '/', cancelUrl: '/' };
+    const settled = await settleCheckoutPayment(store, booked, origin);
+    return { ok: true, receipt: settled.receipt, confirm: booked.confirm, payUrl: settled.payUrl };
   } catch (error) {
     if (error instanceof StoreError) return { ok: false, status: error.status, message: error.message };
     throw error;
@@ -36,12 +44,20 @@ export async function readReceipt(store: ClubStore, id: string, confirm: string 
   const snapshot = await store.load();
   const booking = snapshot.state.bookings.find((item) => item.id === id);
   if (!booking || !confirmMatches(booking.confirmToken, confirm)) return null;
+  const invoice = snapshot.state.operations?.invoices.filter((row) => row.bookingId === id).at(-1);
+  const payment = invoice
+    ? invoiceBalance(invoice, invoice.issued).status === 'Settled'
+      ? 'Card online'
+      : invoiceBalance(invoice, invoice.issued).status
+    : typeof booking.payment === 'string'
+      ? booking.payment
+      : 'Pending';
   return {
     id: booking.id,
     packageName: booking.packageName ?? '',
     date: booking.date,
     quote: typeof booking.quote === 'number' ? booking.quote : 0,
-    payment: 'Simulated',
+    payment,
     ...(booking.stockTracked ? { confirmed: true } : {}),
   };
 }

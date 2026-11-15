@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { bookingConfirmCookie, checkoutBooking, type CheckoutResult } from '../../lib/booking/checkout';
 import { sharedClubStore } from '../../lib/infrastructure/store/load-public';
 
@@ -9,7 +9,17 @@ function productionCookie(): boolean {
 }
 
 export async function placeBooking(input: unknown): Promise<CheckoutResult> {
-  const result = await checkoutBooking(sharedClubStore(), input);
+  const headerStore = await headers();
+  const host = headerStore.get('x-forwarded-host') ?? headerStore.get('host') ?? '127.0.0.1:3000';
+  const proto = headerStore.get('x-forwarded-proto') ?? (productionCookie() ? 'https' : 'http');
+  const origin = `${proto}://${host}`;
+  const draft = input as { id?: string; packageId?: string };
+  const packageId = typeof draft.packageId === 'string' ? draft.packageId : 'mini';
+  const bookingId = typeof draft.id === 'string' ? draft.id : '';
+  const result = await checkoutBooking(sharedClubStore(), input, {
+    successUrl: `${origin}/book/${packageId}/done/${bookingId}?paid=1`,
+    cancelUrl: `${origin}/book/${packageId}?pay=cancel`,
+  });
   if (!result.ok) return result;
   const cookie = bookingConfirmCookie(result.confirm, productionCookie());
   const jar = await cookies();
