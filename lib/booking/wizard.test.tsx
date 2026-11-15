@@ -33,7 +33,7 @@ describe('booking wizard', () => {
       date: futureDate(),
       draft: {
         location: ['87'],
-      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v2'],
         tel: ['+974 5555 1234'],
         area: ['West Bay'],
         pin: ['25.285447,51.531040'],

@@ -1,12 +1,15 @@
+import { importWorkbook } from './workbook';
 import type { ClubState } from '../infrastructure/store/types';
 import { applyBillingCommand, liveInvoice, type BillingCommand } from './billing-commands';
 import { applyCatalogCommand, type CatalogCommand } from './catalog-commands';
 import { applyFulfillmentCommand, type FulfillmentCommand } from './fulfillment-commands';
 import { requireCondition } from './guard';
 import { applyInventoryCommand, type InventoryCommand } from './inventory-commands';
-import { emptyOperations } from './model';
+import { today } from '../domain/booking';
+import { emptyOperations, invoiceBalance } from './model';
 
 export type Operation = { id: string } & (
+  | { type: 'import-workbook' }
   | InventoryCommand
   | CatalogCommand
   | FulfillmentCommand
@@ -32,6 +35,10 @@ export function applyOperation(state: ClubState, command: Operation, actor: stri
 
   let activity = '';
   switch (command.type) {
+    case 'import-workbook':
+      if (!importWorkbook(next, actor, at)) return state;
+      activity = 'Imported stock and usage from the inventory workbook';
+      break;
     case 'stock':
     case 'stock-details':
     case 'count':
@@ -52,6 +59,10 @@ export function applyOperation(state: ClubState, command: Operation, actor: stri
     case 'complete':
     case 'fulfil':
     case 'return':
+      if (command.type === 'confirm' && ops.workbookUsage) {
+        requireCondition(activeInvoice && invoice && invoiceBalance(invoice, today(new Date(now))).balance === 0,
+          'Record the full invoice payment before confirming this booking.', 409);
+      }
       activity = applyFulfillmentCommand(next, ops, command, booking, hold, actor, at, now, bookingId);
       break;
     case 'invoice':

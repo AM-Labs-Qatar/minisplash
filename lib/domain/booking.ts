@@ -39,11 +39,14 @@ export type FieldBag = {
   has(name: string): boolean;
 };
 
+export const BOOKING_STATUSES = ['Requested', 'Confirmed', 'Completed', 'Cancelled'] as const;
+
 export type BookingHold = {
   id: string;
   date: string;
   packageId: string;
   items?: string[];
+  stockTracked?: boolean;
 };
 
 export type StoredBooking = BookingHold & { status: string };
@@ -53,6 +56,7 @@ export type AppState = {
   custom: CustomMenu;
   bookings: StoredBooking[];
   blocks: { date: string }[];
+  stockBlocks?: { baseline: string[]; days: Record<string, string[]> };
   daily: Record<string, { packages?: string[]; items?: string[] }>;
 };
 
@@ -85,6 +89,7 @@ type Stock = {
   packages: Set<string>;
   items: Set<string>;
   reserved: Set<string>;
+  unavailableSources: Set<string>;
   legacyHold: boolean;
   bookings: StoredBooking[];
 };
@@ -221,7 +226,7 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
   return { errors, lines, chosen, delivery, total: lineTotal(lines) };
 }
 
-function dailyStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily'>, date: string, except?: string): Stock {
+function dailyStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily' | 'stockBlocks'>, date: string, except?: string): Stock {
   const day = state.daily?.[date] || {};
   const bookings = state.bookings.filter(
     (booking) => booking.date === date && booking.status !== 'Cancelled' && (except === undefined || booking.id !== except),
@@ -230,7 +235,8 @@ function dailyStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily'>, date
     closed: state.blocks.some((block) => block.date === date),
     packages: new Set(day.packages || []),
     items: new Set(day.items || []),
-    reserved: new Set(bookings.flatMap((booking) => booking.items || [])),
+    reserved: new Set(bookings.filter(booking => !booking.stockTracked).flatMap((booking) => booking.items || [])),
+    unavailableSources: new Set(state.stockBlocks?.days[date] ?? state.stockBlocks?.baseline),
     legacyHold: bookings.some((booking) => !Array.isArray(booking.items)),
     bookings,
   };
@@ -244,7 +250,7 @@ export type DayStockView = {
   activeBookings: number;
 };
 
-export function dayStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily'>, date: string): DayStockView {
+export function dayStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily' | 'stockBlocks'>, date: string): DayStockView {
   const stock = dailyStock(state, date);
   return {
     closed: stock.closed,
@@ -257,11 +263,11 @@ export function dayStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily'>,
 
 function openItem(stock: Stock, name: string): boolean {
   const id = itemKey(name);
-  return !stock.items.has(id) && !stock.reserved.has(id);
+  return !stock.items.has(id) && !stock.reserved.has(id) && !stock.unavailableSources.has("item:" + name);
 }
 
 function packageAvailable(pkg: PartyPackage, settings: CustomMenu, stock: Stock): boolean {
-  if (pkg.hidden || stock.closed || stock.legacyHold || stock.packages.has(pkg.id)) return false;
+  if (pkg.hidden || stock.closed || stock.legacyHold || stock.packages.has(pkg.id) || stock.unavailableSources.has("package:" + pkg.id)) return false;
   if (pkg.fixed.some((name) => !openItem(stock, name))) return false;
   const groups = pkg.id === 'custom'
     ? WIZARD_GROUPS.map((group) => ({ ...group, options: settings[group.id].map((item) => item.name) }))

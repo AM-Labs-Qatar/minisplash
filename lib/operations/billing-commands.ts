@@ -26,6 +26,9 @@ export function applyBillingCommand(
     }
     case 'entry':
       requireCondition(invoice, 'Issue an invoice before recording payments.');
+      if (ops.workbookUsage && command.entry.type === 'payment') {
+        requireCondition(command.entry.amount === invoiceBalance(invoice, today(new Date(now))).balance, 'Record the full outstanding balance in one payment.', 409);
+      }
       appendEntry(ops, invoice, { ...command.entry, actor, at, id: command.id }, today(new Date(now)));
       return `Recorded ${command.entry.type} on ${invoice.number}`;
   }

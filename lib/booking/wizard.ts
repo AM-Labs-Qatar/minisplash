@@ -43,12 +43,14 @@ export function quoteState(state: PublicClubState): AppState {
     custom: state.custom,
     blocks: state.blocks,
     daily: state.daily,
+    stockBlocks: state.stockBlocks,
     bookings: state.bookings.map((booking) => ({
       id: 'public',
       date: booking.date,
       packageId: 'public',
       status: 'Requested',
       items: booking.items,
+      stockTracked: booking.stockTracked,
     })),
   };
 }

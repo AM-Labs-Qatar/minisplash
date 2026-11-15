@@ -33,7 +33,7 @@ function enforceWritePermission(command: Operation) {
     throw new StoreError('Update the on-hand quantity from the inventory list.', 403);
   }
   const payments = command.type === 'entry' || command.type === 'invoice';
-  const inventory = command.type === 'stock-details' || command.type === 'count' || command.type === 'resolve';
+  const inventory = command.type === 'import-workbook' || command.type === 'stock-details' || command.type === 'count' || command.type === 'resolve';
   if (payments && process.env.STAFF_PAYMENTS_DISABLED === 'true') {
     throw new StoreError('Your staff account does not have permission for this action.', 403);
   }

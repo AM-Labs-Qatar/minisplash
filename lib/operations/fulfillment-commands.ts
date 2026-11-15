@@ -76,6 +76,9 @@ export function applyFulfillmentCommand(
       booking!.status = 'Completed';
       return 'Completed booking';
     case 'fulfil': {
+      if (command.phase === 'packed' && booking?.stockTracked) {
+        requireCondition(booking.schedule, 'Save the delivery and collection schedule before packing.', 409);
+      }
       const previousPhase = { packed: 'reserved', delivered: 'packed', collected: 'delivered' } as const;
       requireCondition(hold && hold.phase === previousPhase[command.phase], 'Complete the preceding fulfillment step first.', 409);
       if (command.phase === 'delivered') {

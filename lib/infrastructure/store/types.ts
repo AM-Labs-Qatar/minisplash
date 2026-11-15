@@ -1,3 +1,4 @@
+import { customerStock } from '../../operations/customer-stock';
 import type { Operation } from '../../operations/commands';
 import type { Operations, Quantity, Schedule, Source } from '../../operations/model';
 import type { AppState, DeliveryQuote, QuoteLine, StoredBooking } from '../../domain/booking';
@@ -33,6 +34,7 @@ export type ClubState = Omit<AppState, 'bookings'> & {
 export type PublicBooking = {
   date: string;
   items?: string[];
+  stockTracked?: boolean;
 };
 
 export type PublicClubState = Omit<ClubState, 'bookings' | 'operations'> & {
@@ -58,6 +60,7 @@ export type BookingReceipt = {
   date: string;
   quote: number;
   payment: 'Simulated';
+  confirmed?: boolean;
 };
 
 export type BookedClub = ClubSnapshot & {
@@ -100,13 +103,13 @@ export type ClubStore = {
   book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
   setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
   operate(command: Operation, actor: string, now?: number, expectedVersion?: number): Promise<ClubSnapshot>;
-  updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot>;
   putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void>;
   readStaffSession(tokenHash: string): Promise<StaffSessionRow | null>;
   deleteStaffSession(tokenHash: string): Promise<void>;
   bumpLoginFailure(subject: string, now: number, windowMs: number): Promise<LoginFailureRow>;
   readLoginFailure(subject: string): Promise<LoginFailureRow | null>;
   clearLoginFailure(subject: string): Promise<void>;
+  updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot>;
   close(): void;
 };
 
@@ -133,11 +136,13 @@ export function publicState(state: ClubState): PublicClubState {
     custom: state.custom,
     blocks: state.blocks,
     daily: state.daily,
+    stockBlocks: customerStock(state),
     bookings: state.bookings
       .filter((booking) => booking.status !== 'Cancelled')
       .map((booking) => ({
         date: booking.date,
         items: booking.items,
+        stockTracked: booking.stockTracked,
       })),
   };
 }

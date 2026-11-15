@@ -21,7 +21,7 @@ function mini(overrides: Partial<BookingRequest> & { tel?: string } = {}): Booki
     draft: {
       name: ['Sara'],
       location: ['87'],
-      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v2'],
       tel: [tel],
       email: ['sara@example.com'],
       area: ['West Bay'],
@@ -112,7 +112,7 @@ describe('simulated checkout', () => {
         draft: {
           name: ['Nora'],
           location: ['87'],
-      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v2'],
           tel: [otherPhone],
           email: ['nora@example.com'],
           area: ['West Bay'],

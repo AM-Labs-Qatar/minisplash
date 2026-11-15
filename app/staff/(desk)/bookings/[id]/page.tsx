@@ -17,8 +17,9 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const invoice = invoices.at(-1);
   const billing = invoice && invoiceBalance(invoice, today());
   const schedule = booking.schedule;
+  const awaitingPayment = Boolean(ops.workbookUsage && booking.status === 'Requested' && (!billing || billing.voided || billing.balance > 0));
   const canEdit = ['Requested', 'Confirmed'].includes(booking.status) && (!hold || hold.phase === 'reserved');
-  const next = hold?.phase === 'reserved' ? 'packed' : hold?.phase === 'packed' ? 'delivered' : hold?.phase === 'delivered' ? 'collected' : null;
+  const next = hold?.phase === 'reserved' && schedule ? 'packed' : hold?.phase === 'packed' ? 'delivered' : hold?.phase === 'delivered' ? 'collected' : null;
   const stockName = (sku: string) => ops.stock.find(item => item.sku === sku)?.name ?? sku;
   const currentItems = hold?.items ?? booking.inventoryOverride;
   const filters = bookingFilters(await searchParams);
@@ -43,6 +44,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
     hold?.phase === 'returned' ? ['Complete booking', 'Return inspection is saved. Close the booking when your work is finished.', '#delivery-progress'] :
     hold?.phase === 'collected' ? ['Inspect returned equipment', 'Record what came back ready, damaged or missing.', '#delivery-progress'] :
     next ? [`Mark ${next}`, 'Update the booking when this step is done.', '#delivery-progress'] :
+    awaitingPayment && schedule ? ['Record full payment', 'Issue an invoice if needed and record the full balance to unlock confirmation.', '#booking-payment'] :
     booking.status === 'Requested' && schedule ? ['Confirm and reserve stock', 'Confirmation checks stock and changes the request to Confirmed.', '#booking-schedule'] :
     ['Save the schedule', 'Set the event, delivery and collection times.', '#booking-schedule'];
   return <div className="operations-desk">
@@ -56,7 +58,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
     <div className="staff-page-title"><h1>{booking.id}</h1><p>{booking.name || 'Customer'} · {booking.packageName || booking.packageId} · {booking.date} {booking.eventTime ?? ''}</p></div>
     <div className="metrics">
       <div className="panel"><strong>{booking.status}</strong><small>Booking status</small></div>
-      <div className="panel"><strong>{billing?.status ?? 'Uninvoiced'}</strong><small>Payment status</small></div>
+      <div className="panel"><strong>{billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced')}</strong><small>Payment status</small></div>
       <div className="panel"><strong className="ops-phase">{stage}</strong><small>Delivery progress</small></div>
     </div>
     {nextAction && <section className="panel booking-next-action" aria-label="Next step">
@@ -88,7 +90,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
               <label className="field full">Manual stock quantities, one SKU and quantity per line<textarea name="quantities" rows={3} placeholder="SLIDE-01, 1" defaultValue={currentItems?.map(row => `${row.sku}, ${row.quantity}`).join('\n')} /></label>
             </div></details>
           </OperationForm>
-          {booking.status === 'Requested' && schedule && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="confirm" label="Confirm and reserve stock" />}
+          {booking.status === 'Requested' && schedule && !awaitingPayment && <OperationForm version={version} id={randomUUID()} bookingId={id} operation="confirm" label="Confirm and reserve stock" />}
         </>}
         {['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details><summary>Cancel booking</summary><OperationForm id={randomUUID()} version={version} bookingId={id} operation="cancel" label="Cancel and release stock" /></details>}
 
@@ -109,8 +111,8 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {hold?.phase === 'returned' && <p>Equipment available after {new Date(hold.until).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} Qatar</p>}
       </section>
       <section className="panel" id="booking-payment"><h2>Invoice &amp; payments</h2>
-        <p>Issue an invoice, then record any deposit or balance received. Payment status updates separately from booking status.</p>
-        {booking.payment === 'Simulated' && <p className="muted">Website checkout was a simulation. Record a payment here when money is received.</p>}
+        <p>Issue an invoice and record the full outstanding balance when payment is received. Payment status updates separately from booking status.</p>
+        {booking.payment === 'Simulated' && <p className="muted">Website checkout simulated payment. Only record money actually received.</p>}
         {invoice && billing && <>
           <div className="invoice-toolbar">
             <div><strong>{invoice.number}</strong><br /><small>Issued {invoice.issued} · Due {invoice.due}</small></div>
@@ -119,10 +121,10 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           </div>
           <dl className="ops-totals"><dt>Invoiced</dt><dd>{money(invoice.total)}</dd><dt>Paid after refunds</dt><dd>{money(billing.paid)}</dd><dt>Credits</dt><dd>{money(billing.credited)}</dd><dt className="invoice-balance">Balance due</dt><dd className="invoice-balance">{money(billing.balance)}</dd>{billing.refundDue > 0 && <><dt>Refund due</dt><dd>{money(billing.refundDue)}</dd></>}</dl>
           {!billing.voided && <div className="ops-entries">
-            {(['payment', 'credit', 'refund', 'void'] as const).map(type => <details key={type}><summary>{type === 'void' ? 'Void invoice' : `Record ${type}`}</summary>
-              <OperationForm id={randomUUID()} version={version} bookingId={id} operation="entry" label={type === 'void' ? 'Void invoice' : `Save ${type}`}>
+            {(['payment', 'credit', 'refund', 'void'] as const).filter(type => type !== 'payment' || billing.balance > 0).map(type => <details key={type}><summary>{type === 'void' ? 'Void invoice' : `Record ${type}`}</summary>
+              <OperationForm version={version} id={randomUUID()} bookingId={id} operation="entry" label={type === 'void' ? 'Void invoice' : `Save ${type}`}>
                 <input type="hidden" name="entryType" value={type} />
-                {type !== 'void' && <label className="field">Amount (QAR)<input name="amount" type="number" min="0.01" step="0.01" required /></label>}
+                {type !== 'void' && <label className="field">Amount (QAR)<input name="amount" type="number" min="0.01" step="0.01" required readOnly={type === 'payment' && Boolean(ops.workbookUsage)} defaultValue={type === 'payment' && ops.workbookUsage ? (billing.balance / 100).toFixed(2) : undefined} /></label>}
                 {type === 'payment' && <label className="field">Method<select name="method">{['Cash', 'Bank transfer', 'Card terminal', 'Other'].map(method => <option key={method}>{method}</option>)}</select></label>}
                 {type === 'refund' && <label className="field">Original payment<select name="paymentId" required><option value="">Select payment</option>{invoice.entries.filter(row => row.type === 'payment').map(row => <option key={row.id} value={row.id}>{row.reference} · {money(row.amount)}</option>)}</select></label>}
                 <label className="field">{type === 'payment' || type === 'refund' ? 'Reference' : 'Reason'}<input name="reference" required maxLength={160} /></label>
@@ -131,7 +133,6 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           </div>}
         </>}
         {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
-        {invoices.map(record => <details className="ops-ledger" key={record.number}><summary>{record.number} ledger ({record.entries.length})</summary><a href={`/staff/invoices/${record.number}/pdf`}>Download PDF</a><ul className="ops-list">{record.entries.map(entry => <li key={entry.id}><b className="ops-phase">{entry.type}</b> {money(entry.amount)} · {entry.method || ''} {entry.reference}<br /><small>{entry.actor} · {new Date(entry.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</small></li>)}</ul></details>)}
       </section>
       <section className="panel" id="booking-activity"><h2>Activity</h2>
         {booking.createdAt && <p>Website booking received · {new Date(booking.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</p>}
