@@ -10,7 +10,7 @@ import { publicState, type ClubStore } from '../infrastructure/store/types';
 import type { Operation } from './commands';
 import { invoiceBalance, type Schedule } from './model';
 import { invoicePdf } from './pdf';
-import { availableStock } from './stock';
+import { availableStock, demand } from './stock';
 
 const bookingA = 'MS-AAAA000001';
 const bookingB = 'MS-BBBB000002';
@@ -54,6 +54,39 @@ async function seedStock(store: ClubStore) {
 }
 
 describe('connected staff operations', () => {
+  it('seeds catalog SKUs without losing existing counts and reserves only selected options', () => withStore(async (legacy, url) => {
+    await seedStock(legacy);
+    const store = createTursoStore({ TURSO_DATABASE_URL: url }, true);
+    try {
+      const first = await store.load();
+      const ops = first.state.operations!;
+      expect(ops.stock).toHaveLength(46);
+      expect(ops.stock.filter(item => item.name === 'Slide')).toEqual([
+        { sku: slide.sku, name: 'Slide', kind: 'equipment', low: 0, quantity: 1 },
+      ]);
+      expect(ops.recipes['item:Slide']).toEqual([slide]);
+      expect(ops.recipes['item:Bubble Machine (1 bottle)']).toEqual(ops.recipes['item:Bubble Machine']);
+      expect(ops.recipes['item:Face Painting']).toEqual([]);
+      const turbo = ops.stock.find(item => item.name === 'Turbo Slide')!;
+      const double = ops.stock.find(item => item.name === 'Double Water Slide')!;
+      const selected = demand({
+        id: bookingA, date: date(10), packageId: 'lets', status: 'Requested',
+        inventorySources: [{ key: 'item:Turbo Slide', quantity: 1 }, { key: 'item:Slide', quantity: 1 }],
+      }, ops);
+      expect(selected).toContainEqual({ sku: turbo.sku, quantity: 1 });
+      expect(selected).not.toContainEqual({ sku: double.sku, quantity: 1 });
+
+      const count = { type: 'count', sku: turbo.sku, expected: 0, quantity: 2 } as const;
+      const id = randomUUID();
+      await run(store, count, id);
+      await run(store, count, id);
+      await expect(run(store, { ...count, quantity: 3 })).rejects.toThrow('stock count changed');
+      const saved = (await store.load()).state.operations!;
+      expect(saved.stock.find(item => item.sku === turbo.sku)?.quantity).toBe(2);
+      expect(saved.movements.filter(item => item.sku === turbo.sku)).toHaveLength(1);
+    } finally { store.close(); }
+  }));
+
   it('uses checkout records, freezes the invoice, records one deposit and survives a database reopen', () => withStore(async (store, url) => {
     await checkout(store, bookingA, 10);
     const before = await store.load();
@@ -193,4 +226,23 @@ it('traces credit, refund and void entries against the frozen invoice', () => wi
   expect(invoiceBalance(invoice,date(10))).toMatchObject({voided:true,balance:0,paid:0});
   expect(invoice.total).toBe(125000);
   expect(final.state.bookings[0]!.status).toBe('Requested');
+}));
+
+it('adds stock with a starting count and carries SKU edits through existing bookings', () => withStore(async store => {
+  const original = { sku: 'SLIDE-OLD', name: 'Slide', kind: 'equipment', low: 0 } as const;
+  await run(store, { type: 'stock-details', item: original, openingCount: 2 });
+  await expect(run(store, { type: 'stock-details', item: original, openingCount: 3 })).rejects.toThrow('already in use');
+  await run(store, { type: 'recipe', source: 'item:Slide', items: [{ sku: original.sku, quantity: 1 }] });
+  await checkout(store, bookingA, 10);
+  await run(store, { type: 'schedule', bookingId: bookingA, schedule: schedule(10), items: [{ sku: original.sku, quantity: 1 }] });
+  await run(store, { type: 'confirm', bookingId: bookingA });
+
+  const sku = 'SLIDE-NEW';
+  const { state } = await run(store, { type: 'stock-details', originalSku: original.sku, item: { ...original, sku } });
+  const ops = state.operations!;
+  expect(ops.stock[0]).toMatchObject({ sku, quantity: 2 });
+  expect(ops.movements[0]).toMatchObject({ sku, quantity: 2, reason: 'Starting stock' });
+  expect(ops.recipes['item:Slide']).toEqual([{ sku, quantity: 1 }]);
+  expect(ops.reservations[0]?.items).toEqual([{ sku, quantity: 1 }]);
+  expect(state.bookings[0]?.inventoryOverride).toEqual([{ sku, quantity: 1 }]);
 }));

@@ -4,8 +4,9 @@ import { today } from '../../../../../lib/domain/booking';
 import { emptyOperations, invoiceBalance, money } from '../../../../../lib/operations/model';
 import { loadStaffDesk } from '../../actions';
 import { OperationForm } from '../../operation-form';
+import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type BookingFilters } from '../booking-list';
 
-export default async function BookingDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function BookingDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Partial<BookingFilters>> }) {
   const { id } = await params;
   const { state } = await loadStaffDesk();
   const booking = state.bookings.find(row => row.id === id);
@@ -20,38 +21,81 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
   const next = hold?.phase === 'reserved' ? 'packed' : hold?.phase === 'packed' ? 'delivered' : hold?.phase === 'delivered' ? 'collected' : null;
   const stockName = (sku: string) => ops.stock.find(item => item.sku === sku)?.name ?? sku;
   const currentItems = hold?.items ?? booking.inventoryOverride;
+  const filters = bookingFilters(await searchParams);
+  const query = bookingQuery(filters);
+  const allRows = state.bookings.map(order => bookingRow(state.packages, order, ops, today()));
+  const matching = visibleBookings(allRows, filters);
+  // Keep a position in the queue even if an action moves this booking out of the current filter.
+  const matchingIds = new Set([...matching.map(row => row.id), id]);
+  const queue = visibleBookings(allRows.filter(row => matchingIds.has(row.id)), bookingFilters({ sort: filters.sort }));
+  const position = queue.findIndex(row => row.id === id);
+  const previousBooking = queue[position - 1];
+  const nextBooking = queue[position + 1];
+  const stage = booking.status === 'Cancelled' ? 'Cancelled' :
+    booking.status === 'Completed' ? 'Completed' :
+    hold?.phase === 'returned' ? 'Return inspected' :
+    hold?.phase === 'collected' ? 'Collected' :
+    hold?.phase === 'delivered' ? 'Delivered' :
+    hold?.phase === 'packed' ? 'Packed' :
+    hold?.phase === 'reserved' ? 'Stock reserved' :
+    schedule ? 'Schedule saved' : 'Awaiting schedule';
+  const nextAction = booking.status === 'Cancelled' || booking.status === 'Completed' ? null :
+    hold?.phase === 'returned' ? ['Complete booking', 'Return inspection is saved. Close the booking when your work is finished.', '#delivery-progress'] :
+    hold?.phase === 'collected' ? ['Inspect returned equipment', 'Record what came back ready, damaged or missing.', '#delivery-progress'] :
+    next ? [`Mark ${next}`, 'Update the booking when this step is done.', '#delivery-progress'] :
+    booking.status === 'Requested' && schedule ? ['Confirm and reserve stock', 'Confirmation checks stock and changes the request to Confirmed.', '#booking-schedule'] :
+    ['Save the schedule', 'Set the event, delivery and collection times.', '#booking-schedule'];
   return <div className="operations-desk">
-    <a href="/staff/bookings" className="crumb">Back to bookings</a>
+    <nav className="booking-record-nav" aria-label="Booking navigation">
+      <a className="crumb" href={`/staff/bookings${query}`}>← Back to bookings</a>
+      <div>
+        {previousBooking && <a className="button small light" href={`/staff/bookings/${previousBooking.id}${query}`}>← Previous</a>}
+        {nextBooking && <a className="button small light" href={`/staff/bookings/${nextBooking.id}${query}`}>Next →</a>}
+      </div>
+    </nav>
     <div className="staff-page-title"><h1>{booking.id}</h1><p>{booking.name || 'Customer'} · {booking.packageName || booking.packageId} · {booking.date} {booking.eventTime ?? ''}</p></div>
     <div className="metrics">
-      <div className="panel"><strong>{booking.status}</strong><small>Booking</small></div>
-      <div className="panel"><strong>{billing?.status ?? 'Uninvoiced'}</strong><small>Payment</small></div>
-      <div className="panel"><strong className="ops-phase">{hold?.phase ?? 'Unscheduled'}</strong><small>Fulfillment</small></div>
+      <div className="panel"><strong>{booking.status}</strong><small>Booking status</small></div>
+      <div className="panel"><strong>{billing?.status ?? 'Uninvoiced'}</strong><small>Payment status</small></div>
+      <div className="panel"><strong className="ops-phase">{stage}</strong><small>Delivery progress</small></div>
     </div>
+    {nextAction && <section className="panel booking-next-action" aria-label="Next step">
+      <div><small>Next step</small><h2>{nextAction[0]}</h2><p>{nextAction[1]}</p></div>
+      <a className="button small dark" href={nextAction[2]}>Go to step</a>
+    </section>}
+    <nav className="inventory-jump" aria-label="Booking sections">
+      <a href="#booking-schedule">Schedule</a><a href="#booking-payment">Invoice &amp; payments</a><a href="#delivery-progress">Delivery &amp; return</a><a href="#booking-activity">Activity</a>
+    </nav>
     <div className="ops-grid">
-      <section className="panel"><h2>Party and delivery</h2>
+      <section className="panel"><h2>Party details</h2>
         <p>{booking.email} {booking.tel}</p><p>{booking.delivery?.area} · {booking.location}</p>
         {booking.pin && <a href={`https://www.google.com/maps/search/?api=1&query=${booking.pin.lat},${booking.pin.lng}`} target="_blank" rel="noreferrer">Open delivery pin</a>}
         {booking.notes && <p>{booking.notes}</p>}
         <ul className="ops-list">{booking.chosen?.map((line, index) => <li key={index}>{line}</li>)}</ul>
         <p><strong>{money(Math.round((booking.quote ?? 0) * 100))}</strong> booking total</p>
+      </section>
+      <section className="panel" id="booking-schedule"><h2>Schedule</h2>
+        {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time?.replace('T', ' · ')}</dd></div>)}</dl>}
         {canEdit && <>
           <OperationForm id={randomUUID()} bookingId={id} operation="schedule" label="Save schedule">
             <div className="field-grid">
               <label className="field">Event start (Qatar)<input type="datetime-local" name="eventTime" required defaultValue={schedule?.eventTime ?? (booking.eventTime ? `${booking.date}T${booking.eventTime}` : '')} /></label>
               <label className="field">Delivery<input type="datetime-local" name="delivery" required defaultValue={schedule?.delivery} /></label>
               <label className="field">Collection<input type="datetime-local" name="collection" required defaultValue={schedule?.collection} /></label>
-              <label className="field">Use manual quantities<select name="manual" defaultValue={booking.inventoryOverride ? 'yes' : 'no'}><option value="no">Keep current quantities</option><option value="mapping">Recalculate from stock mappings</option><option value="yes">Use quantities below</option></select></label>
-              <label className="field full">Manual stock quantities, one SKU and quantity per line<textarea name="quantities" rows={3} placeholder="SLIDE-01, 1" defaultValue={currentItems?.map(row => `${row.sku}, ${row.quantity}`).join('\n')} /></label>
             </div>
+            <details><summary>Stock quantity options</summary><div className="field-grid">
+              <label className="field">Stock quantities<select name="manual" defaultValue={booking.inventoryOverride ? 'yes' : 'no'}><option value="no">Keep current quantities</option><option value="mapping">Recalculate from stock mappings</option><option value="yes">Use quantities below</option></select></label>
+              <label className="field full">Manual stock quantities, one SKU and quantity per line<textarea name="quantities" rows={3} placeholder="SLIDE-01, 1" defaultValue={currentItems?.map(row => `${row.sku}, ${row.quantity}`).join('\n')} /></label>
+            </div></details>
           </OperationForm>
           {booking.status === 'Requested' && schedule && <OperationForm id={randomUUID()} bookingId={id} operation="confirm" label="Confirm and reserve stock" />}
         </>}
         {['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details><summary>Cancel booking</summary><OperationForm id={randomUUID()} bookingId={id} operation="cancel" label="Cancel and release stock" /></details>}
-        {booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} bookingId={id} operation="complete" label="Complete booking" />}
+
       </section>
-      <section className="panel"><h2>Fulfillment</h2>
-        {!hold && <p className="muted">Scheduled stock appears here after confirmation.</p>}
+      <section className="panel" id="delivery-progress"><h2>Delivery &amp; return</h2>
+        <p>After confirmation, mark the order packed, delivered and collected. Inspect the equipment before completing the booking.</p>
+        {!hold && <p className="muted">Reserved stock appears here after confirmation.</p>}
         {!!hold?.items.length && <ul className="ops-list">{hold.items.map(row => <li key={row.sku}>{stockName(row.sku)} <b>× {row.quantity}</b></li>)}</ul>}
         {next && <OperationForm id={randomUUID()} bookingId={id} operation="fulfil" label={`Mark ${next}`}><input type="hidden" name="phase" value={next} /></OperationForm>}
         {hold?.phase === 'collected' && <OperationForm id={randomUUID()} bookingId={id} operation="return" label="Save inspected return">
@@ -61,12 +105,19 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
           </fieldset>)}
         </OperationForm>}
         {hold?.inspection && <ul className="ops-list">{hold.inspection.map(row => <li key={row.sku}>{stockName(row.sku)} · {row.quantity} ready, {row.damaged} damaged, {row.missing} missing</li>)}</ul>}
-        {hold?.phase === 'returned' && <p>Turnaround ends {new Date(hold.until).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} Qatar</p>}
+        {booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} bookingId={id} operation="complete" label="Complete booking" />}
+        {hold?.phase === 'returned' && <p>Equipment available after {new Date(hold.until).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} Qatar</p>}
       </section>
-      <section className="panel"><h2>Invoice and payments</h2>
+      <section className="panel" id="booking-payment"><h2>Invoice &amp; payments</h2>
+        <p>Issue an invoice, then record any deposit or balance received. Payment status updates separately from booking status.</p>
+        {booking.payment === 'Simulated' && <p className="muted">Website checkout was a simulation. Record a payment here when money is received.</p>}
         {invoice && billing && <>
-          <a href={`/staff/invoices/${invoice.number}/pdf`}>Download {invoice.number} PDF</a>
-          <dl className="ops-totals"><dt>Invoiced</dt><dd>{money(invoice.total)}</dd><dt>Paid after refunds</dt><dd>{money(billing.paid)}</dd><dt>Credits</dt><dd>{money(billing.credited)}</dd><dt>Balance due</dt><dd>{money(billing.balance)}</dd>{billing.refundDue > 0 && <><dt>Refund due</dt><dd>{money(billing.refundDue)}</dd></>}<dt>Due date</dt><dd>{invoice.due}</dd></dl>
+          <div className="invoice-toolbar">
+            <div><strong>{invoice.number}</strong><br /><small>Issued {invoice.issued} · Due {invoice.due}</small></div>
+            <span className="invoice-status" data-status={billing.status}>{billing.status}</span>
+            <a className="button small light" href={`/staff/invoices/${invoice.number}/pdf`}>Download PDF</a>
+          </div>
+          <dl className="ops-totals"><dt>Invoiced</dt><dd>{money(invoice.total)}</dd><dt>Paid after refunds</dt><dd>{money(billing.paid)}</dd><dt>Credits</dt><dd>{money(billing.credited)}</dd><dt className="invoice-balance">Balance due</dt><dd className="invoice-balance">{money(billing.balance)}</dd>{billing.refundDue > 0 && <><dt>Refund due</dt><dd>{money(billing.refundDue)}</dd></>}</dl>
           {!billing.voided && <div className="ops-entries">
             {(['payment', 'credit', 'refund', 'void'] as const).map(type => <details key={type}><summary>{type === 'void' ? 'Void invoice' : `Record ${type}`}</summary>
               <OperationForm id={randomUUID()} bookingId={id} operation="entry" label={type === 'void' ? 'Void invoice' : `Save ${type}`}>
@@ -82,7 +133,7 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
         {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
         {invoices.map(record => <details className="ops-ledger" key={record.number}><summary>{record.number} ledger ({record.entries.length})</summary><a href={`/staff/invoices/${record.number}/pdf`}>Download PDF</a><ul className="ops-list">{record.entries.map(entry => <li key={entry.id}><b className="ops-phase">{entry.type}</b> {money(entry.amount)} · {entry.method || ''} {entry.reference}<br /><small>{entry.actor} · {new Date(entry.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</small></li>)}</ul></details>)}
       </section>
-      <section className="panel"><h2>Activity</h2>
+      <section className="panel" id="booking-activity"><h2>Activity</h2>
         {booking.createdAt && <p>Website booking received · {new Date(booking.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</p>}
         <ul className="ops-list">{ops.activity.filter(row => row.bookingId === id).slice().reverse().map(row => <li key={row.id}>{row.text}<br /><small>{row.actor} · {new Date(row.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</small></li>)}</ul>
       </section>

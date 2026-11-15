@@ -3,7 +3,7 @@ import { createClient, type Client, type Transaction } from '@libsql/client';
 import { createDocumentStore, type SqlDriver, type SqlTx, type SqlValue } from './document-store';
 import { StoreError, type ClubStore } from './types';
 
-export function createTursoStore(env?: TursoEnv): ClubStore {
+export function createTursoStore(env?: TursoEnv, catalogInventory = false): ClubStore {
   const source = env ?? process.env;
   const url = source.TURSO_DATABASE_URL?.trim() ?? '';
   const authToken = source.TURSO_AUTH_TOKEN?.trim() ?? '';
@@ -15,7 +15,7 @@ export function createTursoStore(env?: TursoEnv): ClubStore {
     timeout: isRemote(url) ? 5000 : 0,
     ...(authToken ? { authToken } : {}),
   });
-  return createDocumentStore(new LibsqlDriver(client, !isRemote(url)));
+  return createDocumentStore(new LibsqlDriver(client, !isRemote(url)), catalogInventory);
 }
 
 type TursoEnv = {

@@ -58,6 +58,7 @@ export type Exception = {
 };
 export type Activity = { id: string; actor: string; at: string; text: string; bookingId?: string };
 export type Operations = {
+  catalogSeeded?: boolean;
   stock: StockItem[];
   recipes: Record<string, Quantity[]>;
   reservations: Reservation[];

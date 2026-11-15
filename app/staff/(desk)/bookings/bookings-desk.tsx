@@ -3,54 +3,30 @@
 import { useState } from 'react';
 import { BOOKING_STATUSES } from '../../../../lib/staff/desk';
 
-export type BookingRow = {
-  id: string;
-  date: string;
-  amount: number;
-  paymentStatus: string;
-  balance: string;
-  fulfillment: string;
-  upcoming: boolean;
-  when: string;
-  packageLabel: string;
-  packageName: string;
-  status: string;
-  name: string;
-  tel: string;
-  email: string;
-  location: string;
-  notes: string;
-  policy: string;
-  quote: string;
-  chosen: string[];
-  delivery: string;
-  mapUrl: string;
-};
+import { bookingFilters, bookingQuery, visibleBookings, type BookingFilters, type BookingRow } from './booking-list';
 
 export function BookingsDesk({
-  view,
+  initialFilters,
   rows,
   requested,
   confirmed,
   blocks,
 }: {
-  view?: string;
+  initialFilters: BookingFilters;
   rows: BookingRow[];
   requested: number;
   confirmed: number;
   blocks: number;
 }) {
-  const [payment,setPayment] = useState('all');
-  const [fulfillment,setFulfillment] = useState(view ?? 'all');
-  const [filter, setFilter] = useState('all');
-  const [search,setSearch]=useState('');
-  const [sort,setSort]=useState('date-asc');
-  const [packageFilter,setPackageFilter]=useState('all');
-  const [from,setFrom]=useState('');const [to,setTo]=useState('');
-  const visible=rows.filter(row=>(payment==='all'||row.paymentStatus===payment)&&(fulfillment==='all'||(fulfillment==='deliveries'&&row.upcoming)||(fulfillment==='returns'&&['delivered','collected'].includes(row.fulfillment)))&&(filter==='all'||row.status===filter)&&(packageFilter==='all'||row.packageName===packageFilter)&&(!from||row.date>=from)&&(!to||row.date<=to)&&[row.id,row.name,row.tel,row.email,row.packageName].join(' ').toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>{
-    const order=sort==='date-desc'?b.date.localeCompare(a.date):sort==='name'?a.name.localeCompare(b.name):sort==='amount-desc'?b.amount-a.amount:a.date.localeCompare(b.date);
-    return order||a.id.localeCompare(b.id);
-  });
+  const [filters, setFilters] = useState(initialFilters);
+  const { payment, view: fulfillment, status: filter, q: search, sort, package: packageFilter, from, to } = filters;
+  const query = bookingQuery(filters);
+  const visible = visibleBookings(rows, filters);
+  function update(changes: Partial<BookingFilters>) {
+    const next = { ...filters, ...changes };
+    setFilters(next);
+    window.history.replaceState(null, '', '/staff/bookings' + bookingQuery(next));
+  }
   return (
     <>
       <div className="staff-page-title"><h1>Bookings</h1><p>Find a booking, review party details and update its status.</p></div>
@@ -64,20 +40,20 @@ export function BookingsDesk({
           <h2>All bookings <small>({visible.length})</small></h2>
           <label className="field">
             Status filter
-            <select id="booking-filter" className="filter" value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <select id="booking-filter" className="filter" value={filter} onChange={(event) => update({status: event.target.value})}>
               <option value="all">All statuses</option>
               {BOOKING_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
           </label>
         </div>
         <div className="booking-toolbar">
-          <label className="field">Search<input type="search" placeholder="Name, phone or booking reference" value={search} onChange={e=>setSearch(e.target.value)}/></label>
-          <label className="field">Package<select value={packageFilter} onChange={e=>setPackageFilter(e.target.value)}><option value="all">All packages</option>{Array.from(new Set(rows.map(row=>row.packageName))).map(name=><option key={name}>{name}</option>)}</select></label>
-          <label className="field">Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="date-asc">Party date: earliest first</option><option value="date-desc">Party date: latest first</option><option value="name">Customer: A–Z</option><option value="amount-desc">Total: highest first</option></select></label>
-          <label className="field">Payment status<select value={payment} onChange={e=>setPayment(e.target.value)}><option value="all">All payments</option>{['Uninvoiced','Unpaid','Part paid','Overdue','Settled','Refund due','Void'].map(status=><option key={status}>{status}</option>)}</select></label>
-          <label className="field">Fulfillment<select value={fulfillment} onChange={e=>setFulfillment(e.target.value)}><option value="all">All bookings</option><option value="deliveries">Upcoming deliveries</option><option value="returns">Awaiting return</option></select></label>
-          <label className="field">From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="field">To<input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label>
-          <button type="button" className="button small light" onClick={()=>{setSearch('');setFilter('all');setPackageFilter('all');setFrom('');setTo('');setSort('date-asc');setPayment('all');setFulfillment('all')}}>Reset filters</button>
+          <label className="field">Search<input type="search" placeholder="Name, phone or booking reference" value={search} onChange={e=>update({q: e.target.value})}/></label>
+          <label className="field">Package<select value={packageFilter} onChange={e=>update({package: e.target.value})}><option value="all">All packages</option>{Array.from(new Set(rows.map(row=>row.packageName))).map(name=><option key={name}>{name}</option>)}</select></label>
+          <label className="field">Sort by<select value={sort} onChange={e=>update({sort: e.target.value})}><option value="date-asc">Party date: earliest first</option><option value="date-desc">Party date: latest first</option><option value="name">Customer: A–Z</option><option value="amount-desc">Total: highest first</option></select></label>
+          <label className="field">Payment status<select value={payment} onChange={e=>update({payment: e.target.value})}><option value="all">All payments</option>{['Uninvoiced','Unpaid','Part paid','Overdue','Settled','Refund due','Void'].map(status=><option key={status}>{status}</option>)}</select></label>
+          <label className="field">Fulfillment<select value={fulfillment} onChange={e=>update({view: e.target.value})}><option value="all">All bookings</option><option value="deliveries">Upcoming deliveries</option><option value="returns">Awaiting return</option></select></label>
+          <label className="field">From<input type="date" value={from} onChange={e=>update({from: e.target.value})}/></label><label className="field">To<input type="date" min={from} value={to} onChange={e=>update({to: e.target.value})}/></label>
+          <button type="button" className="button small light" onClick={() => update(bookingFilters({}))}>Reset filters</button>
         </div>
         {visible.length === 0 ? <p className="empty">No booking requests match this filter.</p> : (
           <div className="table-wrap">
@@ -114,7 +90,7 @@ export function BookingsDesk({
                       {row.mapUrl ? <><br /><a className="staff-pin" href={row.mapUrl} target="_blank" rel="noopener noreferrer"><svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/></svg>Open map pin</a></> : null}
                     </td>
                     <td>{row.quote}<br /><small>{row.balance} · {row.paymentStatus}</small></td>
-                    <td><b>{row.status}</b><br /><small className="ops-phase">{row.fulfillment}</small><br /><a href={`/staff/bookings/${row.id}`}>Manage booking</a></td>
+                    <td><b>{row.status}</b><br /><small className="ops-phase">{row.fulfillment}</small><br /><a className="button small light" href={`/staff/bookings/${row.id}${query}`}>Manage booking</a></td>
                   </tr>
                 ))}
               </tbody>

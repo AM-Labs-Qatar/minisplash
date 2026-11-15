@@ -318,9 +318,30 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
 .ops-inspection { border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
 .ops-inspection .field-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .ops-links { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
-.ops-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 14px; }
-.ops-metrics a { display: grid; gap: 6px; text-decoration: none; color: var(--ink); }
-.ops-metrics strong { color: #215e41; font-size: 1.7rem; }
+.ops-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 14px;
+}
+.ops-metrics > .panel {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 112px;
+  margin: 0;
+  padding: 16px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.ops-metrics strong { color: #215e41; font-size: 1.7rem; line-height: 1; }
+.ops-metrics span { font-size: .88rem; line-height: 1.35; }
+@media (max-width: 520px) {
+  .ops-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ops-metrics > .panel { padding: 12px; }
+}
+
 @media (max-width: 760px) { .ops-grid { grid-template-columns: 1fr; } }
 
 .inventory-jump { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -340,3 +361,72 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
 .regular-price { color: var(--muted); font-size: .82em; font-weight: 500; }
 .card-price > .regular-price { margin-inline-end: .45em; }
 .package-offer { display: grid; justify-items: center; gap: 2px; }
+
+.invoice-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.invoice-toolbar > div { margin-inline-end: auto; }
+.invoice-toolbar small { color: var(--muted); }
+.invoice-status {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #edf3ef;
+  color: #264d37;
+  font-size: .78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.invoice-status[data-status="Overdue"],
+.invoice-status[data-status="Refund due"] { background: #fff0df; color: #744124; }
+.invoice-amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ops-totals .invoice-balance { padding-top: 9px; border-top: 1px solid var(--line); color: #215e41; font-weight: 800; }
+
+.inventory-counts th[scope="row"] { text-align: start; }
+.inventory-counts th[scope="row"] small { display: block; color: var(--muted); font-weight: 500; }
+.inventory-counts .ops-form {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, 5rem) auto;
+  align-items: center;
+  justify-content: start;
+  gap: .4rem;
+  margin: 0;
+}
+.inventory-counts .ops-form input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .45rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  font: inherit;
+  font-size: 1rem;
+}
+.inventory-counts .ops-form button { min-height: 44px; }
+.inventory-counts .ops-form .notice { grid-column: 1 / -1; margin: 0; }
+#stock-mappings { margin-block: 1rem; }
+#stock-mappings summary { cursor: pointer; font-weight: 800; }
+.inventory-search { max-width: 28rem; margin-block: .75rem; }
+.inventory-counts tr[hidden] { display: none; }
+.inventory-stock-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.inventory-stock-heading h2 { margin: 0; }
+.inventory-editor { margin-block: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: .75rem; }
+.inventory-item-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem; }
+.inventory-item-actions > .button { min-height: 44px; }
+.booking-record-nav, .booking-record-nav > div, .booking-next-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+.booking-record-nav, .booking-next-action { justify-content: space-between; margin-bottom: 1rem; }
+.booking-next-action { background: #eff8ed; }
+.booking-next-action h2 { margin: .15rem 0; }
+.booking-next-action p { margin: 0; }
+.booking-time-row { display: contents; }
+.operations-desk section[id] { scroll-margin-top: 1rem; }
