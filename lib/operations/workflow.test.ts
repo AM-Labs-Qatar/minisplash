@@ -1,10 +1,11 @@
+import { quoteState } from '../booking/wizard';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkoutBooking } from '../booking/checkout';
-import { today } from '../domain/booking';
+import { bookingQuote, itemOpenOn, today } from '../domain/booking';
 import { createTursoStore } from '../infrastructure/store/turso-store';
 import { publicState, type ClubStore } from '../infrastructure/store/types';
 import type { Operation } from './commands';
@@ -35,7 +36,7 @@ async function checkout(store: ClubStore, id: string, offset: number) {
     draft: {
       name: ['Sample customer'], eventTime: ['15:00'], tel: ['55551234'], email: ['sample@example.com'],
       area: ['West Bay'], house: ['8'], zone: ['54'], location: ['87'], pin: ['25.28,51.53'],
-      termsAccepted: ['yes'], policyVersion: ['minisplash-customer-policy-v1'],
+      termsAccepted: ['yes'], policyVersion: ['minisplash-customer-policy-v2'],
     },
   });
   expect(result.ok).toBe(true);
@@ -251,3 +252,40 @@ describe('fulfillment', () => {
     expect(confirmed.state.operations!.reservations[0]!.items).toEqual([{sku: slide.sku, quantity: 3}]);
   }));
 });
+
+it('imports real stock once and reserves it atomically after a full demo checkout', () => withStore(async store => {
+  const imported = await run(store, { type: 'import-workbook' });
+  const inventory = imported.state.operations!;
+  expect(inventory.workbookUsage).toHaveLength(27);
+  expect(inventory.stock.find(item => item.name === 'Bubble Machine')?.quantity).toBe(2);
+  expect(inventory.stock.find(item => item.name === 'Double Water Slide')?.quantity).toBe(0);
+  expect((await run(store, { type: 'import-workbook' })).version).toBe(imported.version);
+
+  const event = date(15);
+  const customer = quoteState(publicState(imported.state));
+  const pkg = customer.packages.find(item => item.id === 'custom')!;
+  const draft = {
+    name: ['Sample customer'], eventTime: ['15:00'], tel: ['55551234'], email: ['sample@example.com'],
+    area: ['West Bay'], house: ['8'], zone: ['54'], location: ['87'], pin: ['25.28,51.53'],
+    termsAccepted: ['yes'], policyVersion: ['minisplash-customer-policy-v2'],
+    'opt-basics': ['Turbo Slide', 'Castle Bounce'], 'opt-features': ['Small MiniSplash'],
+  };
+  expect(itemOpenOn(customer, event, 'Small MiniSplash')).toBe(true);
+  expect(itemOpenOn(customer, event, 'Double Water Slide')).toBe(false);
+  const { total, errors } = bookingQuote(pkg, customer, draft, event);
+  expect(errors).toEqual([]);
+  const request = { packageId: 'custom', date: event, draft, total };
+  const underpaid = await checkoutBooking(store, { ...request, total: total / 2, id: bookingA });
+  expect(underpaid.ok).toBe(false);
+  const outcomes = await Promise.all([bookingA, bookingB].map(id => checkoutBooking(store, { ...request, id })));
+  expect(outcomes.filter(result => result.ok)).toHaveLength(1);
+  const confirmed = (await store.load()).state;
+  expect(confirmed.bookings).toHaveLength(1);
+  const booking = confirmed.bookings[0]!;
+  expect(booking.status).toBe('Confirmed');
+  expect(itemOpenOn(quoteState(publicState(confirmed)), event, 'Small MiniSplash')).toBe(false);
+  expect(itemOpenOn(quoteState(publicState(confirmed)), event, 'Turbo Slide')).toBe(true);
+  await expect(run(store, { type: 'fulfil', bookingId: booking.id, phase: 'packed' })).rejects.toThrow('schedule');
+  const cancelled = await run(store, { type: 'cancel', bookingId: booking.id });
+  expect(itemOpenOn(quoteState(publicState(cancelled.state)), event, 'Small MiniSplash')).toBe(true);
+}));

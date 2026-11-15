@@ -47,7 +47,7 @@ export function applyInventoryCommand(
         ];
         requireCondition(stock.kind === item.kind || !fulfillmentRows.some(row => row.sku === oldSku), 'Stock type cannot change after this item has been reserved or inspected.', 409);
         if (oldSku !== item.sku) {
-          for (const row of [...linkedRows, ...fulfillmentRows, ...ops.movements]) {
+          for (const row of [...linkedRows, ...fulfillmentRows, ...ops.movements, ...ops.workbookUsage ?? []]) {
             if (row.sku === oldSku) row.sku = item.sku;
           }
         }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BOOKING_STATUSES } from '../../../../lib/staff/desk';
+import { BOOKING_STATUSES } from '../../../../lib/domain/booking';
 
 import { bookingFilters, bookingQuery, visibleBookings, type BookingFilters, type BookingRow } from './booking-list';
 
@@ -70,7 +70,7 @@ export function BookingsDesk({
             <span className="visually-hidden">Payment</span>
             <select value={payment} onChange={(e) => update({ payment: e.target.value })} aria-label="Payment">
               <option value="all">All payments</option>
-              {['Uninvoiced', 'Unpaid', 'Part paid', 'Overdue', 'Settled', 'Refund due', 'Void'].map((status) => (
+              {['Uninvoiced', 'Full payment simulated', 'Unpaid', 'Part paid', 'Overdue', 'Settled', 'Refund due', 'Void'].map((status) => (
                 <option key={status} value={status}>{status}</option>
               ))}
             </select>

@@ -57,7 +57,7 @@ export function bookingRow(packages: { id: string; no?: string }[], booking: Clu
   const billing = invoice && invoiceBalance(invoice, now);
   const fulfillment = ops.reservations.find(row => row.bookingId === booking.id && row.phase !== 'released')?.phase ?? 'Unscheduled';
   return {
-    paymentStatus: billing?.status ?? 'Uninvoiced',
+    paymentStatus: billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced'),
     balance: billing ? money(billing.balance) : '—',
     fulfillment,
     upcoming: booking.status === 'Confirmed' && !['delivered', 'collected', 'returned'].includes(fulfillment) && (booking.schedule?.delivery.slice(0, 10) ?? booking.date) >= now,

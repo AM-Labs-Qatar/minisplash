@@ -1,0 +1,1137 @@
+{
+  "stock": [
+    {
+      "name": "Air Blower",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Operating Item",
+      "listed": "3",
+      "condition": "1: Active, 2: In Repair",
+      "notes": ""
+    },
+    {
+      "name": "Air Machine Big",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Operating Item",
+      "listed": "2 individually listed",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Air Machine Small",
+      "kind": "equipment",
+      "quantity": 15,
+      "category": "Operating Item",
+      "listed": "16",
+      "condition": "15: Active, 1: Damaged",
+      "notes": ""
+    },
+    {
+      "name": "Apron Green Large",
+      "kind": "equipment",
+      "quantity": 10,
+      "category": "Painting",
+      "listed": "10",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Apron Red Medium",
+      "kind": "equipment",
+      "quantity": 10,
+      "category": "Painting",
+      "listed": "10",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Apron Yellow Small",
+      "kind": "equipment",
+      "quantity": 10,
+      "category": "Painting",
+      "listed": "10",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Artificial Grass",
+      "kind": "equipment",
+      "quantity": 11,
+      "category": "Pck1,Pck2, Pck3",
+      "listed": "11",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Ball Pit",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Pck1,Make're'Own",
+      "listed": "2",
+      "condition": "1: Active, 1: Retired",
+      "notes": "Good Condition; Totally dammage"
+    },
+    {
+      "name": "Balls Bags",
+      "kind": "equipment",
+      "quantity": 3,
+      "category": "Pck1,Pck2,Pck3, Make're'Own",
+      "listed": "3",
+      "condition": "3: Active",
+      "notes": "Waiting for the Numbers inside the box"
+    },
+    {
+      "name": "Balls Basket",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Entertainment",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": "comes with a bag"
+    },
+    {
+      "name": "Beads Tray",
+      "kind": "equipment",
+      "quantity": 16,
+      "category": "Beads & Glam",
+      "listed": "16",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Beads Big Box",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Beads & Glam",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": "now full no need to stock, inside is colorful beads"
+    },
+    {
+      "name": "Beads Box",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Beads & Glam",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": "now full no need to stock, inside is beads letters"
+    },
+    {
+      "name": "Beads Small Boxes",
+      "kind": "equipment",
+      "quantity": 3,
+      "category": "Beads & Glam",
+      "listed": "3",
+      "condition": "3: Active",
+      "notes": "now full no need to stock, inside is beads white letters"
+    },
+    {
+      "name": "Beads Flat Boxes",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Etertaiment Items",
+      "listed": "2 Box",
+      "condition": "2: Active",
+      "notes": "now full no need to stock, inside is beads colour letters"
+    },
+    {
+      "name": "Big MiniSplash",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Make're'Own",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Bingo Star",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Entertainment",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": "Each has 10'pcs"
+    },
+    {
+      "name": "Bouncy Pool",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Add Ons",
+      "listed": "1",
+      "condition": "1: Retired",
+      "notes": "Totally dammage"
+    },
+    {
+      "name": "Bracelet Colour",
+      "kind": "consumable",
+      "quantity": 4,
+      "category": "Entertainment",
+      "listed": "4",
+      "condition": "1: Active",
+      "notes": "4 Bags full with 4 colours"
+    },
+    {
+      "name": "Bubble Machine",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1.Pck2,Pck3, Make're'Own",
+      "listed": "6",
+      "condition": "2: Active, 3: Retired, 1: In Repair",
+      "notes": ""
+    },
+    {
+      "name": "Activity Kids Box",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Entertainment",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Bubble Liquid",
+      "kind": "consumable",
+      "quantity": 35,
+      "category": "Pck1,Pck2,Pck3,Make're'Own",
+      "listed": "35",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Foam Liquid",
+      "kind": "consumable",
+      "quantity": 26,
+      "category": "Pck1,Pck2,Pck3,Make're'Own",
+      "listed": "26",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Candy Pool",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck2, Make're'Own",
+      "listed": "1",
+      "condition": "1: Retired",
+      "notes": ""
+    },
+    {
+      "name": "Castle bounce",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Make're'Own",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Ceramic Mold Box - Big",
+      "kind": "equipment",
+      "quantity": 4,
+      "category": "Etertaiment Items",
+      "listed": "4",
+      "condition": "4: Active",
+      "notes": ""
+    },
+    {
+      "name": "Ceramic Mold Box - Small",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Etertaiment Items",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Ceramic Set",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Etertaiment Items",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Chair & Tble",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck3,Make're'Own",
+      "listed": "27",
+      "condition": "1: Retired",
+      "notes": "All of them damage"
+    },
+    {
+      "name": "Chair Only",
+      "kind": "equipment",
+      "quantity": 20,
+      "category": "Pck3,Make ;re;Own",
+      "listed": "20",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Chair woden",
+      "kind": "equipment",
+      "quantity": 7,
+      "category": "Pck3, Make're'Own",
+      "listed": "7",
+      "condition": "1: Active",
+      "notes": "we used as a back-up stored in store"
+    },
+    {
+      "name": "Claytoys",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Clay molding",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Colour Gel",
+      "kind": "consumable",
+      "quantity": 6,
+      "category": "Painting",
+      "listed": "6",
+      "condition": "6: Active",
+      "notes": ""
+    },
+    {
+      "name": "Colour Pencils",
+      "kind": "equipment",
+      "quantity": 5,
+      "category": "Painting",
+      "listed": "5",
+      "condition": "5: Active",
+      "notes": ""
+    },
+    {
+      "name": "Colours Cups",
+      "kind": "equipment",
+      "quantity": 60,
+      "category": "Etertaiment Items",
+      "listed": "60",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Colours Plates",
+      "kind": "equipment",
+      "quantity": 100,
+      "category": "Painting",
+      "listed": "100",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Glue Container Small",
+      "kind": "equipment",
+      "quantity": 23,
+      "category": "Etertaiment Items",
+      "listed": "23",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Corner House",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3, Make're'Own",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Coulour pens",
+      "kind": "equipment",
+      "quantity": 5,
+      "category": "Etertaiment Items",
+      "listed": "5",
+      "condition": "5: Active",
+      "notes": ""
+    },
+    {
+      "name": "Coulours Pots",
+      "kind": "equipment",
+      "quantity": 6,
+      "category": "Etertaiment Items",
+      "listed": "6",
+      "condition": "7: Active",
+      "notes": ""
+    },
+    {
+      "name": "Dinosaur Sprinkler",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Make're'Own",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Dodge & Drench",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Pck3,Make're'Own",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Doll Green Colour",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Pck1,Pck 2,Pck3",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Doll White Colour",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Double Water Slide",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck2,Pck3, Make're'Own",
+      "listed": "2",
+      "condition": "2: Retired",
+      "notes": "Full Damage not availabale"
+    },
+    {
+      "name": "Drawing Paper",
+      "kind": "consumable",
+      "quantity": 14,
+      "category": "Painting",
+      "listed": "14",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Estep-chair",
+      "kind": "equipment",
+      "quantity": 3,
+      "category": "Supervisor chair",
+      "listed": "3",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Extention",
+      "kind": "equipment",
+      "quantity": 9,
+      "category": "Operating Items",
+      "listed": "9",
+      "condition": "9: Active",
+      "notes": ""
+    },
+    {
+      "name": "FB Sport",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck3, Make're'Own",
+      "listed": "1",
+      "condition": "1: Retired",
+      "notes": "Full Damage not availabl"
+    },
+    {
+      "name": "Fencing",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": "1 set /16 pc each Good Condition"
+    },
+    {
+      "name": "Floor Mat",
+      "kind": "equipment",
+      "quantity": 135,
+      "category": "Pck1,Pck2, Pck3,Make're'Own",
+      "listed": "135",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Foam Machine",
+      "kind": "equipment",
+      "quantity": 3,
+      "category": "Pck2, Pck3,Make're'Own",
+      "listed": "4",
+      "condition": "3: Active, 1: In Repair",
+      "notes": "3 pcs working and 1 pc damage"
+    },
+    {
+      "name": "Giant Connect 4",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck2, Pck3,Make're'Own",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Garden Pool",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck2,Make're'Own",
+      "listed": "1",
+      "condition": "1: Retired",
+      "notes": "Full Damage"
+    },
+    {
+      "name": "Gifts Box Items",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Etertaiment Items",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": "Different gifts( cars, pens,mony pcket"
+    },
+    {
+      "name": "Small Glue Containe",
+      "kind": "equipment",
+      "quantity": 23,
+      "category": "Etertaiment Items",
+      "listed": "23",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Glue Bottels",
+      "kind": "consumable",
+      "quantity": 6,
+      "category": "Etertaiment Items",
+      "listed": "6",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Gorilla Sprinkler",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck2,Make're'Own",
+      "listed": "1",
+      "condition": "1: Retired",
+      "notes": "Full Dammage, not available"
+    },
+    {
+      "name": "Hair Brush",
+      "kind": "equipment",
+      "quantity": 92,
+      "category": "Etertaiment Items",
+      "listed": "92",
+      "condition": "1: Active",
+      "notes": "1 Box"
+    },
+    {
+      "name": "Happy Hop",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck3, Make'r'Own",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": "50% of good condition"
+    },
+    {
+      "name": "Hoop Pool",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck2, Make're'Own",
+      "listed": "1",
+      "condition": "1: Retired",
+      "notes": "Full Dammage, not available"
+    },
+    {
+      "name": "Ice Cream Mechine",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Make're'Own",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": "Ice Cream Mechine Stand & Table"
+    },
+    {
+      "name": "Milk Ice Cream",
+      "kind": "consumable",
+      "quantity": 0,
+      "category": "Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Ice Cream Corns",
+      "kind": "consumable",
+      "quantity": 0,
+      "category": "Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Ice Cream Cups",
+      "kind": "consumable",
+      "quantity": 0,
+      "category": "Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Ice Cream Spoons",
+      "kind": "consumable",
+      "quantity": 0,
+      "category": "Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Tissue",
+      "kind": "consumable",
+      "quantity": 0,
+      "category": "Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Garbage Bag",
+      "kind": "consumable",
+      "quantity": 0,
+      "category": "Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Staff Uniform",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Infinity Slide",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck3, Make're'Own",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": "70% Good Condition"
+    },
+    {
+      "name": "Little Seesaw",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Mirror",
+      "kind": "equipment",
+      "quantity": 89,
+      "category": "Etertaiment Items",
+      "listed": "89",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Monster Knockout",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Add Ons",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Music Pool",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Pck2, Make're'Own",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": "Replacement for(G,C,H pool)"
+    },
+    {
+      "name": "Painting Mirror with Colours",
+      "kind": "equipment",
+      "quantity": 8,
+      "category": "Painting",
+      "listed": "8",
+      "condition": "8: Active",
+      "notes": ""
+    },
+    {
+      "name": "Painting Stand",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Painting",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Place Mat",
+      "kind": "equipment",
+      "quantity": 400,
+      "category": "Etertaiment Items",
+      "listed": "400",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Plastic Sheet B/S",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Etertaiment Items",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Rainbow Sprinkler",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck2,Make're'Own",
+      "listed": "2",
+      "condition": "2: Retired",
+      "notes": "Full Damage after many repair"
+    },
+    {
+      "name": "Roller Coaster",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3,",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Sand & Water Table",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3,",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Shaded Pool",
+      "kind": "equipment",
+      "quantity": 3,
+      "category": "Pck1,Pck2, Pck3",
+      "listed": "3",
+      "condition": "3: Active",
+      "notes": "1pc in store and 2pcs in the truck"
+    },
+    {
+      "name": "Shark Pool with Sprinkler",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Pck1",
+      "listed": "2",
+      "condition": "1: Damaged, 1: Active",
+      "notes": "in repair"
+    },
+    {
+      "name": "Sharp Cards",
+      "kind": "equipment",
+      "quantity": 7,
+      "category": "Etertaiment Items",
+      "listed": "7",
+      "condition": "7: Active",
+      "notes": ""
+    },
+    {
+      "name": "Slide",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3,",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Sliipers",
+      "kind": "consumable",
+      "quantity": 61,
+      "category": "Sale/ Add Ons",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": "61Pcs, (47 Pcs Office, 14 Truck)"
+    },
+    {
+      "name": "Small Ceramic Paint",
+      "kind": "equipment",
+      "quantity": 17,
+      "category": "Etertaiment Items",
+      "listed": "17",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Small MiniSplash",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Pck3, Make're'Own",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Space Sprinkler",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Add Ons",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Sticky Stickers",
+      "kind": "consumable",
+      "quantity": 200,
+      "category": "Etertaiment Items",
+      "listed": "200",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Sunglasses Rental",
+      "kind": "equipment",
+      "quantity": 41,
+      "category": "Add Ons/ sale/ Rent",
+      "listed": "49",
+      "condition": "1: Active",
+      "notes": "(34 Pcs Office, 7Pcs Truck, 6pcs Sold &2Pcs Damage)"
+    },
+    {
+      "name": "Sunshade Pool",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Pck3,",
+      "listed": "2",
+      "condition": "1: Active, 1: In Repair",
+      "notes": "Still in repair"
+    },
+    {
+      "name": "Table Only",
+      "kind": "equipment",
+      "quantity": 5,
+      "category": "Pck3,Make're'Own",
+      "listed": "5",
+      "condition": "5: Active",
+      "notes": ""
+    },
+    {
+      "name": "Turbo Slide",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck2, Pck3, Make're'Own",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": "60% good condition"
+    },
+    {
+      "name": "Water Guns (5)",
+      "kind": "consumable",
+      "quantity": 2,
+      "category": "Make're'Own/ Sale",
+      "listed": "10",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Waterfall Wall",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": ""
+    },
+    {
+      "name": "Wooden Camel with Colour",
+      "kind": "equipment",
+      "quantity": 10,
+      "category": "Etertaiment Items",
+      "listed": "10",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Wooden Letter",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Painting",
+      "listed": "2",
+      "condition": "1: Active",
+      "notes": "The tow letters toghter"
+    },
+    {
+      "name": "Face Painting",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Etertaiment Items",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Sand bag",
+      "kind": "equipment",
+      "quantity": 5,
+      "category": "Pck1,Pck2,Pck3",
+      "listed": "5",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Sofa",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Winter",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": "IN STORE"
+    },
+    {
+      "name": "Table & 2 Chairs (set)",
+      "kind": "equipment",
+      "quantity": 2,
+      "category": "Pck1,Pck2,Pck3",
+      "listed": "2",
+      "condition": "2: Active",
+      "notes": "1 Table & 2pcs chair"
+    },
+    {
+      "name": "Small towels",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck1,Pck2,Pck3 Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Retired",
+      "notes": ""
+    },
+    {
+      "name": "Toys Box",
+      "kind": "equipment",
+      "quantity": 0,
+      "category": "Pck1,Pck2,Pck3 Make're'Own",
+      "listed": "Count to verify",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Ball-Pit",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Winter",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "Basketball inflatabale",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Winter",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    },
+    {
+      "name": "House",
+      "kind": "equipment",
+      "quantity": 1,
+      "category": "Winter",
+      "listed": "1",
+      "condition": "1: Active",
+      "notes": ""
+    }
+  ],
+  "usage": [
+    {
+      "item": 0,
+      "unit": "#001",
+      "event": "INV001",
+      "date": "2025-01-15"
+    },
+    {
+      "item": 0,
+      "unit": "#002",
+      "event": "INV001",
+      "date": "2025-01-15"
+    },
+    {
+      "item": 0,
+      "unit": "#003",
+      "event": "INV001",
+      "date": "2025-01-15"
+    },
+    {
+      "item": 1,
+      "unit": "#004",
+      "event": "INV001",
+      "date": "2025-01-15"
+    },
+    {
+      "item": 1,
+      "unit": "#005",
+      "event": "INV001",
+      "date": "2025-01-15"
+    },
+    {
+      "item": 0,
+      "unit": "#001",
+      "event": "INV002",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 0,
+      "unit": "#002",
+      "event": "INV002",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 0,
+      "unit": "#003",
+      "event": "INV002",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 1,
+      "unit": "#004",
+      "event": "INV002",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 1,
+      "unit": "#005",
+      "event": "INV002",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 2,
+      "unit": "#019",
+      "event": "INV004",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 2,
+      "unit": "#020",
+      "event": "INV004",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 2,
+      "unit": "#021",
+      "event": "INV004",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 3,
+      "unit": "#022",
+      "event": "INV004",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 4,
+      "unit": "#023",
+      "event": "INV004",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 5,
+      "unit": "#024",
+      "event": "INV004",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 6,
+      "unit": "#025",
+      "event": "INV004",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 0,
+      "unit": "#002",
+      "event": "INV005",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 0,
+      "unit": "#003",
+      "event": "INV005",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 1,
+      "unit": "#004",
+      "event": "INV005",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 1,
+      "unit": "#005",
+      "event": "INV005",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 2,
+      "unit": "#019",
+      "event": "INV005",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 2,
+      "unit": "#020",
+      "event": "INV005",
+      "date": "2026-09-12"
+    },
+    {
+      "item": 4,
+      "unit": "#023",
+      "event": "INV007",
+      "date": "2026-09-30"
+    },
+    {
+      "item": 5,
+      "unit": "#024",
+      "event": "INV007",
+      "date": "2026-09-30"
+    },
+    {
+      "item": 7,
+      "unit": "#026",
+      "event": "INV007",
+      "date": "2026-09-30"
+    },
+    {
+      "item": 0,
+      "unit": "#002",
+      "event": "INV007",
+      "date": "2026-09-30"
+    },
+    {
+      "item": 7,
+      "unit": "#026",
+      "event": "INV007",
+      "date": "2026-09-30"
+    }
+  ]
+}

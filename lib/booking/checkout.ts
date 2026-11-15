@@ -42,6 +42,7 @@ export async function readReceipt(store: ClubStore, id: string, confirm: string 
     date: booking.date,
     quote: typeof booking.quote === 'number' ? booking.quote : 0,
     payment: 'Simulated',
+    ...(booking.stockTracked ? { confirmed: true } : {}),
   };
 }
 

@@ -236,7 +236,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
             <p className="muted">{DEMO_GATEWAY_NOTE}</p>
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
             <button className="button dark wide" type="button" onClick={approve} disabled={pending}>
-              Simulate payment, {formatQar(lockedTotal)}
+              Simulate full payment, {formatQar(lockedTotal)}
             </button>
             <div className="gateway-actions">
               <button className="link-button" type="button" onClick={back}>Back to checkout</button>

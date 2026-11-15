@@ -1,3 +1,6 @@
+import { bookingDaySchedule, customerStock } from '../../operations/customer-stock';
+import { buildReservation } from '../../operations/fulfillment';
+import { demand } from '../../operations/stock';
 import { randomBytes } from 'node:crypto';
 import {POLICY_VERSION} from '../../domain/customer-policy';
 import {
@@ -37,17 +40,19 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
         date: duplicate.date,
         quote: typeof duplicate.quote === 'number' ? duplicate.quote : 0,
         payment: 'Simulated',
+        ...(duplicate.stockTracked ? { confirmed: true } : {}),
       },
     };
   }
+  const checkoutState = state.operations?.workbookUsage ? { ...state, stockBlocks: customerStock(state) } : state;
   const pkg = state.packages.find((item) => item.id === packageId);
-  if (!pkg || availability(state, date) !== 'Available') {
+  if (!pkg || availability(checkoutState, date) !== 'Available') {
     throw new StoreError('That date or package is no longer available.', 409);
   }
   const view = dataView(draft);
   if(view.get('termsAccepted')!=='yes'||view.get('policyVersion')!==POLICY_VERSION) throw new StoreError('Check the following box to accept the customer policy.',400);
   const issue = validDetails(view);
-  const quoted = bookingQuote(pkg, state, draft, date);
+  const quoted = bookingQuote(pkg, checkoutState, draft, date);
   if (issue || quoted.errors.length) throw new StoreError(issue || quoted.errors.join(' '), 409);
   if (total !== quoted.total) throw new StoreError('The total changed. Go back to review your booking.', 409);
   const fields = bookingDetails(view, quoted.delivery);
@@ -60,7 +65,7 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
   };
   const confirm = randomBytes(32).toString('base64url');
   const next = structuredClone(state);
-  next.bookings.push({
+  const booking: ClubState['bookings'][number] = {
     ...receipt,
     createdAt: new Date().toISOString(),
     confirmToken: confirm,
@@ -72,7 +77,19 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
     inventorySources: quoted.inventorySources,
     eventTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(view.get('eventTime') ?? '') ? view.get('eventTime')! : undefined,
     ...fields,
-  });
+  };
+  const ops = next.operations;
+  if (ops?.workbookUsage) {
+    // The demo simulates one full charge. Reserve atomically with the booking.
+    const now = Date.now();
+    const hold = buildReservation(next, ops, booking, bookingDaySchedule(date, booking.eventTime), demand(booking, ops), now);
+    ops.reservations.push(hold);
+    booking.stockTracked = true;
+    booking.status = 'Confirmed';
+    receipt.confirmed = true;
+    ops.activity.push({ id: id + ':checkout', at: new Date(now).toISOString(), actor: 'Website', text: 'Full payment simulated and stock reserved', bookingId: id });
+  }
+  next.bookings.push(booking);
   return { state: next, receipt, confirm, changed: true };
 }
 

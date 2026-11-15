@@ -18,7 +18,7 @@ export function DoneView({ receipt }: { receipt: BookingReceipt | null }) {
     <main id="main-content" tabIndex={-1} className="booking wrap">
       <div className="panel success">
         <span className="badge"><Icon name="check" /> Demo payment successful</span>
-        <h1>Booking received</h1>
+        <h1>{receipt.confirmed ? 'Demo booking confirmed' : 'Booking received'}</h1>
         <p><strong>{receipt.packageName}</strong>, <time dateTime={receipt.date}>{formatPartyDate(receipt.date)}</time></p>
         <p>Booking reference <strong>{receipt.id}</strong>, {formatQar(receipt.quote)}</p>
         <p>Payment: {receipt.payment}</p>

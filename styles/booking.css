@@ -442,17 +442,31 @@ a.cell-main:hover{text-decoration:underline}
 .invoice-amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ops-totals .invoice-balance { padding-top: 9px; border-top: 1px solid var(--line); color: #215e41; font-weight: 800; }
 
-.inventory-counts th[scope="row"] { text-align: start; }
+.inventory-counts-wrap { container-type: inline-size; }
+.inventory-counts { min-width: 0; table-layout: fixed; }
+.inventory-free-column { width: 5.5rem; }
+.inventory-count-column { width: 14rem; }
+.inventory-counts th, .inventory-counts td { vertical-align: middle; }
+.inventory-counts tr > :nth-child(2) { text-align: center; font-variant-numeric: tabular-nums; }
+.inventory-counts th[scope="row"] {
+  color: var(--ink);
+  font-size: inherit;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
 .inventory-counts th[scope="row"] small { display: block; color: var(--muted); font-weight: 500; }
 .inventory-counts .ops-form {
   display: grid;
-  grid-template-columns: minmax(3.5rem, 5rem) auto;
+  grid-template-columns: minmax(0, 1fr) 4rem;
   align-items: center;
-  justify-content: start;
   gap: .4rem;
+  min-width: 0;
   margin: 0;
 }
 .inventory-counts .ops-form input[type="number"] {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -461,9 +475,15 @@ a.cell-main:hover{text-decoration:underline}
   border-radius: .65rem;
   font: inherit;
   font-size: 1rem;
+  font-variant-numeric: tabular-nums;
 }
-.inventory-counts .ops-form button { min-height: 44px; }
-.inventory-counts .ops-form .notice { grid-column: 1 / -1; margin: 0; }
+.inventory-counts .ops-form button, .inventory-item-actions > .button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: .35rem;
+}
+.inventory-counts .ops-form .notice { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
 #stock-mappings { margin-block: 1rem; }
 #stock-mappings summary { cursor: pointer; font-weight: 800; }
 .inventory-search { max-width: 28rem; margin-block: .75rem; }
@@ -471,8 +491,15 @@ a.cell-main:hover{text-decoration:underline}
 .inventory-stock-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
 .inventory-stock-heading h2 { margin: 0; }
 .inventory-editor { margin-block: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: .75rem; }
-.inventory-item-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem; }
-.inventory-item-actions > .button { min-height: 44px; }
+.inventory-item-actions { display: grid; grid-template-columns: minmax(0, 1fr) 3.75rem; align-items: start; gap: .4rem; }
+@container (max-width: 420px) {
+  .inventory-free-column { width: 3.6rem; }
+  .inventory-count-column { width: 7.4rem; }
+  .inventory-counts th, .inventory-counts td { padding-inline: .35rem; }
+  .inventory-item-actions { grid-template-columns: minmax(0, 1fr); }
+  .inventory-counts .ops-form { grid-template-columns: minmax(0, 1fr) 3rem; }
+  .inventory-item-actions > .button { width: 3rem; justify-self: end; }
+}
 .booking-record-nav, .booking-record-nav > div, .booking-next-action {
   display: flex;
   align-items: center;
@@ -485,6 +512,25 @@ a.cell-main:hover{text-decoration:underline}
 .booking-next-action p { margin: 0; }
 .booking-time-row { display: contents; }
 .operations-desk section[id] { scroll-margin-top: 1rem; }
+.inventory-report { max-height: 24rem; overflow: auto; margin-block: .75rem; }
+.inventory-report thead { position: sticky; top: 0; z-index: 1; background: #f3f8f3; }
+
+.inventory-usage-totals { min-width: 0; }
+.inventory-usage-totals th[scope="row"] { color: var(--ink); text-transform: none; letter-spacing: normal; }
+.inventory-usage-totals tr > :not(:first-child), .inventory-usage-log tr > :nth-child(4) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-tabs { margin-bottom: 1rem; }
+.inventory-tabs a[aria-current="page"] { background: #dff2df; color: #215e41; border-color: #90ba9d; font-weight: 800; }
+.inventory-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; margin-block: .75rem; }
+.inventory-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-block: .75rem; }
+.inventory-pagination span { margin-inline-end: auto; color: var(--muted); font-size: .85rem; }
+.inventory-pagination button:disabled { opacity: .45; cursor: default; }
+
+.invoice-list th { background: #edf5ee; color: var(--ink); }
+.invoice-list th, .invoice-list td { vertical-align: middle; }
 
 /* Staff CMS: soft type. Marketing keeps the heavy weights; desk stays readable.
    Use 400/500/600 only — Avenir Next snaps odd weights (550/750) up to Demi/Bold. */

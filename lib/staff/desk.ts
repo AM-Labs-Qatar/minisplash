@@ -10,7 +10,8 @@ import {
 } from '../infrastructure/store/types';
 import { ADDONS, type CustomMenu, type PartyPackage } from '../domain/catalog';
 
-export const BOOKING_STATUSES = ['Requested', 'Confirmed', 'Completed', 'Cancelled'] as const;
+import { BOOKING_STATUSES } from '../domain/booking';
+export { BOOKING_STATUSES };
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 export const STAFF_DEMO_BOOKING_ID = 'MS-DEC0DECAFE';
 export const DASHBOARD_CONFLICT = 'The dashboard changed. Refresh before saving again.';
@@ -51,7 +52,7 @@ type AdminPatch = {
 const DEMO_DRAFT: Record<string, string[]> = {
   name: ['Lama Nasser'],
   location: ['87'],
-      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v1'],
+      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v2'],
   tel: ['+974 5555 0106'],
   email: ['lama@example.com'],
   area: ['West Bay'],

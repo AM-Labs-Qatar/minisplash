@@ -25,7 +25,7 @@ export function StockMappings({
   const unmapped = sources.filter((key) => !(recipes[key]?.length));
 
   return (
-    <section className="panel admin-form stock-mappings">
+    <section id="stock-mappings" className="panel admin-form stock-mappings">
       <h2>Stock used by bookings</h2>
       <p className="muted">Map each package or catalog item to the warehouse SKUs it consumes. Add missing SKUs on Inventory first.</p>
       {!sources.length ? (
