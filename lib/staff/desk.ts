@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { availability, bookingQuote, today, type AppState } from '../domain/booking';
 import { daySnapshot } from '../infrastructure/store/commands';
 import {
@@ -9,11 +10,21 @@ import {
   type DaySnapshot,
 } from '../infrastructure/store/types';
 import { ADDONS, type CustomMenu, type PartyPackage } from '../domain/catalog';
+import type { Operation } from '../operations/commands';
 
 import { BOOKING_STATUSES } from '../domain/booking';
 export { BOOKING_STATUSES };
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 export const STAFF_DEMO_BOOKING_ID = 'MS-DEC0DECAFE';
+const DEMO_SEED_IDS = [
+  STAFF_DEMO_BOOKING_ID,
+  'MS-AAA1110001',
+  'MS-BBB2220002',
+  'MS-CCC3330003',
+  'MS-DDD4440004',
+  'MS-EEE5550005',
+  'MS-FFF6660006',
+] as const;
 export const DASHBOARD_CONFLICT = 'The dashboard changed. Refresh before saving again.';
 
 export type DeskResult =
@@ -52,12 +63,20 @@ type AdminPatch = {
 const DEMO_DRAFT: Record<string, string[]> = {
   name: ['Lama Nasser'],
   location: ['87'],
-      house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v2'],
+  house: ['8'],
+  zone: ['54'],
+  termsAccepted: ['yes'],
+  policyVersion: ['minisplash-customer-policy-v2'],
   tel: ['+974 5555 0106'],
   email: ['lama@example.com'],
   area: ['West Bay'],
   pin: ['25.285447,51.531040'],
+  eventTime: ['15:00'],
 };
+
+function demoDraft(overrides: Record<string, string[]>): Record<string, string[]> {
+  return { ...DEMO_DRAFT, ...overrides };
+}
 
 export function staffDate(iso: string): string {
   return new Intl.DateTimeFormat('en-GB', {
@@ -74,9 +93,7 @@ export function staffMonthTitle(year: number, monthIndex: number): string {
   );
 }
 
-export function staffMoney(amount: number): string {
-  return `${new Intl.NumberFormat('en-QA').format(amount)} QAR`;
-}
+export { formatQar as staffMoney } from '../booking/wizard';
 
 export function holdState(state: ClubState): AppState {
   return {
@@ -188,20 +205,127 @@ export function patchCustom(custom: CustomMenu, edit: CustomEdit): CustomMenu {
 }
 
 export async function ensureDemoRequest(store: ClubStore): Promise<void> {
-  const loaded = await store.load();
-  if (loaded.state.bookings.length > 0) return;
-  const pkg = loaded.state.packages.find((item) => item.id === 'mini');
-  if (!pkg) return;
-  const date = shiftDate(today(), 14);
-  if (availability(loaded.state, date) !== 'Available') return;
-  const quoted = bookingQuote(pkg, loaded.state, DEMO_DRAFT, date);
-  if (quoted.errors.length) return;
-  await store.book(loaded.version, {
-    id: STAFF_DEMO_BOOKING_ID,
-    packageId: 'mini',
-    date,
-    draft: DEMO_DRAFT,
-    total: quoted.total,
+  let snapshot = await store.load();
+  const have = new Set(snapshot.state.bookings.map((booking) => booking.id));
+  if (DEMO_SEED_IDS.every((id) => have.has(id))) return;
+
+  const mini = snapshot.state.packages.find((item) => item.id === 'mini');
+  if (!mini) return;
+
+  // Give warehouse stock enough headroom for confirms in the in-memory desk.
+  const stocked = structuredClone(snapshot.state);
+  const ops = stocked.operations;
+  if (ops?.stock.length) {
+    for (const item of ops.stock) {
+      if (item.kind === 'equipment' && item.quantity < 10) item.quantity = 10;
+      if (item.kind === 'consumable' && item.quantity < 40) item.quantity = 40;
+    }
+    snapshot = await store.save(snapshot.version, stocked);
+  }
+
+  const party = (name: string, tel: string, email: string, area: string, extras: Record<string, string[]> = {}) =>
+    demoDraft({ name: [name], tel: [tel], email: [email], area: [area], ...extras });
+
+  async function bookOne(
+    id: string,
+    packageId: string,
+    daysAhead: number,
+    draft: Record<string, string[]>,
+  ): Promise<boolean> {
+    if (have.has(id)) return false;
+    snapshot = await store.load();
+    const pkg = snapshot.state.packages.find((item) => item.id === packageId);
+    if (!pkg) return false;
+    const date = shiftDate(today(), daysAhead);
+    if (availability(snapshot.state, date) !== 'Available') return false;
+    const quoted = bookingQuote(pkg, snapshot.state, draft, date);
+    if (quoted.errors.length) return false;
+    snapshot = await store.book(snapshot.version, { id, packageId, date, draft, total: quoted.total });
+    have.add(id);
+    return true;
+  }
+
+  async function run(operation: Operation): Promise<void> {
+    snapshot = await store.operate(operation, 'demo-seed');
+  }
+
+  const op = (operation: Record<string, unknown>): Operation => ({ id: randomUUID(), ...operation }) as Operation;
+
+  async function advance(id: string, steps: () => Promise<void>): Promise<void> {
+    try {
+      await steps();
+    } catch (error) {
+      console.error(`Mini Splash demo seed failed for ${id}`, error instanceof Error ? error.message : error);
+    }
+  }
+
+  const scheduleFor = (daysAhead: number) => {
+    const date = shiftDate(today(), daysAhead);
+    return {
+      eventTime: `${date}T15:00`,
+      delivery: `${date}T14:00`,
+      collection: `${date}T19:00`,
+    };
+  };
+
+  // 1) Fresh request — unscheduled
+  await bookOne(STAFF_DEMO_BOOKING_ID, 'mini', 14, party('Lama Nasser', '+974 5555 0106', 'lama@example.com', 'West Bay'));
+
+  // 2) Scheduled request — ready to confirm
+  await advance('MS-AAA1110001', async () => {
+    if (!(await bookOne('MS-AAA1110001', 'mini', 7, party('Sara Al-Kuwari', '+974 5555 0206', 'sara@example.com', 'The Pearl', { eventTime: ['16:00'] })))) return;
+    await run(op({ type: 'schedule', bookingId: 'MS-AAA1110001', schedule: scheduleFor(7) }));
+  });
+
+  // 3) Confirmed with stock reserved
+  await advance('MS-BBB2220002', async () => {
+    if (!(await bookOne('MS-BBB2220002', 'mini', 10, party('Omar Hassan', '+974 5555 0306', 'omar@example.com', 'Lusail')))) return;
+    await run(op({ type: 'schedule', bookingId: 'MS-BBB2220002', schedule: scheduleFor(10) }));
+    await run(op({ type: 'confirm', bookingId: 'MS-BBB2220002' }));
+  });
+
+  // 4) Confirmed + unpaid invoice
+  await advance('MS-CCC3330003', async () => {
+    if (!(await bookOne('MS-CCC3330003', 'mini', 5, party('Noor Saleh', '+974 5555 0406', 'noor@example.com', 'Al Sadd')))) return;
+    await run(op({ type: 'schedule', bookingId: 'MS-CCC3330003', schedule: scheduleFor(5) }));
+    await run(op({ type: 'confirm', bookingId: 'MS-CCC3330003' }));
+    await run(op({ type: 'invoice', bookingId: 'MS-CCC3330003', due: shiftDate(today(), 5) }));
+  });
+
+  // 5) Part-paid invoice
+  await advance('MS-DDD4440004', async () => {
+    if (!(await bookOne('MS-DDD4440004', 'mini', 12, party('Fatima Ibrahim', '+974 5555 0506', 'fatima@example.com', 'The Pearl', { eventTime: ['14:30'] })))) return;
+    await run(op({ type: 'schedule', bookingId: 'MS-DDD4440004', schedule: scheduleFor(12) }));
+    await run(op({ type: 'confirm', bookingId: 'MS-DDD4440004' }));
+    await run(op({ type: 'invoice', bookingId: 'MS-DDD4440004', due: shiftDate(today(), 12) }));
+    const total = snapshot.state.bookings.find((row) => row.id === 'MS-DDD4440004')?.quote ?? 0;
+    await run(op({
+      type: 'entry',
+      bookingId: 'MS-DDD4440004',
+      entry: { type: 'payment', amount: Math.round(total * 50), method: 'Bank transfer', reference: 'SEED-DEPOSIT-1' },
+    }));
+  });
+
+  // 6) Settled + packed for delivery
+  await advance('MS-EEE5550005', async () => {
+    if (!(await bookOne('MS-EEE5550005', 'mini', 3, party('Yousef Mansour', '+974 5555 0606', 'yousef@example.com', 'West Bay')))) return;
+    await run(op({ type: 'schedule', bookingId: 'MS-EEE5550005', schedule: scheduleFor(3) }));
+    await run(op({ type: 'confirm', bookingId: 'MS-EEE5550005' }));
+    await run(op({ type: 'invoice', bookingId: 'MS-EEE5550005', due: shiftDate(today(), 3) }));
+    const total = snapshot.state.bookings.find((row) => row.id === 'MS-EEE5550005')?.quote ?? 0;
+    await run(op({
+      type: 'entry',
+      bookingId: 'MS-EEE5550005',
+      entry: { type: 'payment', amount: Math.round(total * 100), method: 'Cash', reference: 'SEED-PAID-1' },
+    }));
+    await run(op({ type: 'fulfil', bookingId: 'MS-EEE5550005', phase: 'packed' }));
+  });
+
+  // 7) Cancelled
+  await advance('MS-FFF6660006', async () => {
+    if (!(await bookOne('MS-FFF6660006', 'mini', 21, party('Hessa Ali', '+974 5555 0706', 'hessa@example.com', 'Msheireb')))) return;
+    await run(op({ type: 'schedule', bookingId: 'MS-FFF6660006', schedule: scheduleFor(21) }));
+    await run(op({ type: 'cancel', bookingId: 'MS-FFF6660006' }));
   });
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useActionState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
+import { useActionToast } from '../../../../components/ui/toast';
 import { availability, dayStock, itemKey, packageAvailabilityDetails, sellableItems, type AppState } from '../../../../lib/domain/booking';
 import { daySnapshot, staffDate, staffMonthTitle, stageHolds, toggleHold } from '../../../../lib/staff/desk';
 import type { AvailabilityRequest } from '../../../../lib/infrastructure/store/types';
@@ -35,6 +35,7 @@ export function AvailabilityDesk({
   const [cursor, setCursor] = useState({ year: opened[0], month: opened[1] - 1 });
   const [selected, setSelected] = useState(todayIso);
   const [stateNote, submit, pending] = useActionState(saveAvailabilityAction, null satisfies DeskFormState);
+  useActionToast(stateNote);
   if (version !== seenVersion) {
     setSeenVersion(version);
     setChanges([]);
@@ -46,6 +47,7 @@ export function AvailabilityDesk({
   const dayStatus = availability(preview, selected);
   const past = selected < todayIso;
   const items = sellableItems(state).filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const pendingDates = useMemo(() => new Set(changes.map((change) => change.date)), [changes]);
   const tracked = [...new Set([
     ...Object.keys(state.daily),
     ...state.blocks.map((block) => block.date),
@@ -97,6 +99,7 @@ export function AvailabilityDesk({
                   className="staff-day"
                   data-staff-day={date}
                   data-day-status={dayTone(held)}
+                  data-edited={pendingDates.has(date) || undefined}
                   aria-label={`${staffDate(date)} · ${label}`}
                   aria-pressed={date === selected}
                   onClick={() => setSelected(date)}
@@ -147,7 +150,6 @@ export function AvailabilityDesk({
             </div>
           </form>
           {changes.length ? <p className="notice warn">Changes pending</p> : null}
-          <FormNote state={stateNote} />
         </section>
       </div>
       <div className="availability-packages">
@@ -242,11 +244,6 @@ export function AvailabilityDesk({
     </div>
     </>
   );
-}
-
-function FormNote({ state }: { state: DeskFormState }) {
-  if (!state) return null;
-  return <p className={state.ok ? 'notice' : 'notice warn'} role={state.ok ? 'status' : 'alert'}>{state.message}</p>;
 }
 
 function itemNote(id: string, stock: ReturnType<typeof dayStock>, short: boolean): string {

@@ -11,51 +11,77 @@ export function StockMappings({
   labels,
   version,
   initialSource,
+  scopeKeys,
 }: {
   stock: StockItem[];
   recipes: Record<string, Quantity[]>;
   labels: Record<string, string>;
   version: number;
   initialSource?: string;
+  scopeKeys?: string[];
 }) {
-  const sources = useMemo(
-    () => Object.keys(recipes).sort((a, b) => (labels[a] ?? a).localeCompare(labels[b] ?? b)),
-    [recipes, labels],
-  );
+  const sources = useMemo(() => {
+    const keys = scopeKeys?.length ? scopeKeys : Object.keys(recipes);
+    const withInitial = initialSource && !keys.includes(initialSource) ? [initialSource, ...keys] : keys;
+    return [...new Set(withInitial)].sort((a, b) => (labels[a] ?? a).localeCompare(labels[b] ?? b));
+  }, [recipes, labels, scopeKeys, initialSource]);
+
   const [selected, setSelected] = useState(initialSource && sources.includes(initialSource) ? initialSource : sources[0] ?? '');
-  const quantities = selected ? recipes[selected] ?? [] : [];
+  const active = sources.includes(selected) ? selected : sources[0] ?? '';
+  const quantities = active ? recipes[active] ?? [] : [];
   const unmapped = sources.filter((key) => !(recipes[key]?.length));
 
+  if (!sources.length) {
+    return (
+      <section id="stock-mappings" className="panel admin-form pkg-form stock-mappings">
+        <section className="pkg-section">
+          <h3>Stock</h3>
+          <p className="empty">No stock lines for this package yet.</p>
+        </section>
+      </section>
+    );
+  }
+
   return (
-    <section id="stock-mappings" className="panel admin-form stock-mappings">
-      <h2>Stock used by bookings</h2>
-      <p className="muted">Choose the equipment a booking uses and how many units it needs. Add new equipment from Inventory.</p>
-      {!sources.length ? (
-        <p className="empty">No stock mappings yet. Save packages or seed catalog stock first.</p>
-      ) : (
-        <>
-          {unmapped.length > 0 && (
-            <p className="notice warn" role="status">
-              {unmapped.length} mapping{unmapped.length === 1 ? '' : 's'} need stock components: {unmapped.slice(0, 5).map((key) => labels[key] ?? key).join(', ')}
-              {unmapped.length > 5 ? '…' : ''}.
-            </p>
-          )}
-          <label className="field">
-            Package item or add-on
-            <select value={selected} onChange={(event) => setSelected(event.target.value)}>
-              {sources.map((key) => (
-                <option key={key} value={key}>{labels[key] ?? key}{recipes[key]?.length ? '' : ' · unmapped'}</option>
-              ))}
-            </select>
-          </label>
-          {selected && (
-            <OperationForm key={selected} id={crypto.randomUUID()} operation="recipe" version={version} label="Save stock mapping">
-              <input type="hidden" name="source" value={selected} />
-              <MappingFields key={selected} stock={stock} quantities={quantities} />
-            </OperationForm>
-          )}
-        </>
-      )}
+    <section id="stock-mappings" className="panel admin-form pkg-form stock-mappings">
+      <section className="pkg-section">
+        <div className="pkg-section-head">
+          <h3>Stock</h3>
+          {unmapped.length > 0 ? <small className="pkg-warn">{unmapped.length} unmapped</small> : null}
+        </div>
+        <p className="muted pkg-hint">Equipment a booking uses, and how many units it needs.</p>
+        {unmapped.length > 0 ? (
+          <p className="notice warn" role="status">
+            {unmapped.slice(0, 5).map((key) => labels[key] ?? key).join(', ')}
+            {unmapped.length > 5 ? ', …' : ''} need stock components.
+          </p>
+        ) : null}
+        <div className="pkg-stock-tabs" role="tablist" aria-label="Stock lines">
+          {sources.map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              className={active === key ? 'pkg-pick on' : 'pkg-pick'}
+              aria-selected={active === key}
+              onClick={() => setSelected(key)}
+            >
+              {shortLabel(labels[key] ?? key)}
+              {recipes[key]?.length ? '' : ' ·'}
+            </button>
+          ))}
+        </div>
+      </section>
+      {active ? (
+        <OperationForm key={active} id={crypto.randomUUID()} operation="recipe" version={version} label="Save stock mapping">
+          <input type="hidden" name="source" value={active} />
+          <MappingFields key={active} stock={stock} quantities={quantities} />
+        </OperationForm>
+      ) : null}
     </section>
   );
+}
+
+function shortLabel(label: string): string {
+  return label.replace(/ · setup( supplies)?$/, '').replace(/^Tables & chairs for /, '');
 }

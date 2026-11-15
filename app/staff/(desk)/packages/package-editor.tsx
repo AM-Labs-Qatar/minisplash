@@ -1,8 +1,132 @@
 'use client';
-import {useState} from 'react';
-import type {PartyPackage,CustomMenu} from '../../../../lib/domain/catalog';
-import {PackageForm,CustomForm} from './package-forms';
-export function PackageEditor({packages,custom,version}:{packages:PartyPackage[];custom:CustomMenu;version:number}){
- const [selected,setSelected]=useState(packages[0]?.id??'pricing');
- return <><div className="staff-page-title"><h1>Packages</h1><p>Manage package content, pricing, recommended add-ons, and which warehouse SKUs each line uses.</p></div><div className="package-editor-tabs" role="tablist" aria-label="Package editors" onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const tabs=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));const current=tabs.indexOf(event.target as HTMLButtonElement);if(current<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(current+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next]?.focus();tabs[next]?.click();}}>{packages.map(pkg=><button type="button" role="tab" id={`tab-${pkg.id}`} aria-selected={selected===pkg.id} aria-controls={`editor-${pkg.id}`} key={pkg.id} onClick={()=>setSelected(pkg.id)}>{pkg.id==='custom'?'Make your own':`Package ${Number(pkg.no)}`}<small>{pkg.name}</small></button>)}<button type="button" role="tab" id="tab-pricing" aria-selected={selected==='pricing'} aria-controls="editor-pricing" onClick={()=>setSelected('pricing')}>Custom pricing<small>Items & extras</small></button></div>{packages.map(pkg=><section role="tabpanel" id={`editor-${pkg.id}`} aria-labelledby={`tab-${pkg.id}`} hidden={selected!==pkg.id} key={pkg.id}><PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version}/></section>)}<section role="tabpanel" id="editor-pricing" aria-labelledby="tab-pricing" hidden={selected!=='pricing'}><CustomForm key={version} custom={custom} version={version}/></section></>;
+
+import { useMemo, useState } from 'react';
+import type { CustomMenu, PartyPackage } from '../../../../lib/domain/catalog';
+import type { Quantity, StockItem } from '../../../../lib/operations/model';
+import { CustomForm, PackageForm } from './package-forms';
+import { StockMappings } from './stock-mappings';
+
+export function PackageEditor({
+  packages,
+  custom,
+  version,
+  stock,
+  recipes,
+  labels,
+  initialSource,
+}: {
+  packages: PartyPackage[];
+  custom: CustomMenu;
+  version: number;
+  stock: StockItem[];
+  recipes: Record<string, Quantity[]>;
+  labels: Record<string, string>;
+  initialSource?: string;
+}) {
+  const [selected, setSelected] = useState(tabForSource(initialSource, packages, custom) ?? packages[0]?.id ?? 'pricing');
+  const tabs = useMemo(
+    () => [
+      ...packages.map((pkg) => ({
+        id: pkg.id,
+        title: pkg.id === 'custom' ? 'Make your own' : `Package ${Number(pkg.no)}`,
+        subtitle: pkg.name,
+      })),
+      { id: 'pricing', title: 'Custom pricing', subtitle: 'Items & extras' },
+    ],
+    [packages],
+  );
+
+  const scopeKeys = useMemo(() => {
+    if (selected === 'pricing') {
+      return Object.keys(recipes).filter((key) => key.startsWith('item:'));
+    }
+    const pkg = packages.find((item) => item.id === selected);
+    if (!pkg) return [];
+    const names = new Set<string>([
+      ...pkg.fixed,
+      ...pkg.groups.flatMap((group) => group.options),
+    ]);
+    if (pkg.id === 'custom') {
+      for (const item of [...custom.basics, ...custom.features, ...custom.seating]) names.add(item.name);
+    }
+    return [`package:${pkg.id}`, ...[...names].map((name) => `item:${name}`)];
+  }, [selected, packages, custom, recipes]);
+
+  return (
+    <>
+      <div className="staff-page-title bookings-head">
+        <div>
+          <h1>Packages</h1>
+          <p>Edit one package at a time: content, price, and the stock it uses.</p>
+        </div>
+      </div>
+      <div
+        className="package-editor-tabs"
+        role="tablist"
+        aria-label="Package editors"
+        onKeyDown={(event) => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+          const current = buttons.indexOf(event.target as HTMLButtonElement);
+          if (current < 0) return;
+          event.preventDefault();
+          const next =
+            event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? buttons.length - 1
+                : (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+          buttons[next]?.focus();
+          buttons[next]?.click();
+        }}
+      >
+        {tabs.map((tab) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${tab.id}`}
+            aria-selected={selected === tab.id}
+            aria-controls={`editor-${tab.id}`}
+            key={tab.id}
+            onClick={() => setSelected(tab.id)}
+          >
+            {tab.title}
+            <small>{tab.subtitle}</small>
+          </button>
+        ))}
+      </div>
+      {packages.map((pkg) => (
+        <section role="tabpanel" id={`editor-${pkg.id}`} aria-labelledby={`tab-${pkg.id}`} hidden={selected !== pkg.id} key={pkg.id}>
+          <PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version} />
+          {selected === pkg.id ? (
+            <StockMappings
+              stock={stock}
+              recipes={recipes}
+              labels={labels}
+              version={version}
+              scopeKeys={scopeKeys}
+              initialSource={initialSource}
+            />
+          ) : null}
+        </section>
+      ))}
+      <section role="tabpanel" id="editor-pricing" aria-labelledby="tab-pricing" hidden={selected !== 'pricing'}>
+        <CustomForm key={version} custom={custom} version={version} />
+      </section>
+    </>
+  );
+}
+
+function tabForSource(source: string | undefined, packages: PartyPackage[], custom: CustomMenu): string | null {
+  if (!source) return null;
+  if (source.startsWith('package:')) {
+    const id = source.slice(8);
+    return packages.some((pkg) => pkg.id === id) ? id : null;
+  }
+  if (!source.startsWith('item:')) return null;
+  const name = source.slice(5);
+  const owner = packages.find((pkg) => pkg.fixed.some((item) => item === name) || pkg.groups.some((group) => group.options.some((item) => item === name)));
+  if (owner) return owner.id;
+  const priced = [...custom.basics, ...custom.features, ...custom.seating].some((item) => item.name === name);
+  return priced ? 'custom' : null;
 }

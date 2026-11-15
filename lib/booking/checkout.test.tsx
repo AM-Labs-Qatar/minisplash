@@ -31,8 +31,8 @@ function mini(overrides: Partial<BookingRequest> & { tel?: string } = {}): Booki
   };
 }
 
-describe('simulated checkout', () => {
-  it('replays the same booking id as one Simulated receipt', async () => {
+describe('checkout payment automation', () => {
+  it('replays the same booking id as one Card online receipt', async () => {
     const store = createMemoryStore();
     try {
       const request = mini();
@@ -46,7 +46,7 @@ describe('simulated checkout', () => {
           packageName: 'Mini Play',
           date: request.date,
           quote: 1250,
-          payment: 'Simulated',
+          payment: 'Card online',
         },
       });
       expect(second).toEqual(first);
@@ -58,8 +58,9 @@ describe('simulated checkout', () => {
       expect(JSON.stringify(loaded.state)).toContain(first.confirm);
       expect(JSON.stringify(publicState(loaded.state))).not.toContain(first.confirm);
       const after = await store.load();
-      expect(after.version).toBe(2);
+      expect(after.version).toBeGreaterThanOrEqual(3);
       expect(after.state.bookings.map((booking) => booking.id)).toEqual(['MS-AABBCCDDEE']);
+      expect(after.state.operations?.invoices[0]?.entries[0]).toMatchObject({ type: 'payment', method: 'Card online' });
     } finally {
       store.close();
     }
@@ -134,11 +135,11 @@ describe('simulated checkout', () => {
         packageName: 'Mini Play',
         date: first.date,
         quote: 1250,
-        payment: 'Simulated',
+        payment: 'Card online',
       });
       const html = renderToStaticMarkup(<DoneView receipt={receipt} />);
-      expect(html).toContain('Simulated');
-      expect(html).toContain('No money was charged.');
+      expect(html).toContain('Card online');
+      expect(html).toContain('Your booking and invoice are confirmed.');
       expect(html).not.toContain(otherPhone);
       expect(html).not.toContain('+974 5555 1234');
       expect(html).not.toContain('nora@example.com');

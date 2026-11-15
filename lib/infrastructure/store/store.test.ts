@@ -105,7 +105,7 @@ for (const [name, open] of openers()) {
           packageName: 'Mini Play',
           date: futureDate(),
           quote: 1250,
-          payment: 'Simulated',
+          payment: 'Pending',
         });
         expect(booked.state.bookings).toHaveLength(1);
         expect(booked.state.bookings[0]?.name).toBe('Sara');

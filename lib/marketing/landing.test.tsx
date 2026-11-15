@@ -44,7 +44,7 @@ describe('public landing', () => {
       expect(view.bookings).toEqual([{ date: '2026-12-01', items: ['slide'] }]);
       expect(saved.state.bookings[0]?.tel).toBe(PHONE);
 
-      const html = renderToStaticMarkup(<HomeView model={landingModel(view, '2026-11-08')} />);
+      const html = renderToStaticMarkup(<HomeView model={landingModel(view)} />);
       expect(html).not.toContain(PHONE);
       expect(html).not.toContain(EMAIL);
       expect(html).not.toContain('Nora');
@@ -77,8 +77,7 @@ describe('public landing', () => {
       packages: freshState().packages.map((pkg) => pkg.id === 'lets' ? { ...pkg, hidden: true } : pkg),
       blocks: [{ date: '2020-01-01' }, { date: '2026-12-24' }, { date: '2026-12-24' }],
     }), true);
-    const model = landingModel(state, '2026-11-08');
-    expect(model.closedDays).toEqual(['2026-12-24']);
+    const model = landingModel(state);
     expect(model.packages.map((pkg) => pkg.id)).toEqual(['mini', 'max', 'custom']);
     const html = renderToStaticMarkup(<HomeView model={model} />);
     expect(html).not.toContain('2026-12-24 is unavailable');

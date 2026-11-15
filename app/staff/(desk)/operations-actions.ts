@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireOperationsStaff } from '../../../lib/operations/access';
 import type { Operation } from '../../../lib/operations/commands';
 import { readOperation } from '../../../lib/operations/form';
+import { refundCardPayment } from '../../../lib/payments/settle';
 import { StoreError } from '../../../lib/infrastructure/store/types';
 import type { DeskFormState } from './actions';
 
@@ -16,6 +17,22 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
     enforceWritePermission(command);
     const expectedRaw = String(form.get('expectedVersion') ?? '').trim();
     const expectedVersion = expectedRaw ? Number(expectedRaw) : undefined;
+    if (command.type === 'entry' && command.entry.type === 'refund' && command.entry.paymentId) {
+      const snapshot = await store.load();
+      const invoice = snapshot.state.operations?.invoices.filter((row) => row.bookingId === command.bookingId).at(-1);
+      const payment = invoice?.entries.find((row) => row.id === command.entry.paymentId && row.type === 'payment');
+      if (payment?.method === 'Card online') {
+        const result = await refundCardPayment(store, {
+          bookingId: command.bookingId,
+          paymentId: payment.id,
+          amount: command.entry.amount,
+          reason: command.entry.reference,
+        });
+        if (!result.ok) return { ok: false, status: 409, message: result.message };
+        revalidatePath('/staff', 'layout');
+        return { ok: true, message: 'Card refund sent and recorded.' };
+      }
+    }
     await store.operate(command, actor, Date.now(), Number.isSafeInteger(expectedVersion) ? expectedVersion : undefined);
     revalidatePath('/staff', 'layout');
     savedDetails = command.type === 'stock-details';

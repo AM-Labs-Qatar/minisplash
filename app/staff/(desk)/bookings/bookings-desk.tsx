@@ -4,6 +4,11 @@ import { useState } from 'react';
 import { BOOKING_STATUSES } from '../../../../lib/domain/booking';
 
 import { bookingFilters, bookingQuery, visibleBookings, type BookingFilters, type BookingRow } from './booking-list';
+import { StatusChip } from './status-chip';
+
+function labelPhase(phase: string): string {
+  return phase.charAt(0).toUpperCase() + phase.slice(1);
+}
 
 export function BookingsDesk({
   initialFilters,
@@ -35,7 +40,9 @@ export function BookingsDesk({
       <div className="staff-page-title bookings-head">
         <div>
           <h1>Bookings</h1>
-          <p>{visible.length} shown · {requested} new · {confirmed} confirmed · {blocks} blocks</p>
+          <p>
+            {visible.length} shown, {requested} new, {confirmed} confirmed, {blocks} blocks
+          </p>
         </div>
       </div>
 
@@ -55,7 +62,9 @@ export function BookingsDesk({
             <select value={filter} onChange={(e) => update({ status: e.target.value })} aria-label="Status">
               <option value="all">All statuses</option>
               {BOOKING_STATUSES.map((status) => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>
+                  {status}
+                </option>
               ))}
             </select>
           </label>
@@ -63,7 +72,11 @@ export function BookingsDesk({
             <span className="visually-hidden">Package</span>
             <select value={packageFilter} onChange={(e) => update({ package: e.target.value })} aria-label="Package">
               <option value="all">All packages</option>
-              {packages.map((name) => <option key={name} value={name}>{name}</option>)}
+              {packages.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
           </label>
           <label className="field">
@@ -71,7 +84,9 @@ export function BookingsDesk({
             <select value={payment} onChange={(e) => update({ payment: e.target.value })} aria-label="Payment">
               <option value="all">All payments</option>
               {['Uninvoiced', 'Full payment simulated', 'Unpaid', 'Part paid', 'Overdue', 'Settled', 'Refund due', 'Void'].map((status) => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>
+                  {status}
+                </option>
               ))}
             </select>
           </label>
@@ -86,10 +101,10 @@ export function BookingsDesk({
           <label className="field">
             <span className="visually-hidden">Sort</span>
             <select value={sort} onChange={(e) => update({ sort: e.target.value })} aria-label="Sort">
-              <option value="date-asc">Date ↑</option>
-              <option value="date-desc">Date ↓</option>
-              <option value="name">Name A–Z</option>
-              <option value="amount-desc">Total ↓</option>
+              <option value="date-asc">Date ascending</option>
+              <option value="date-desc">Date descending</option>
+              <option value="name">Name A-Z</option>
+              <option value="amount-desc">Total high to low</option>
             </select>
           </label>
           <label className="field date-field">
@@ -112,52 +127,62 @@ export function BookingsDesk({
             <table className="table bookings-table">
               <thead>
                 <tr>
-                  <th scope="col">Party</th>
-                  <th scope="col">Package</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Booking</th>
                   <th scope="col">Customer</th>
-                  <th scope="col" className="num">Total</th>
+                  <th scope="col">Package</th>
+                  <th scope="col" className="num">
+                    Total
+                  </th>
+                  <th scope="col">Payment</th>
                   <th scope="col">Status</th>
-                  <th scope="col"><span className="visually-hidden">Open</span></th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map((row) => (
                   <tr key={row.id} data-booking-id={row.id}>
                     <td>
-                      <a className="cell-main" href={`/staff/bookings/${row.id}${query}`}>
-                        {row.when}
-                        <span className="cell-sub">{row.id}</span>
+                      <a className="cell-stack" href={`/staff/bookings/${row.id}${query}`}>
+                        <span className="cell-primary">{row.dateLabel}</span>
+                        {row.timeLabel ? <span className="cell-secondary">{row.timeLabel}</span> : null}
                       </a>
                     </td>
                     <td>
-                      <span className="cell-main">
-                        {row.packageName}
-                        <span className="cell-sub">{row.packageLabel}</span>
+                      <a className="cell-ref" href={`/staff/bookings/${row.id}${query}`}>
+                        {row.id}
+                      </a>
+                    </td>
+                    <td>
+                      <span className="cell-stack">
+                        <span className="cell-primary">{row.name || '-'}</span>
+                        {row.tel ? (
+                          <a className="cell-secondary cell-link" href={`tel:${row.tel.replace(/\s+/g, '')}`}>
+                            {row.tel}
+                          </a>
+                        ) : (
+                          <span className="cell-secondary">No phone</span>
+                        )}
                       </span>
                     </td>
                     <td>
-                      <span className="cell-main">
-                        {row.name || '—'}
-                        <span className="cell-sub">{row.tel || 'No phone'}</span>
-                      </span>
+                      <span className="cell-primary">{row.packageName || row.packageLabel}</span>
                     </td>
                     <td className="num">
-                      <span className="cell-main">
-                        {row.quote}
-                        <span className="cell-sub">
-                          {row.paymentStatus}
-                          {row.balance !== '—' ? ` · ${row.balance}` : ''}
-                        </span>
+                      <span className="cell-primary">{row.quote}</span>
+                    </td>
+                    <td>
+                      <span className="cell-stack">
+                        <StatusChip kind="payment" value={row.paymentStatus} />
+                        {row.balance ? <span className="cell-secondary">Due {row.balance}</span> : null}
                       </span>
                     </td>
                     <td>
-                      <span className="cell-main">
-                        {row.status}
-                        <span className="cell-sub ops-phase">{row.fulfillment}</span>
+                      <span className="cell-stack">
+                        <StatusChip kind="booking" value={row.status} />
+                        {row.fulfillment !== 'Unscheduled' ? (
+                          <span className="cell-secondary">{labelPhase(row.fulfillment)}</span>
+                        ) : null}
                       </span>
-                    </td>
-                    <td className="row-action">
-                      <a href={`/staff/bookings/${row.id}${query}`}>Open</a>
                     </td>
                   </tr>
                 ))}
