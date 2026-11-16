@@ -140,9 +140,9 @@ export function applyAdmin(state: ClubState, input: AdminRequest): ClubState {
   const stockOptions = packageStockOptions(ops);
   for (const pkg of input.packages) {
     const previous = state.packages.find(item => item.id === pkg.id);
-    const previousGroups = new Map(previous?.groups.map(group => [group.id, group.options]));
+    const previousGroups = new Map<string, readonly string[]>(previous?.groups.map(group => [group.id, group.options]));
     const additions = [
-      ...pkg.fixed.filter(name => !previous?.fixed.includes(name)),
+      ...pkg.fixed.filter(name => !previous?.fixed.some(item => item === name)),
       ...pkg.groups.flatMap(group => group.options.filter(name => !previousGroups.get(group.id)?.includes(name))),
     ];
     for (const name of new Set(additions)) {
