@@ -61,6 +61,14 @@ export default async function StaffOverview() {
       const action = bookingNextAction(booking, ops, date);
       return action ? [{ booking, action }] : [];
     });
+  const renderTask = ({ booking, action }: (typeof tasks)[number]) => (
+    <li key={booking.id}>
+      <a href={`/staff/bookings/${booking.id}${action[2]}`}>
+        <strong>{action[0]}</strong>
+        <span>{booking.name || booking.id} · {staffDate(booking.date)}</span>
+      </a>
+    </li>
+  );
   const activity = ops.activity.slice().reverse().slice(0, 8);
 
   const metrics = [
@@ -81,22 +89,20 @@ export default async function StaffOverview() {
         </div>
       </div>
 
-      <section className="panel overview-panel" aria-labelledby="booking-tasks">
+      <section className="panel overview-panel attention-panel" aria-labelledby="booking-tasks">
         <div className="overview-panel-head">
-          <h2 id="booking-tasks">Booking actions</h2>
+          <h2 id="booking-tasks">Needs attention <span className="attention-count">{tasks.length}</span></h2>
           <a href="/staff/bookings">View bookings</a>
         </div>
-        <ul className="overview-attention">
-          {tasks.slice(0, 8).map(({ booking, action }) => (
-            <li key={booking.id}>
-              <a href={`/staff/bookings/${booking.id}${action[2]}`}>
-                <strong>{action[0]}</strong>
-                <span>{booking.name || booking.id} · {staffDate(booking.date)}</span>
-              </a>
-            </li>
-          ))}
-          {!tasks.length && <li className="empty">No booking actions pending.</li>}
-        </ul>
+        {tasks.length ? (
+          <>
+            <ul className="attention-list">{tasks.slice(0, 4).map(renderTask)}</ul>
+            {tasks.length > 4 && <details className="attention-more">
+              <summary>Show {tasks.length - 4} more</summary>
+              <ul className="attention-list">{tasks.slice(4).map(renderTask)}</ul>
+            </details>}
+          </>
+        ) : <p className="empty">No booking actions pending.</p>}
       </section>
 
       <section className="ops-metrics" aria-label="Key metrics">

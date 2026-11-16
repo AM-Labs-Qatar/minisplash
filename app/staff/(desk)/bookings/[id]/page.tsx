@@ -72,14 +72,14 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           {booking.eventTime ? ` at ${booking.eventTime}` : ''}
         </p>
       </div>
-      <div className="booking-status-row" aria-label="Booking status">
+      <div className="booking-status-row" aria-label="Booking and payment status">
         <StatusChip kind="booking" value={booking.status} />
         <StatusChip kind="payment" value={billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced')} />
         <StatusChip kind="fulfillment" value={stage} />
       </div>
     </header>
     {nextAction && <section className="booking-next-action" aria-label="Next step">
-      <div><strong>{nextAction[0]}</strong><span>{nextAction[1]}</span></div>
+      <div><small className="booking-next-label">Next action</small><strong>{nextAction[0]}</strong><span>{nextAction[1]}</span></div>
       <a className="button small dark" href={nextAction[2]}>Open next step</a>
     </section>}
     <nav className="inventory-jump" aria-label="Booking sections">
@@ -162,10 +162,10 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {hold?.phase === 'returned' && <p>Equipment available after {new Date(hold.until).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} Qatar</p>}
       </section>
       <section className="panel" id="booking-payment"><h2>Invoice &amp; payments</h2>
-        <p>Issue an invoice and record the full outstanding balance when payment is received. Payment status updates separately from booking status.</p>
-        {booking.payment === 'Simulated' && <p className="muted">Website checkout simulated payment. Only record money actually received.</p>}
+        
+        {booking.payment === 'Simulated' && <p className="muted">Demo payment · Record funds when received.</p>}
         {(booking.payment === 'Pending' || booking.payment === 'Awaiting payment') && !(billing && billing.paid > 0) && (
-          <p className="muted">Card checkout is pending. The gateway webhook posts payment when it clears.</p>
+          <p className="muted">Awaiting card payment.</p>
         )}
         {invoice && billing && <>
           <div className="invoice-toolbar">
@@ -185,9 +185,6 @@ export default async function BookingDetail({ params, searchParams }: { params: 
               </OperationForm>
             </details>)}
           </div>}
-          {invoice.entries.some(row => row.method === 'Card online') && (
-            <p className="muted">Card online refunds go through the payment gateway, then this ledger.</p>
-          )}
         </>}
         {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
       </section>

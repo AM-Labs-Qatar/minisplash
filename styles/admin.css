@@ -14,3 +14,36 @@
 .item-search-select{display:grid;gap:5px;min-width:0}
 .item-search-select select{width:100%}
 .pkg-line-add{align-items:end}
+
+/* Staff overview and booking hierarchy */
+.overview-desk .attention-panel{border-color:#d7e7df;background:#f5faf7;padding:12px 16px}
+.attention-panel .overview-panel-head{margin-bottom:8px}
+.attention-panel h2{display:flex;align-items:center;gap:8px}
+.attention-count{min-width:24px;padding:2px 7px;border-radius:999px;background:#dcefe1;color:#24543c;text-align:center;font-size:.74rem;font-weight:800}
+.attention-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin:0;padding:0;list-style:none}
+.attention-list a{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;border-radius:7px;padding:6px 9px;text-decoration:none;background:#fff;line-height:1.35}
+.attention-list a:hover,.attention-list a:focus-visible{background:#e6f2e9}
+.attention-list strong{color:#214b3b;font-size:.85rem}
+.attention-list span{color:#56665d;font-size:.75rem;text-align:right;overflow-wrap:anywhere}
+.attention-more{margin-top:7px}
+.attention-more summary{font-size:.8rem;font-weight:700;color:#285842;cursor:pointer}
+.attention-more .attention-list{margin-top:6px;max-height:240px;overflow:auto}
+.operations-desk.booking-detail .booking-detail-head{border:1px solid #d5e7de;border-radius:15px;background:#edf7f1;padding:18px}
+.booking-detail .booking-ref{color:#285842;font-weight:800;letter-spacing:.05em}
+.booking-detail .booking-meta{color:#41584e}
+.booking-detail .booking-next-action{background:#fffae9;border-color:#ecdea9}
+.booking-detail .booking-next-label{display:block;color:#705819;font-size:.7rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.booking-detail .ops-grid>.panel{border-color:#dce7e1;border-top:3px solid #a4ccba}
+.booking-detail .ops-grid>.panel h2{padding-bottom:9px;margin-bottom:13px;border-bottom:1px solid #e2ebe6;color:#244938;font-weight:800}
+.booking-detail .booking-summary .booking-facts>div{background:#eff7f2}
+.booking-detail .booking-facts dt,.booking-detail .ops-totals dt{color:#52675c;font-size:.78rem;font-weight:750}
+.booking-detail .booking-facts dd,.booking-detail .ops-totals dd{font-weight:700}
+.booking-detail .booking-selections{border-radius:9px;background:#f7faf8;padding:10px 13px}
+.booking-detail .booking-selections h3{margin:0 0 5px;color:#244938}
+.booking-detail .booking-selections p{margin:3px 0;font-size:.85rem;line-height:1.4}
+.booking-detail .booking-time-row{border-radius:8px;background:#f1f7f3;padding:8px 10px}
+.booking-detail .ops-grid>.panel#booking-payment{border-top-color:#e0c46e}
+.booking-detail .invoice-balance{background:#fff5d5;padding:4px 6px}
+.booking-detail .booking-visit li[data-done=true]{background:#e9f5ed}
+.booking-detail .ops-form details summary,.booking-detail .ops-entries summary{font-weight:750;color:#285842}
+@media(max-width:700px){.attention-list{grid-template-columns:1fr}.operations-desk.booking-detail .booking-detail-head{padding:13px}}
