@@ -138,19 +138,21 @@ export function applyAdmin(state: ClubState, input: AdminRequest): ClubState {
   const next = structuredClone(state);
   const ops = next.operations ?? emptyOperations();
   const stockOptions = packageStockOptions(ops);
+  function mapAddition(name: string) {
+    const recipe = stockOptions.get(name);
+    if (!recipe) throw new StoreError(`${name} must be available in Inventory before it can be added.`, 400);
+    ops.recipes[`item:${name}`] = recipe;
+    next.operations = ops;
+  }
   for (const pkg of input.packages) {
     const previous = state.packages.find(item => item.id === pkg.id);
-    const previousGroups = new Map<string, readonly string[]>(previous?.groups.map(group => [group.id, group.options]));
-    const additions = [
-      ...pkg.fixed.filter(name => !previous?.fixed.some(item => item === name)),
-      ...pkg.groups.flatMap(group => group.options.filter(name => !previousGroups.get(group.id)?.includes(name))),
-    ];
-    for (const name of new Set(additions)) {
-      const recipe = stockOptions.get(name);
-      if (!recipe) throw new StoreError(`${name} must be available in Inventory before it can be added.`, 400);
-      ops.recipes[`item:${name}`] = recipe;
-      next.operations = ops;
-    }
+    const existing = new Set([...previous?.fixed ?? [], ...previous?.groups.flatMap(group => group.options) ?? []]);
+    const additions = [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)].filter(name => !existing.has(name));
+    for (const name of new Set(additions)) mapAddition(name);
+  }
+  for (const category of ['basics', 'features', 'seating'] as const) {
+    const existing = new Set(state.custom[category].map(item => item.name));
+    for (const item of input.custom[category]) if (!existing.has(item.name)) mapAddition(item.name);
   }
   next.packages = input.packages;
   next.custom = input.custom;

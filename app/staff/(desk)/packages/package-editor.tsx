@@ -113,7 +113,7 @@ export function PackageEditor({
         </section>
       ))}
       <section role="tabpanel" id="editor-pricing" aria-labelledby="tab-pricing" hidden={selected !== 'pricing'}>
-        <CustomForm key={version} custom={custom} version={version} />
+        <CustomForm key={version} custom={custom} version={version} stockOptions={stockOptions} />
       </section>
     </>
   );

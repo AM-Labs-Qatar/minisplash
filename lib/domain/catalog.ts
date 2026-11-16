@@ -77,7 +77,21 @@ export const FEATURED = {
 };
 
 export type PartyPackage = (typeof CATALOG)[number] & { offerPrice?: number; hidden?: boolean; recommendedAddons?: string[] };
-export type CustomMenu = typeof CUSTOM;
+export const CUSTOM_GROUPS = [
+  { id: 'basics', name: 'Party inflatables', min: 2, max: Infinity },
+  { id: 'features', name: 'Feature inflatables', min: 1, max: Infinity },
+  { id: 'seating', name: 'Tables and chairs', min: 0, max: 1 },
+] as const;
+
+export type CustomMenu = typeof CUSTOM & {
+  limits?: Partial<Record<(typeof CUSTOM_GROUPS)[number]['id'], { min: number; max: number }>>;
+};
+
+export function customChoiceGroups(menu: CustomMenu) {
+  return CUSTOM_GROUPS.map(group => ({
+    ...group, ...menu.limits?.[group.id], options: menu[group.id],
+  }));
+}
 
 export function packageOffer(pkg: PartyPackage): number | undefined {
   const offer = pkg.offerPrice;

@@ -44,6 +44,7 @@ export function quoteState(state: PublicClubState): AppState {
     blocks: state.blocks,
     daily: state.daily,
     stockBlocks: state.stockBlocks,
+    itemImages: state.itemImages,
     bookings: state.bookings.map((booking) => ({
       id: 'public',
       date: booking.date,

@@ -1,3 +1,4 @@
+import { ADDONS, GAMES } from '../../domain/catalog';
 import { customerStock } from '../../operations/customer-stock';
 import type { Operation } from '../../operations/commands';
 import { toPublicWarehouse, type PublicWarehouse } from '../../operations/booking-stock';
@@ -40,6 +41,7 @@ export type PublicBooking = {
 
 export type PublicClubState = Omit<ClubState, 'bookings' | 'operations'> & {
   bookings: PublicBooking[];
+  itemImages?: Record<string, string>;
   warehouse?: PublicWarehouse;
 };
 
@@ -133,7 +135,24 @@ export class StaleVersionError extends StoreError {
 }
 
 export function publicState(state: ClubState): PublicClubState {
+  const stock = state.operations?.stock ?? [];
+  const bySku = new Map(stock.map(item => [item.sku, item]));
+  const publicNames = new Set([
+    ...state.packages.filter(pkg => !pkg.hidden).flatMap(pkg => [
+      ...pkg.fixed, ...pkg.groups.flatMap(group => group.options),
+    ]),
+    ...[...state.custom.basics, ...state.custom.features, ...state.custom.seating, ...ADDONS].map(item => item.name),
+    ...GAMES,
+  ]);
+  const byName = new Map(stock.map(item => [item.name, item]));
+  const images = new Map<string, string>();
+  for (const name of publicNames) {
+    const mapped = state.operations?.recipes[`item:${name}`]?.map(part => bySku.get(part.sku)) ?? [];
+    const primary = mapped.find(item => item?.name === name) ?? byName.get(name) ?? mapped[0];
+    if (primary?.imageUrl) images.set(name, primary.imageUrl);
+  }
   return {
+    ...(images.size ? { itemImages: Object.fromEntries(images) } : {}),
     packages: state.packages,
     custom: state.custom,
     blocks: state.blocks,

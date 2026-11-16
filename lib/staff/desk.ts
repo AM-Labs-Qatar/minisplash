@@ -9,7 +9,7 @@ import {
   type ClubStore,
   type DaySnapshot,
 } from '../infrastructure/store/types';
-import { ADDONS, type CustomMenu, type PartyPackage } from '../domain/catalog';
+import { ADDONS, CUSTOM_GROUPS, type CustomMenu, type PartyPackage } from '../domain/catalog';
 import type { Operation } from '../operations/commands';
 
 import { BOOKING_STATUSES } from '../domain/booking';
@@ -41,6 +41,7 @@ export type PackageEdit = {
   offerPrice?: number | null;
   fixed: string[];
   groups: Record<string, string[]>;
+  choiceGroups?: PartyPackage["groups"];
   recommendedAddons?: string[];
 };
 
@@ -48,6 +49,7 @@ export type CustomEdit = {
   basics: number[];
   features: number[];
   seating: number[];
+  menu?: Pick<CustomMenu, "basics" | "features" | "seating" | "limits">;
   service: number;
   inside: number;
   outside: number;
@@ -60,22 +62,22 @@ type AdminPatch = {
   custom: ClubState['custom'];
 };
 
-const DEMO_DRAFT: Record<string, string[]> = {
-  name: ['Lama Nasser'],
-  location: ['87'],
-  house: ['8'],
-  zone: ['54'],
-  termsAccepted: ['yes'],
-  policyVersion: ['minisplash-customer-policy-v2'],
-  tel: ['+974 5555 0106'],
-  email: ['lama@example.com'],
-  area: ['West Bay'],
-  pin: ['25.285447,51.531040'],
-  eventTime: ['15:00'],
-};
-
-function demoDraft(overrides: Record<string, string[]>): Record<string, string[]> {
-  return { ...DEMO_DRAFT, ...overrides };
+function demoDraft(index: number, area: string, overrides: Record<string, string[]>): Record<string, string[]> {
+  // Synthetic fixture only. The pin is a rounded city-centre coordinate.
+  return {
+    name: [`Demo Customer ${index}`],
+    location: ['1'],
+    house: ['1'],
+    zone: ['1'],
+    termsAccepted: ['yes'],
+    policyVersion: ['minisplash-customer-policy-v2'],
+    tel: [String(50_000_000 + index)],
+    email: [`demo-${index}@example.test`],
+    area: [area],
+    pin: ['25.29,51.53'],
+    eventTime: ['15:00'],
+    ...overrides,
+  };
 }
 
 export function staffDate(iso: string): string {
@@ -165,7 +167,23 @@ export function patchPackage(packages: PartyPackage[], edit: PackageEdit): Party
     if(edit.recommendedAddons.some(name=>!allowed.has(name))) throw new StoreError('Choose listed add-ons.',400);
     next.recommendedAddons=[...new Set(edit.recommendedAddons)].slice(0,4);
   }
-  for (const group of next.groups) {
+  if (edit.choiceGroups) {
+    const ids = new Set<string>();
+    if (edit.choiceGroups.length > 30) throw new StoreError('Use up to 30 choice groups.', 400);
+    next.groups = edit.choiceGroups.map((group) => {
+      const label = group.name.trim();
+      const options = [...new Set(group.options)];
+      if (!/^(pool|ride|machine|inflatables|choice-[a-z0-9-]{1,40})$/.test(group.id)
+        || ids.has(group.id) || !label || label.length > 60
+        || !Number.isInteger(group.min) || !Number.isInteger(group.max)
+        || group.min < 0 || group.max < Math.max(1, group.min) || group.max > Math.min(20, options.length)) {
+        throw new StoreError('Give each choice group a name and valid pick limits for its items.', 400);
+      }
+      ids.add(group.id);
+      return { id: group.id, name: label, min: group.min, max: group.max, options,
+        item: current.groups.find(existing => existing.id === group.id)?.item ?? '' };
+    });
+  } else for (const group of next.groups) {
     const options = [...new Set(edit.groups[group.id] ?? [])];
     if (options.length < group.max) throw new StoreError(`Add at least ${group.max} options for ${group.name}.`, 400);
     group.options = options;
@@ -179,14 +197,28 @@ export function patchPackage(packages: PartyPackage[], edit: PackageEdit): Party
     next.price = edit.price;
     if (offer == null) delete next.offerPrice;
     else next.offerPrice = offer;
-    next.fixed = [...new Set(edit.fixed)];
   }
+  if (next.id !== 'custom' || edit.choiceGroups) next.fixed = [...new Set(edit.fixed)];
   return packages.map((pkg) => (pkg.id === edit.id ? next : pkg));
 }
 
 export function patchCustom(custom: CustomMenu, edit: CustomEdit): CustomMenu {
   const next = structuredClone(custom);
-  for (const key of ['basics', 'features', 'seating'] as const) {
+  for (const { id: key } of CUSTOM_GROUPS) {
+    if (edit.menu) {
+      const items = edit.menu[key];
+      const limits = edit.menu.limits?.[key];
+      if (!limits || !Number.isInteger(limits.min) || !Number.isInteger(limits.max)
+        || limits.min < 0 || limits.max < limits.min || limits.max > Math.min(20, items.length)
+        || (key === 'seating' && (limits.min !== 0 || limits.max > 1))
+        || new Set(items.map(item => item.name)).size !== items.length
+        || items.some(item => !item.name || !money(item.price))) {
+        throw new StoreError('Review the custom menu prices and pick limits.', 400);
+      }
+      next[key] = items;
+      (next.limits ??= {})[key] = limits;
+      continue;
+    }
     const prices = edit[key];
     if (prices.length !== next[key].length || prices.some((price) => !money(price))) {
       throw new StoreError('Invalid dashboard update.', 400);
@@ -223,8 +255,8 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
     snapshot = await store.save(snapshot.version, stocked);
   }
 
-  const party = (name: string, tel: string, email: string, area: string, extras: Record<string, string[]> = {}) =>
-    demoDraft({ name: [name], tel: [tel], email: [email], area: [area], ...extras });
+  const party = (index: number, area: string, extras: Record<string, string[]> = {}) =>
+    demoDraft(index, area, extras);
 
   async function bookOne(
     id: string,
@@ -269,24 +301,24 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
   };
 
   // 1) Fresh request — unscheduled
-  await bookOne(STAFF_DEMO_BOOKING_ID, 'mini', 14, party('Lama Nasser', '+974 5555 0106', 'lama@example.com', 'West Bay'));
+  await bookOne(STAFF_DEMO_BOOKING_ID, 'mini', 14, party(1, 'West Bay'));
 
   // 2) Scheduled request — ready to confirm
   await advance('MS-AAA1110001', async () => {
-    if (!(await bookOne('MS-AAA1110001', 'mini', 7, party('Sara Al-Kuwari', '+974 5555 0206', 'sara@example.com', 'The Pearl', { eventTime: ['16:00'] })))) return;
+    if (!(await bookOne('MS-AAA1110001', 'mini', 7, party(2, 'The Pearl', { eventTime: ['16:00'] })))) return;
     await run(op({ type: 'schedule', bookingId: 'MS-AAA1110001', schedule: scheduleFor(7) }));
   });
 
   // 3) Confirmed with stock reserved
   await advance('MS-BBB2220002', async () => {
-    if (!(await bookOne('MS-BBB2220002', 'mini', 10, party('Omar Hassan', '+974 5555 0306', 'omar@example.com', 'Lusail')))) return;
+    if (!(await bookOne('MS-BBB2220002', 'mini', 10, party(3, 'Lusail')))) return;
     await run(op({ type: 'schedule', bookingId: 'MS-BBB2220002', schedule: scheduleFor(10) }));
     await run(op({ type: 'confirm', bookingId: 'MS-BBB2220002' }));
   });
 
   // 4) Confirmed + unpaid invoice
   await advance('MS-CCC3330003', async () => {
-    if (!(await bookOne('MS-CCC3330003', 'mini', 5, party('Noor Saleh', '+974 5555 0406', 'noor@example.com', 'Al Sadd')))) return;
+    if (!(await bookOne('MS-CCC3330003', 'mini', 5, party(4, 'Al Sadd')))) return;
     await run(op({ type: 'schedule', bookingId: 'MS-CCC3330003', schedule: scheduleFor(5) }));
     await run(op({ type: 'confirm', bookingId: 'MS-CCC3330003' }));
     await run(op({ type: 'invoice', bookingId: 'MS-CCC3330003', due: shiftDate(today(), 5) }));
@@ -294,7 +326,7 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
 
   // 5) Part-paid invoice
   await advance('MS-DDD4440004', async () => {
-    if (!(await bookOne('MS-DDD4440004', 'mini', 12, party('Fatima Ibrahim', '+974 5555 0506', 'fatima@example.com', 'The Pearl', { eventTime: ['14:30'] })))) return;
+    if (!(await bookOne('MS-DDD4440004', 'mini', 12, party(5, 'The Pearl', { eventTime: ['14:30'] })))) return;
     await run(op({ type: 'schedule', bookingId: 'MS-DDD4440004', schedule: scheduleFor(12) }));
     await run(op({ type: 'confirm', bookingId: 'MS-DDD4440004' }));
     await run(op({ type: 'invoice', bookingId: 'MS-DDD4440004', due: shiftDate(today(), 12) }));
@@ -308,7 +340,7 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
 
   // 6) Settled + packed for delivery
   await advance('MS-EEE5550005', async () => {
-    if (!(await bookOne('MS-EEE5550005', 'mini', 3, party('Yousef Mansour', '+974 5555 0606', 'yousef@example.com', 'West Bay')))) return;
+    if (!(await bookOne('MS-EEE5550005', 'mini', 3, party(6, 'West Bay')))) return;
     await run(op({ type: 'schedule', bookingId: 'MS-EEE5550005', schedule: scheduleFor(3) }));
     await run(op({ type: 'confirm', bookingId: 'MS-EEE5550005' }));
     await run(op({ type: 'invoice', bookingId: 'MS-EEE5550005', due: shiftDate(today(), 3) }));
@@ -323,7 +355,7 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
 
   // 7) Cancelled
   await advance('MS-FFF6660006', async () => {
-    if (!(await bookOne('MS-FFF6660006', 'mini', 21, party('Hessa Ali', '+974 5555 0706', 'hessa@example.com', 'Msheireb')))) return;
+    if (!(await bookOne('MS-FFF6660006', 'mini', 21, party(7, 'Msheireb')))) return;
     await run(op({ type: 'schedule', bookingId: 'MS-FFF6660006', schedule: scheduleFor(21) }));
     await run(op({ type: 'cancel', bookingId: 'MS-FFF6660006' }));
   });

@@ -8,6 +8,7 @@ export type StockEditorItem = {
   name: string;
   kind: 'equipment' | 'consumable';
   low: number;
+  imageUrl?: string;
 };
 
 export function StockEditor({
@@ -71,6 +72,11 @@ export function StockEditor({
                 Low stock alert at
                 <input type="number" name="low" min={0} max={1000000} required defaultValue={item?.low ?? 0} />
               </label>
+              <label className="field">
+                Customer image URL
+                <input type="url" name="imageUrl" maxLength={2048} placeholder="https://…" defaultValue={item?.imageUrl} />
+              </label>
+              {item?.imageUrl && <img src={item.imageUrl} width={96} height={72} alt="Current customer image" />}
               {!item && (
                 <label className="field">
                   Starting stock count

@@ -1,5 +1,6 @@
 'use server';
 
+import { CUSTOM_GROUPS } from '../../../lib/domain/catalog';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -46,6 +47,14 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
   for (const [key, value] of form.entries()) {
     if (key.startsWith('group-') && typeof value === 'string') groups[key.slice('group-'.length)] = lines(value);
   }
+  const choiceGroups = form.has('choiceGroups') ? form.getAll('choiceGroupId').map(String).map(key => ({
+    id: key,
+    name: String(form.get(`choiceName-${key}`) ?? ''),
+    min: readMoney(form, `choiceMin-${key}`) ?? -1,
+    max: readMoney(form, `choiceMax-${key}`) ?? -1,
+    options: groups[key] ?? [],
+    item: '',
+  })) : undefined;
   return finish(
     await savePackageEdit(sharedClubStore(), version, {
       id,
@@ -57,6 +66,7 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
       offerPrice,
       fixed: form.has('fixed') ? lines(String(form.get('fixed') ?? '')) : [],
       groups,
+      choiceGroups,
       recommendedAddons:form.getAll('recommendedAddons').map(String),
     }),
     'Package saved.',
@@ -77,8 +87,19 @@ export async function saveCustomAction(_previous: DeskFormState, form: FormData)
   if (version == null || !basics || !features || !seating || service == null || inside == null || outside == null || games == null || chair == null) {
     return { ok: false, status: 400, message: 'Invalid dashboard update.' };
   }
+  const namesFor = (id: string) => form.getAll(`menu-${id}`).map(String);
+  const itemsFor = (id: string, prices: number[]) => namesFor(id).map((name, index) => ({ name, price: prices[index] ?? -1 }));
+  const menu = form.has('customMenu') ? {
+    basics: itemsFor('basics', basics),
+    features: itemsFor('features', features),
+    seating: itemsFor('seating', seating),
+    limits: Object.fromEntries(CUSTOM_GROUPS.map(({ id }) => [id, {
+      min: readMoney(form, `min-${id}`) ?? -1,
+      max: id === 'seating' ? Math.min(1, namesFor(id).length) : readMoney(form, `max-${id}`) ?? -1,
+    }])),
+  } : undefined;
   return finish(
-    await saveCustomEdit(sharedClubStore(), version, { basics, features, seating, service, inside, outside, games, chair }),
+    await saveCustomEdit(sharedClubStore(), version, { basics, features, seating, menu, service, inside, outside, games, chair }),
     'Build-your-own prices saved.',
   );
 }

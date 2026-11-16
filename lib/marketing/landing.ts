@@ -1,4 +1,4 @@
-import { packageOffer, type CustomMenu } from '../domain/catalog';
+import { customChoiceGroups, packageOffer, type CustomMenu } from '../domain/catalog';
 import { formatQar } from '../booking/wizard';
 import type { PublicClubState } from '../infrastructure/store/types';
 
@@ -63,7 +63,8 @@ export function packageCover(art: string): string {
 }
 
 function customFrom(settings: CustomMenu): number {
-  const basics = [...settings.basics].sort((left, right) => left.price - right.price).slice(0, 2);
-  const features = Math.min(...settings.features.map((item) => item.price));
-  return basics.reduce((sum, item) => sum + item.price, 0) + features + settings.service + Math.min(settings.inside, settings.outside);
+  const required = customChoiceGroups(settings).flatMap(group =>
+    [...group.options].sort((left, right) => left.price - right.price).slice(0, group.min),
+  );
+  return required.reduce((sum, item) => sum + item.price, 0) + settings.service + Math.min(settings.inside, settings.outside);
 }

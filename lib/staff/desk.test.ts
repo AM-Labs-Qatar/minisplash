@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { availability, today } from '../domain/booking';
+import { availability, bookingQuote, today } from '../domain/booking';
+import { quoteState } from '../booking/wizard';
+
 import { createMemoryStore } from '../infrastructure/store/memory-store';
 import { publicState, type BookingRequest } from '../infrastructure/store/types';
 import {
@@ -24,13 +26,13 @@ function party(total = 1250): BookingRequest {
     date: futureDate(),
     total,
     draft: {
-      name: ['Sara'],
+      name: ['Test Customer'],
       location: ['87'],
       house: ['8'], zone: ['54'], termsAccepted:['yes'], policyVersion:['minisplash-customer-policy-v2'],
-      tel: ['+974 5555 1234'],
-      email: ['sara@example.com'],
+      tel: [String(50_000_000)],
+      email: ['customer@example.test'],
       area: ['West Bay'],
-      pin: ['25.285447,51.531040'],
+      pin: ['25.29,51.53'],
     },
   };
 }
@@ -201,4 +203,32 @@ describe('staff desk writes', () => {
     }]);
     expect(toggleHold(once, before, '2026-11-22', 'day', 'day')).toEqual([]);
   });
+});
+
+it('publishes inventory images and enforces staff-defined package choices in the customer quote', async () => {
+  const store = createMemoryStore();
+  const imageUrl = 'https://example.com/splash.jpg';
+  const snapshot = await store.operate({
+    id: '12345678-1234-4234-8234-123456789abc', type: 'stock-details', openingCount: 2,
+    item: { sku: 'SPLASH', name: 'Splash tunnel', kind: 'equipment', low: 0, imageUrl },
+  }, 'Staff');
+  const pkg = snapshot.state.packages.find(item => item.id === 'mini')!;
+  const edit = {
+    ...pkg, hidden: false, fixed: [], groups: {},
+    choiceGroups: [{ id: 'choice-tunnel', name: 'Tunnels', item: '', min: 0, max: 1, options: ['Splash tunnel'] }],
+  };
+  expect(await savePackageEdit(store, snapshot.version, edit)).toMatchObject({ ok: true });
+  const published = await store.load();
+  const customer = quoteState(publicState(published.state));
+  const menu = customer.packages.find(item => item.id === 'mini')!;
+  expect(customer.itemImages?.['Splash tunnel']).toBe(imageUrl);
+  expect(bookingQuote(menu, customer, {}, futureDate()).errors).toEqual([]);
+  expect(bookingQuote(menu, customer, { 'opt-choice-tunnel': ['Splash tunnel'] }, futureDate()).items).toContain('splash-tunnel');
+  expect(published.state.operations?.recipes['item:Splash tunnel']).toEqual([{ sku: 'SPLASH', quantity: 1 }]);
+  expect(await savePackageEdit(store, published.version, {
+    ...edit, choiceGroups: [{ ...edit.choiceGroups[0], min: 1 }],
+  })).toMatchObject({ ok: true });
+  const required = quoteState(publicState((await store.load()).state));
+  expect(bookingQuote(required.packages.find(item => item.id === 'mini')!, required, {}, futureDate()).errors)
+    .toContain('Choose exactly 1 for Tunnels.');
 });

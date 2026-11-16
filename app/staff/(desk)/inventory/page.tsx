@@ -82,7 +82,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <input type="hidden" name="expected" value={item.quantity} />
               <input aria-label={`Stock count for ${name}, ${item.sku}`} name="quantity" type="number" inputMode="numeric" step={1} min={0} max={1000000} defaultValue={item.quantity} required />
             </OperationForm>
-              <StockEditor version={version} title={`Edit ${name}`} trigger="Edit" item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low }} />
+              <StockEditor version={version} title={`Edit ${name}`} trigger="Edit" item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low, imageUrl: item.imageUrl }} />
             </div></td>
           </>,
         };

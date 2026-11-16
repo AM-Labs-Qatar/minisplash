@@ -1,5 +1,5 @@
 import {englishDigits,qatarPhone,POLICY_VERSION} from './customer-policy';
-import { packageOffer, ADDONS, CATALOG, CUSTOM, FEATURED, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
+import { packageOffer, customChoiceGroups, ADDONS, CATALOG, CUSTOM, FEATURED, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
 import { warehouseCovers, type PublicWarehouse } from '../operations/booking-stock';
 
 declare const isoDateBrand: unique symbol;
@@ -50,6 +50,7 @@ export type AppState = {
   custom: CustomMenu;
   bookings: StoredBooking[];
   blocks: { date: string }[];
+  itemImages?: Record<string, string>;
   stockBlocks?: { baseline: string[]; days: Record<string, string[]> };
   daily: Record<string, { packages?: string[]; items?: string[] }>;
   /** When set, customer availability uses warehouse free quantity instead of exclusive item locks. */
@@ -101,11 +102,6 @@ const DELIVERY_AREAS: Record<'inside' | 'outside', string[]> = {
   inside: ['Al Bidda','Al Dafna','Al Hilal','Al Mamoura','Al Mansoura','Al Markhiya','Al Mirqab','Al Muntazah','Al Nasr','Al Sadd','Al Salata','Al Thumama','Bin Mahmoud','Bin Omran','Corniche','Duhail','Legtaifiya','Madinat Khalifa','Msheireb','Najma','Nuaija','Old Airport','Onaiza','Rawdat Al Khail','The Pearl','Umm Ghuwailina','West Bay','Other Doha'],
   outside: ['Abu Hamour','Abu Nakhla','Ain Khaled','Al Aziziyah','Al Gharrafa','Al Kharaitiyat','Al Khor','Al Rayyan','Al Ruwais','Al Sakhama','Al Shahaniya','Al Soudan','Al Waab','Al Wakrah','Al Wukair','Dukhan','Education City','Lusail','Mesaieed','Muaither','Rawdat Al Hamama','Simaisma','Umm Al Amad','Umm Qarn','Umm Salal Ali','Umm Salal Mohammed','Outside Doha'],
 };
-
-const WIZARD_GROUPS = [
-  { id: 'basics', name: 'Party inflatables', min: 2, max: Infinity },
-  { id: 'features', name: 'Feature inflatables', min: 1, max: Infinity },
-] as const;
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -183,14 +179,9 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
   }
 
   if (pkg.id === 'custom') {
-    const customGroups = [
-      ['basics', 'Party inflatables', 2],
-      ['features', 'Feature inflatables', 1],
-      ['seating', 'Tables and chairs', 0],
-    ] as const;
-    for (const [id, name, min] of customGroups) {
-      const options = settings[id];
-      const picks = group({ id, name, min, max: id === 'seating' ? 1 : Infinity, options });
+    for (const config of customChoiceGroups(settings)) {
+      const { options } = config;
+      const picks = group(config);
       for (const pick of picks) {
         const item = options.find((entry) => entry.name === pick);
         lines.push({ name: pick, amount: item!.price });
@@ -213,8 +204,8 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
     if (offer !== undefined && pkg.price !== null) {
       lines.push({ name: 'Package discount', amount: offer - pkg.price });
     }
-    pkg.groups.forEach(group);
   }
+  pkg.groups.forEach(group);
 
   lines.push({ name: pkg.id === 'custom' ? 'Refundable insurance' : 'Insurance', amount: pkg.insurance });
   const delivery = bookingDelivery(data, settings);
@@ -266,7 +257,7 @@ function openItem(stock: Stock, name: string, warehouse?: PublicWarehouse, date?
 
 function packageGroups(pkg: PartyPackage, settings: CustomMenu) {
   return pkg.id === 'custom'
-    ? WIZARD_GROUPS.map((group) => ({ ...group, options: settings[group.id].map((item) => item.name) }))
+    ? [...customChoiceGroups(settings).map(group => ({ ...group, options: group.options.map(item => item.name) })), ...pkg.groups]
     : pkg.groups;
 }
 
@@ -388,7 +379,7 @@ export function sellableItems(state: AppState): { id: string; name: string }[] {
     pkg.fixed.forEach(add);
     pkg.groups.forEach((group) => group.options.forEach(add));
   }
-  for (const option of [...state.custom.basics, ...state.custom.features, ...ADDONS]) add(option.name);
+  for (const option of [...state.custom.basics, ...state.custom.features, ...state.custom.seating, ...ADDONS]) add(option.name);
   return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 }
 

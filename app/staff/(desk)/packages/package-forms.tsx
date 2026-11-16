@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { useActionToast } from '../../../../components/ui/toast';
-import { ADDONS, FEATURED, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
+import { ADDONS, FEATURED, customChoiceGroups, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
 import { saveCustomAction, savePackageAction, type DeskFormState } from '../actions';
 import { LineList } from './line-list';
 
@@ -13,6 +13,9 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
     pkg.recommendedAddons ?? FEATURED[pkg.id as keyof typeof FEATURED] ?? [],
   );
   const [hidden, setHidden] = useState(Boolean(pkg.hidden));
+  const [groups, setGroups] = useState(pkg.groups);
+  const existingItems = [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)];
+  const menuOptions = [...new Set([...stockOptions, ...existingItems])].sort((a, b) => a.localeCompare(b));
 
   function toggleRecommended(name: string) {
     setRecommended((current) => {
@@ -81,27 +84,43 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
         </section>
       )}
 
-      {pkg.id !== 'custom' ? (
-        <section className="pkg-section">
-          <h3>Included</h3>
-          <p className="muted pkg-hint"><a href="/staff/inventory">Add new items in Inventory</a> before adding them to a package.</p>
-          <LineList name="fixed" label="Items in this package" initial={pkg.fixed} options={stockOptions} />
-        </section>
-      ) : null}
+      <input type="hidden" name="choiceGroups" value="yes" />
+      <section className="pkg-section">
+        <h3>Always included</h3>
+        <p className="muted pkg-hint"><a href="/staff/inventory">Add new items in Inventory</a> before adding them to a package.</p>
+        <LineList name="fixed" label="Included items" initial={pkg.fixed} options={menuOptions} />
+      </section>
 
-      {pkg.groups.map((group) => (
+      {groups.map(group => (
         <section className="pkg-section" key={group.id}>
-          <h3>{group.name}</h3>
-          <LineList
-            name={`group-${group.id}`}
-            label={`Customer picks ${group.max}`}
-            initial={group.options}
-            options={stockOptions}
-            required
-            maxLength={600}
-          />
+          <div className="pkg-section-head">
+            <h3>Customer choice group</h3>
+            <button type="button" className="button small light" onClick={() => setGroups(current => current.filter(item => item.id !== group.id))}>Remove group</button>
+          </div>
+          <input type="hidden" name="choiceGroupId" value={group.id} />
+          <label className="field">
+            Group name
+            <input name={`choiceName-${group.id}`} defaultValue={group.name} maxLength={60} required />
+          </label>
+          <div className="pkg-money-row">
+            <label className="field">
+              Minimum picks
+              <input type="number" name={`choiceMin-${group.id}`} defaultValue={group.min} min={0} max={20} required />
+            </label>
+            <label className="field">
+              Maximum picks
+              <input type="number" name={`choiceMax-${group.id}`} defaultValue={group.max} min={1} max={20} required />
+            </label>
+          </div>
+          <p className="muted pkg-hint">Set the minimum to 0 to make this group optional.</p>
+          <LineList name={`group-${group.id}`} label="Choice items" initial={group.options} options={menuOptions} />
         </section>
       ))}
+      <div className="pkg-actions">
+        <button type="button" className="button small light" disabled={groups.length >= 30} onClick={() => setGroups(current => [
+          ...current, { id: `choice-${crypto.randomUUID()}`, item: '', name: '', min: 0, max: 1, options: [] },
+        ])}>Add choice group</button>
+      </div>
 
       <section className="pkg-section">
         <div className="pkg-section-head">
@@ -137,7 +156,7 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
   );
 }
 
-export function CustomForm({ custom, version }: { custom: CustomMenu; version: number }) {
+export function CustomForm({ custom, version, stockOptions }: { custom: CustomMenu; version: number; stockOptions: string[] }) {
   const [state, action, pending] = useActionState(saveCustomAction, null satisfies DeskFormState);
   useActionToast(state);
   return (
@@ -147,9 +166,8 @@ export function CustomForm({ custom, version }: { custom: CustomMenu; version: n
         <h2>Custom pricing</h2>
         <p className="muted pkg-hint">Applies to new Make Your Own requests.</p>
       </section>
-      <PriceGroup title="Party inflatables" items={custom.basics.map((item, index) => ({ label: item.name, name: `basics-${index}`, value: item.price }))} />
-      <PriceGroup title="Feature inflatables" items={custom.features.map((item, index) => ({ label: item.name, name: `features-${index}`, value: item.price }))} />
-      <PriceGroup title="Seating" items={custom.seating.map((item, index) => ({ label: item.name, name: `seating-${index}`, value: item.price }))} />
+      <input type="hidden" name="customMenu" value="yes" />
+      {customChoiceGroups(custom).map(group => <CustomChoiceEditor key={group.id} group={group} stockOptions={stockOptions} />)}
       <PriceGroup
         title="Extras & delivery"
         items={[
@@ -166,6 +184,54 @@ export function CustomForm({ custom, version }: { custom: CustomMenu; version: n
         </button>
       </div>
     </form>
+  );
+}
+
+function CustomChoiceEditor({ group, stockOptions }: {
+  group: ReturnType<typeof customChoiceGroups>[number];
+  stockOptions: string[];
+}) {
+  const [items, setItems] = useState(group.options);
+  const [draft, setDraft] = useState('');
+  const [min, setMin] = useState(group.min);
+  const [max, setMax] = useState(Math.min(group.max, 20, items.length));
+  const choices = stockOptions.filter(name => !items.some(item => item.name === name));
+  return (
+    <section className="pkg-section">
+      <h3>{group.name}</h3>
+      {group.id !== 'seating' ? <div className="pkg-money-row">
+        <label className="field">Minimum picks
+          <input type="number" name={`min-${group.id}`} min={0} max={Math.min(20, items.length)} value={min} onChange={event => setMin(Number(event.target.value))} required />
+        </label>
+        <label className="field">Maximum picks
+          <input type="number" name={`max-${group.id}`} min={min} max={Math.min(20, items.length)} value={max} onChange={event => setMax(Number(event.target.value))} required />
+        </label>
+      </div> : <input type="hidden" name="min-seating" value={0} />}
+      <div className="pkg-price-list">
+        {items.map((item, index) => <div key={item.name} className="pkg-price-row">
+          <input type="hidden" name={`menu-${group.id}`} value={item.name} />
+          <label className="field">{item.name} (QAR)
+            <input type="number" name={`${group.id}-${index}`} min={0} max={100000} required defaultValue={item.price} />
+          </label>
+          <button type="button" className="button small light" aria-label={`Remove ${item.name}`} onClick={() => {
+            setItems(current => current.filter(row => row.name !== item.name));
+            setMax(current => Math.min(current, items.length - 1));
+            setMin(current => Math.min(current, items.length - 1));
+          }}>Remove</button>
+        </div>)}
+      </div>
+      <div className="pkg-line-add">
+        <select aria-label={`Add to ${group.name}`} value={draft} onChange={event => setDraft(event.target.value)}>
+          <option value="">Choose an inventory item</option>
+          {choices.map(name => <option key={name}>{name}</option>)}
+        </select>
+        <button type="button" className="button small light" disabled={!choices.includes(draft)} onClick={() => {
+          setItems(current => [...current, { name: draft, price: 0 }]);
+          if (max === items.length && max < 20) setMax(max + 1);
+          setDraft('');
+        }}>Add</button>
+      </div>
+    </section>
   );
 }
 

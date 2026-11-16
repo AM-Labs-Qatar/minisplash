@@ -19,7 +19,7 @@ export function readOperation(form: FormData): Operation {
     case 'stock-details': return {
       id, type: 'stock-details', originalSku: get('originalSku') || undefined,
       openingCount: form.has('openingCount') ? number('openingCount') : undefined,
-      item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low') },
+      item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low'), ...(form.has('imageUrl') ? { imageUrl: get('imageUrl') } : {}) },
     };
     case 'count': return { id, type: 'count', sku: get('sku').toUpperCase(), quantity: number('quantity'), expected: number('expected') };
     case 'movement': return { id, type: 'movement', sku: get('sku').toUpperCase(), quantity: number('quantity'), reason: get('reason'), bookingId: bookingId || undefined };

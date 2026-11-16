@@ -35,6 +35,10 @@ export function applyInventoryCommand(
     case 'stock': {
       const item = command.item;
       requireCondition(/^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(item.sku) && item.name.trim().length > 0 && item.name.length <= 100 && ['equipment', 'consumable'].includes(item.kind) && isQuantity(item.low), 'Enter a valid SKU, stock name, type and threshold.');
+      if (item.imageUrl) {
+        const url = URL.canParse(item.imageUrl) ? new URL(item.imageUrl) : null;
+        requireCondition(url?.protocol === 'https:' && !url.username && !url.password && item.imageUrl.length <= 2048, 'Enter a public HTTPS image URL.');
+      }
       const existing = ops.stock.find(row => row.sku === item.sku);
       if (command.type === 'stock-details') {
         if (!command.originalSku) {

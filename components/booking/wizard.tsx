@@ -6,7 +6,7 @@ import {POLICY_VERSION,englishDigits,qatarPhone} from '../../lib/domain/customer
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Addon, CustomMenu, PartyPackage } from '../../lib/domain/catalog';
-import { GAMES } from '../../lib/domain/catalog';
+import { customChoiceGroups, GAMES } from '../../lib/domain/catalog';
 import { placeBooking } from '../../app/book/actions';
 import {
   addonField,
@@ -397,7 +397,7 @@ function ItemsStep({
           <h3 id="package-lineup-heading">In this package</h3>
           <div className="line-items product-list">
             {pkg.fixed.map((item) => {
-              const src = productSrc(item);
+              const src = productSrc(item, state.itemImages);
               if (!src) return <span className="pill" key={item}>{item}</span>;
               return (
                 <figure key={item}>
@@ -442,11 +442,11 @@ export function AddonsStep({
         <>
           <h3 className="wizard-subtitle">Recommended add-ons</h3>
           <div className="addon-grid">
-            {recommended.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}
+            {recommended.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} />)}
           </div>
         </>
       ) : <p className="notice">No additional items are available for this date.</p>}
-      {selected.length ? <section className="selected-addons" aria-label="Added to your party"><h3 className="wizard-subtitle">Added to your party</h3><div className="selected-addon-list">{selected.map(item=><AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft}/>)}</div></section> : null}
+      {selected.length ? <section className="selected-addons" aria-label="Added to your party"><h3 className="wizard-subtitle">Added to your party</h3><div className="selected-addon-list">{selected.map(item=><AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft}/>)}</div></section> : null}
       {pkg.id === 'custom' ? (
         <>
           <fieldset className="choices">
@@ -471,13 +471,13 @@ export function AddonsStep({
               onDraft={onDraft}
             />
           ) : null}
-          <ChoiceGroup
-            group={{ id: 'seating', name: 'Tables and chairs', min: 0, max: 1, options: state.custom.seating }}
+          {state.custom.seating.length ? <ChoiceGroup
+            group={customChoiceGroups(state.custom)[2]}
             state={state}
             date={date}
             draft={draft}
             onDraft={onDraft}
-          />
+          /> : null}
           <label className="field addon-field">
             Extra chairs, {formatQar(state.custom.chair)} each
             <input
@@ -517,7 +517,7 @@ export function AddonsStep({
         <details className="all-addons">
           <summary>More add-ons ({other.length})</summary>
           <div className="addon-grid">
-            {other.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}
+            {other.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} />)}
           </div>
         </details>
       ) : null}
@@ -679,7 +679,7 @@ function ChoiceGroup({
   const key = `opt-${group.id}`;
   const selected = draft[key] ?? [];
   const full = Number.isFinite(group.max) && selected.length >= group.max;
-  const hint = group.min === group.max ? `Pick ${group.min}` : group.max === 1 ? 'Optional, pick one' : `Pick at least ${group.min}`;
+  const hint = group.min === group.max ? `Pick ${group.min}` : group.min === 0 ? `Optional, pick up to ${group.max}` : Number.isFinite(group.max) ? `Pick ${group.min}–${group.max}` : `Pick at least ${group.min}`;
   return (
     <fieldset className="choices">
       <legend>{group.item ? `${group.item}: ` : ''}{group.name} <small>{hint}</small></legend>
@@ -700,7 +700,7 @@ function ChoiceGroup({
           const unavailable = !itemOpenOn(state, date, choice.name);
           const checked = selected.includes(choice.name);
           const radio = group.max === 1;
-          const src = productSrc(choice.name);
+          const src = productSrc(choice.name, state.itemImages);
           return (
             <label className={src ? 'choice photo-choice' : 'choice'} key={choice.name}>
               {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop"/></span>}
@@ -741,11 +741,11 @@ export function addAddon(draft: WizardDraft, item: Addon): WizardDraft {
   return { ...withSingle(draft, field, next), termsAccepted: [] };
 }
 
-function AddonCard({ item, draft, onDraft }: { item: Addon; draft: WizardDraft; onDraft: (draft: WizardDraft) => void }) {
+function AddonCard({ item, draft, onDraft, images }: { item: Addon; draft: WizardDraft; onDraft: (draft: WizardDraft) => void; images?: AppState["itemImages"] }) {
   const field = addonField(item.name);
   const value = Number(single(draft, field));
   const selected = Number.isInteger(value) && value >= 1;
-  const src = productSrc(item.name);
+  const src = productSrc(item.name, images);
   const detail = offerDetail(item);
   const picture = src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop" /></span>;
   if (!selected) return (
@@ -833,12 +833,12 @@ export function CheckoutStep({
         </div>
       </div>
       <QuoteLines lines={lines} total={total} />
-      {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} item={item} draft={draft} onDraft={onDraft} />)}</div> : null}
+      {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} />)}</div> : null}
       <div className="last-extras">
         <h3>Optional add-ons</h3>
         <div className="quick-extras">
           {offers.map((item) => {
-            const src = productSrc(item.name);
+            const src = productSrc(item.name, state.itemImages);
             const detail = offerDetail(item);
             return (
               <button type="button" className="quick-addon" key={item.name} onClick={() => onDraft(addAddon(draft, item))}>
@@ -886,8 +886,8 @@ function QuoteLines({ lines, total }: { lines: QuoteLine[]; total: number }) {
 function itemGroups(pkg: PartyPackage, custom: CustomMenu): ItemGroup[] {
   if (pkg.id === 'custom') {
     return [
-      { id: 'basics', name: 'Party inflatables', min: 2, max: Number.POSITIVE_INFINITY, options: custom.basics },
-      { id: 'features', name: 'Feature inflatables', min: 1, max: Number.POSITIVE_INFINITY, options: custom.features },
+      ...customChoiceGroups(custom).filter(group => group.id !== 'seating' && group.max > 0),
+      ...pkg.groups,
     ];
   }
   return pkg.groups;
@@ -921,7 +921,8 @@ function omit(draft: WizardDraft, key: string): WizardDraft {
   return next;
 }
 
-export function productSrc(name: string): string | null {
+export function productSrc(name: string, images?: AppState["itemImages"]): string | null {
+  if (images && Object.hasOwn(images, name)) return images[name];
   if(name==='Water Filter') return '/assets/water-filter.svg';
   if (/^\d+ kids$/i.test(name) || name === 'Chair Only' || name === 'Table Only') return '/assets/table-6-chairs.png';
   const slug = name.toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
