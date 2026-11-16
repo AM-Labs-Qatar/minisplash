@@ -1,5 +1,7 @@
 import { bookingDaySchedule, customerStock } from '../../operations/customer-stock';
 import { buildReservation } from '../../operations/fulfillment';
+import { emptyOperations } from '../../operations/model';
+import { packageStockOptions } from '../../operations/package-stock';
 import { demand } from '../../operations/stock';
 import { randomBytes } from 'node:crypto';
 import {POLICY_VERSION} from '../../domain/customer-policy';
@@ -134,6 +136,22 @@ export function applyAdmin(state: ClubState, input: AdminRequest): ClubState {
     throw new StoreError('Invalid dashboard update.', 400);
   }
   const next = structuredClone(state);
+  const ops = next.operations ?? emptyOperations();
+  const stockOptions = packageStockOptions(ops);
+  for (const pkg of input.packages) {
+    const previous = state.packages.find(item => item.id === pkg.id);
+    const previousGroups = new Map(previous?.groups.map(group => [group.id, group.options]));
+    const additions = [
+      ...pkg.fixed.filter(name => !previous?.fixed.includes(name)),
+      ...pkg.groups.flatMap(group => group.options.filter(name => !previousGroups.get(group.id)?.includes(name))),
+    ];
+    for (const name of new Set(additions)) {
+      const recipe = stockOptions.get(name);
+      if (!recipe) throw new StoreError(`${name} must be available in Inventory before it can be added.`, 400);
+      ops.recipes[`item:${name}`] = recipe;
+      next.operations = ops;
+    }
+  }
   next.packages = input.packages;
   next.custom = input.custom;
   return next;

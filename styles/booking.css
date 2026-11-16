@@ -747,7 +747,7 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
 .pkg-chip-list li{display:inline-flex;align-items:center;gap:4px;padding:5px 8px 5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:.82rem}
 .pkg-chip-remove{border:0;background:transparent;color:var(--muted);font-size:1rem;line-height:1;cursor:pointer;padding:0 2px}
 .pkg-line-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.pkg-line-add input{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fff}
+.pkg-line-add select{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fff}
 .pkg-recommend,.pkg-stock-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .pkg-pick{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);padding:6px 11px;font:inherit;font-size:.8rem;cursor:pointer}
 .pkg-pick.on{background:#def1df;border-color:#4d8865;color:#215e41}

@@ -617,8 +617,10 @@ export function DetailsStep({
               onChange={(event) => onDraft(withSingle(draft, 'area', event.target.value), 'area')}
             >
               <option value=""></option>
-              {deliveryChoices(settings).flatMap((zone) => zone.areas).map((area) => (
-                <option key={area} value={area}>{area}</option>
+              {deliveryChoices(settings).map(({ zone, label, fee, areas }) => (
+                <optgroup key={zone} label={`${label} · ${formatQar(fee)} delivery`}>
+                  {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+                </optgroup>
               ))}
             </ThemedSelect>
             {errors.area ? <span id="error-area" className="field-error" role="alert">{errors.area}</span> : null}

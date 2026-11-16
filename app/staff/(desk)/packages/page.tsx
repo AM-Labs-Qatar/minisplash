@@ -1,4 +1,5 @@
 import { CUSTOM } from '../../../../lib/domain/catalog';
+import { packageStockOptions } from '../../../../lib/operations/package-stock';
 import { emptyOperations } from '../../../../lib/operations/model';
 import { loadStaffDesk } from '../actions';
 import { PackageEditor } from './package-editor';
@@ -39,6 +40,7 @@ export default async function StaffPackagesPage({ searchParams }: { searchParams
       custom={custom}
       version={snapshot.version}
       stock={ops.stock}
+      stockOptions={[...packageStockOptions(ops).keys()].sort((a, b) => a.localeCompare(b))}
       recipes={ops.recipes}
       labels={labels}
       initialSource={mapping}

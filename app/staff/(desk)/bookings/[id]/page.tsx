@@ -6,6 +6,8 @@ import { staffDate } from '../../../../../lib/staff/desk';
 import { loadStaffDesk } from '../../actions';
 import { OperationForm } from '../../operation-form';
 import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type BookingFilters } from '../booking-list';
+import { ScheduleFields } from './schedule-fields';
+import { bookingNextAction } from '../next-action';
 import { StatusChip } from '../status-chip';
 
 export default async function BookingDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Partial<BookingFilters>> }) {
@@ -42,13 +44,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
     hold?.phase === 'packed' ? 'Packed' :
     hold?.phase === 'reserved' ? 'Stock reserved' :
     schedule ? 'Schedule saved' : 'Awaiting schedule';
-  const nextAction = booking.status === 'Cancelled' || booking.status === 'Completed' ? null :
-    hold?.phase === 'returned' ? ['Complete booking', 'Return inspection is saved. Close the booking when your work is finished.', '#delivery-progress'] :
-    hold?.phase === 'collected' ? ['Inspect returned equipment', 'Record what came back ready, damaged or missing.', '#delivery-progress'] :
-    next ? [`Mark ${next}`, 'Update the booking when this step is done.', '#delivery-progress'] :
-    awaitingPayment && schedule ? ['Record full payment', 'Issue an invoice if needed and record the full balance to unlock confirmation.', '#booking-payment'] :
-    booking.status === 'Requested' && schedule ? ['Confirm and reserve stock', 'Confirmation checks stock and changes the request to Confirmed.', '#booking-schedule'] :
-    ['Save the schedule', 'Set the event, delivery and collection times.', '#booking-schedule'];
+  const nextAction = bookingNextAction(booking, ops, today());
   return <div className="operations-desk booking-detail">
     <nav className="booking-record-nav" aria-label="Booking navigation">
       <a className="crumb" href={`/staff/bookings${query}`}>← Back to bookings</a>
@@ -75,7 +71,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
     </header>
     {nextAction && <section className="booking-next-action" aria-label="Next step">
       <div><strong>{nextAction[0]}</strong><span>{nextAction[1]}</span></div>
-      <a className="button small dark" href={nextAction[2]}>Go to step</a>
+      <a className="button small dark" href={nextAction[2]}>Open next step</a>
     </section>}
     <nav className="inventory-jump" aria-label="Booking sections">
       <a href="#booking-schedule">Schedule</a><a href="#booking-payment">Invoice &amp; payments</a><a href="#delivery-progress">Delivery &amp; return</a><a href="#booking-activity">Activity</a>
@@ -107,12 +103,8 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       <section className="panel" id="booking-schedule"><h2>Schedule</h2>
         {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time?.replace('T', ' ')}</dd></div>)}</dl>}
         {canEdit && <>
-          <OperationForm id={randomUUID()} version={version} bookingId={id} operation="schedule" label="Save schedule">
-            <div className="field-grid">
-              <label className="field">Event start (Qatar)<input type="datetime-local" name="eventTime" required defaultValue={schedule?.eventTime ?? (booking.eventTime ? `${booking.date}T${booking.eventTime}` : '')} /></label>
-              <label className="field">Delivery<input type="datetime-local" name="delivery" required defaultValue={schedule?.delivery} /></label>
-              <label className="field">Collection<input type="datetime-local" name="collection" required defaultValue={schedule?.collection} /></label>
-            </div>
+          <OperationForm key={version} id={randomUUID()} version={version} bookingId={id} operation="schedule" label="Save schedule">
+            <ScheduleFields date={booking.date} eventTime={booking.eventTime} schedule={schedule} />
             <details><summary>Stock quantity options</summary><div className="field-grid">
               <label className="field">Stock quantities<select name="manual" defaultValue={booking.inventoryOverride ? 'yes' : 'no'}><option value="no">Keep current quantities</option><option value="mapping">Recalculate from stock mappings</option><option value="yes">Use quantities below</option></select></label>
               <label className="field full">Manual stock quantities, one SKU and quantity per line<textarea name="quantities" rows={3} placeholder="SLIDE-01, 1" defaultValue={currentItems?.map(row => `${row.sku}, ${row.quantity}`).join('\n')} /></label>

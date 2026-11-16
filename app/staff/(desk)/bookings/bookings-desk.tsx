@@ -44,6 +44,7 @@ export function BookingsDesk({
             {visible.length} shown, {requested} new, {confirmed} confirmed, {blocks} blocks
           </p>
         </div>
+        <a className="button small light" href="/staff/bookings/export">Export customers to Excel</a>
       </div>
 
       <section className="panel staff-bookings">

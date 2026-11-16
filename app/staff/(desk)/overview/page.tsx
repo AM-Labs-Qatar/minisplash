@@ -3,6 +3,7 @@ import { emptyOperations, invoiceBalance, money } from '../../../../lib/operatio
 import { availableStock } from '../../../../lib/operations/stock';
 import { staffDate, staffMoney } from '../../../../lib/staff/desk';
 import { loadStaffDesk } from '../actions';
+import { bookingNextAction } from '../bookings/next-action';
 import { StatusChip } from '../bookings/status-chip';
 
 export const metadata = { title: 'Overview · Staff desk' };
@@ -51,6 +52,15 @@ export default async function StaffOverview() {
     .filter((item) => item.kind === 'consumable' && availableStock(ops, item, now, now + 1, now) <= item.low)
     .slice(0, 6);
 
+  const tasks = [...state.bookings]
+    .sort((a, b) => {
+      const time = (booking: typeof a) => booking.schedule?.delivery ?? booking.date;
+      return time(a).localeCompare(time(b)) || a.id.localeCompare(b.id);
+    })
+    .flatMap(booking => {
+      const action = bookingNextAction(booking, ops, date);
+      return action ? [{ booking, action }] : [];
+    });
   const activity = ops.activity.slice().reverse().slice(0, 8);
 
   const metrics = [
@@ -70,6 +80,24 @@ export default async function StaffOverview() {
           <p>{staffDate(date)}, Qatar</p>
         </div>
       </div>
+
+      <section className="panel overview-panel" aria-labelledby="booking-tasks">
+        <div className="overview-panel-head">
+          <h2 id="booking-tasks">Booking actions</h2>
+          <a href="/staff/bookings">View bookings</a>
+        </div>
+        <ul className="overview-attention">
+          {tasks.slice(0, 8).map(({ booking, action }) => (
+            <li key={booking.id}>
+              <a href={`/staff/bookings/${booking.id}${action[2]}`}>
+                <strong>{action[0]}</strong>
+                <span>{booking.name || booking.id} · {staffDate(booking.date)}</span>
+              </a>
+            </li>
+          ))}
+          {!tasks.length && <li className="empty">No booking actions pending.</li>}
+        </ul>
+      </section>
 
       <section className="ops-metrics" aria-label="Key metrics">
         {metrics.map((card) => (
@@ -237,7 +265,7 @@ export default async function StaffOverview() {
 
         <section className="panel overview-panel">
           <div className="overview-panel-head">
-            <h2>Needs attention</h2>
+            <h2>Inventory and returns</h2>
           </div>
           <ul className="overview-attention">
             {lowStock.map((item) => (
