@@ -110,7 +110,7 @@ export type ClubStore = {
   save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
   book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
   setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
-  operate(command: Operation, actor: string, now?: number, expectedVersion?: number, photo?: string): Promise<ClubSnapshot>;
+  operate(command: Operation, actor: string, now?: number, expectedVersion?: number, photo?: string | string[]): Promise<ClubSnapshot>;
   getInventoryPhoto(id: string): Promise<string | null>;
   getBookingPhoto(bookingId: string, id: string): Promise<string | null>;
   putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void>;

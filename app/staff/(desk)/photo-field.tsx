@@ -1,62 +1,90 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 
-export function PhotoField({ label, capture }: { label: string; capture?: "environment" }) {
-  const [photo, setPhoto] = useState('');
-  const [status, setStatus] = useState('');
-  const request = useRef(0);
-  const source = useRef<HTMLInputElement>(null);
+const MAX_PHOTOS = 6;
 
-  async function resize(input: HTMLInputElement) {
-    const id = ++request.current;
-    setPhoto('');
-    setStatus('');
-    input.setCustomValidity('');
-    const file = input.files?.[0];
-    if (!file) return;
-    input.setCustomValidity('Wait for the photo to finish preparing.');
-    setStatus('Preparing photo…');
-    try {
-      if (file.size > 25_000_000) throw new Error();
-      const image = await createImageBitmap(file);
-      const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-      const context = canvas.getContext('2d');
-      if (!context) { image.close(); throw new Error(); }
+async function preparePhoto(file: File, limit: number): Promise<string> {
+  if (file.size > 25_000_000) throw new Error('Photo is too large.');
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Image processing is unavailable.');
+    for (const size of [1200, 960, 720, 540]) {
+      const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      image.close();
-      if (id !== request.current) return;
-      let jpeg = canvas.toDataURL('image/jpeg', 0.75).split(',')[1];
-      if (jpeg.length > 340_000) jpeg = canvas.toDataURL('image/jpeg', 0.5).split(',')[1];
-      if (jpeg.length > 340_000) throw new Error();
-      setPhoto(jpeg);
-      setStatus('Photo ready');
-      input.setCustomValidity('');
-    } catch {
-      if (id !== request.current) return;
-      input.setCustomValidity('Choose another photo or remove this attachment.');
-      setStatus('Could not open this photo. Choose a smaller JPG, PNG or WebP.');
+      for (const quality of [0.8, 0.65, 0.5]) {
+        const jpeg = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+        if (jpeg && jpeg.length <= limit) return jpeg;
+      }
+    }
+    throw new Error('Photo is too large.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function PhotoField({ label, multiple = false }: { label: string; multiple?: boolean }) {
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [status, setStatus] = useState('');
+  const preparing = useRef(false);
+  const busyInput = useRef<HTMLInputElement>(null);
+
+  async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (preparing.current || !files.length) return;
+    const slots = multiple ? MAX_PHOTOS - photos.length : 1;
+    if (files.length > slots) {
+      setStatus(multiple ? `Choose up to ${slots} more photos (six total).` : 'Choose one photo.');
+      return;
+    }
+    preparing.current = true;
+    busyInput.current?.setCustomValidity('Wait for the photos to finish preparing.');
+    setStatus('Preparing photos…');
+    try {
+      const prepared: string[] = [];
+      let failed = 0;
+      for (const file of files) {
+        try {
+          prepared.push(await preparePhoto(file, multiple ? 140_000 : 340_000));
+        } catch {
+          failed++;
+        }
+      }
+      if (prepared.length) setPhotos(current => multiple ? [...current, ...prepared] : prepared);
+      setStatus(failed ? `${failed} photo(s) could not be opened. Try exporting them as JPEG.` : '');
+    } finally {
+      preparing.current = false;
+      busyInput.current?.setCustomValidity('');
     }
   }
 
-  return <div>
-    <label className="field">{label}
-      <input ref={source} type="file" accept="image/*" capture={capture} onChange={event => void resize(event.currentTarget)} />
-    </label>
-    <input type="hidden" name="photo" value={photo} />
-    {photo && <img src={`data:image/jpeg;base64,${photo}`} width={96} height={72} style={{ objectFit: "contain" }} alt="Selected photo preview" />}
-    {status && <div>
-      <small role="status">{status}</small>
-      <button type="button" className="button small light" onClick={() => {
-        if (!source.current) return;
-        source.current.value = '';
-        void resize(source.current);
-      }}>Remove photo</button>
-    </div>}
-  </div>;
+  return <fieldset className="photo-picker">
+    <legend>{label}</legend>
+    <div className="photo-picker-actions">
+      <label className="button small light">Choose from Photos
+        <input ref={busyInput} type="file" accept="image/*" multiple={multiple} onChange={event => void addPhotos(event)} />
+      </label>
+      <label className="button small light">Take photo
+        <input type="file" accept="image/*" capture="environment" onChange={event => void addPhotos(event)} />
+      </label>
+    </div>
+    {photos.length > 0 && <div className="photo-gallery">{photos.map((jpeg, index) => <div key={index}>
+      <input type="hidden" name="photo" value={jpeg} />
+      <img src={`data:image/jpeg;base64,${jpeg}`} alt={`Selected photo ${index + 1}`} />
+      <button type="button" className="button small light" aria-label={`Remove photo ${index + 1}`}
+        onClick={() => { if (!preparing.current) setPhotos(current => current.filter((_, i) => i !== index)); }}>Remove</button>
+    </div>)}</div>}
+    <small role="status">{status || (multiple ? `${photos.length} of ${MAX_PHOTOS} photos` : '')}</small>
+  </fieldset>;
 }

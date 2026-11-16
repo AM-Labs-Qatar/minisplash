@@ -19,6 +19,7 @@ export function AvailabilityDesk({
   turnaround,
   shortfalls,
   stockNames,
+  bookings,
 }: {
   version: number;
   todayIso: string;
@@ -27,6 +28,7 @@ export function AvailabilityDesk({
   turnaround: number;
   shortfalls?: ReturnType<typeof customerStockReport>;
   stockNames: Record<string, string>;
+  bookings: { id: string; date: string; customer: string; packageName: string; status: string; time: string }[];
 }) {
   const [seenVersion, setSeenVersion] = useState(version);
   const [changes, setChanges] = useState<AvailabilityRequest['changes']>([]);
@@ -41,6 +43,17 @@ export function AvailabilityDesk({
     setChanges([]);
   }
   const preview = stageHolds(state, changes);
+  const bookingsByDate = useMemo(() => {
+    const result = new Map<string, typeof bookings>();
+    for (const booking of bookings) {
+      const day = result.get(booking.date);
+      if (day) day.push(booking);
+      else result.set(booking.date, [booking]);
+    }
+    for (const day of result.values()) day.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+    return result;
+  }, [bookings]);
+  const selectedBookings = bookingsByDate.get(selected) ?? [];
   const stock = dayStock(preview, selected);
   const missingStock = shortfalls?.days[selected] ?? shortfalls?.baseline;
   const itemShortfalls = new Map(Object.keys(missingStock ?? {}).filter(source => source.startsWith('item:')).map(source => [itemKey(source.slice(5)), source]));
@@ -91,6 +104,7 @@ export function AvailabilityDesk({
             {Array.from({ length: days }, (_, index) => {
               const date = iso(cursor.year, cursor.month, index + 1);
               const held = dayStock(preview, date);
+              const count = bookingsByDate.get(date)?.length ?? 0;
               const label = availability(preview, date) === 'Unavailable' && !held.closed ? 'No packages' : dayLabel(held);
               return (
                 <button
@@ -100,12 +114,12 @@ export function AvailabilityDesk({
                   data-staff-day={date}
                   data-day-status={dayTone(held)}
                   data-edited={pendingDates.has(date) || undefined}
-                  aria-label={`${staffDate(date)} · ${label}`}
+                  aria-label={`${staffDate(date)} · ${label} · ${count} ${count === 1 ? 'booking' : 'bookings'}`}
                   aria-pressed={date === selected}
                   onClick={() => setSelected(date)}
                 >
                   <b>{index + 1}</b>
-                  <small>{label}</small>
+                  <small>{count ? `${count} ${count === 1 ? 'booking' : 'bookings'}` : label}</small>
                 </button>
               );
             })}
@@ -116,6 +130,16 @@ export function AvailabilityDesk({
       <div className="availability-controls">
         <section className="panel daily-panel staff-day-summary">
           <h2>{staffDate(selected)}</h2>
+          <section className="calendar-day-bookings" aria-label="Bookings on selected date">
+            <h3>Bookings ({selectedBookings.length})</h3>
+            {selectedBookings.length ? <ul>{selectedBookings.map(booking => <li key={booking.id}>
+              <a href={`/staff/bookings/${booking.id}`}>
+                <strong>{booking.customer}</strong>
+                <span>{booking.packageName}{booking.time ? ' · ' + booking.time : ''}</span>
+                <small>{booking.status}</small>
+              </a>
+            </li>)}</ul> : <p>No bookings on this date.</p>}
+          </section>
           <div className="daily-controls">
             <label className="field">
               Manage date

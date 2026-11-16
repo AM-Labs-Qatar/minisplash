@@ -12,8 +12,8 @@ export type FulfillmentCommand =
   | { type: 'confirm'; bookingId: string }
   | { type: 'cancel' | 'complete'; bookingId: string }
   | { type: 'fulfil'; bookingId: string; phase: 'packed' | 'delivered' | 'collected' }
-  | { type: 'onsite'; bookingId: string; step: OnsiteStep; photoHash?: string }
-  | { type: 'remark'; bookingId: string; text: string; photoHash?: string }
+  | { type: 'onsite'; bookingId: string; step: OnsiteStep; photoHash?: string; photoCount?: number }
+  | { type: 'remark'; bookingId: string; text: string; photoHash?: string; photoCount?: number }
   | { type: 'return'; bookingId: string; items: Inspection[] };
 
 function editable(booking: ClubBooking | undefined): ClubBooking {
@@ -107,13 +107,13 @@ export function applyFulfillmentCommand(
       const visit = booking.visit ??= {};
       const next = onsiteSteps.find(step => !visit[step]);
       requireCondition(next === command.step, 'Complete the preceding party step first.', 409);
-      visit[command.step] = { id: command.id, at, actor, photo: Boolean(command.photoHash) };
+      visit[command.step] = { id: command.id, at, actor, photo: Boolean(command.photoHash), ...(command.photoCount ? { photoCount: command.photoCount } : {}) };
       return `Recorded ${onsiteLabels[command.step].toLowerCase()}`;
     }
     case 'remark': {
       requireCondition(booking, 'Booking was not found.', 404);
       requireCondition(command.text.length <= 1500 && (command.text.trim() || command.photoHash), 'Enter a note or attach a photo.');
-      (booking.remarks ??= []).push({ id: command.id, at, actor, text: command.text.trim(), photo: Boolean(command.photoHash) });
+      (booking.remarks ??= []).push({ id: command.id, at, actor, text: command.text.trim(), photo: Boolean(command.photoHash), ...(command.photoCount ? { photoCount: command.photoCount } : {}) });
       return 'Added staff remark';
     }
     case 'return':

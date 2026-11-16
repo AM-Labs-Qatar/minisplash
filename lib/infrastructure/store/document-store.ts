@@ -1,4 +1,4 @@
-import { inventoryImagePath } from '../../operations/evidence';
+import { bookingPhotoId, inventoryImagePath } from '../../operations/evidence';
 import { createHash } from 'node:crypto';
 import { applySummerCatalog } from '../../operations/summer-catalog';
 import { seedCatalogStock } from '../../operations/catalog-stock';
@@ -82,7 +82,7 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     async setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAvailability(state, input));
     },
-    async operate(command, actor, now = Date.now(), expectedVersion?: number, photo?: string): Promise<ClubSnapshot> {
+    async operate(command, actor, now = Date.now(), expectedVersion?: number, photo?: string | string[]): Promise<ClubSnapshot> {
       return inTx(async tx => {
         const current = await readOrSeed(tx);
         if (expectedVersion != null) {
@@ -92,12 +92,13 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
         const next = applyOperation(current.state, command, actor, now);
         if (next === current.state) return current;
         if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {
-          if (Boolean(photo) !== Boolean(command.photoHash)
-            || (photo && createHash('sha256').update(photo).digest('hex') !== command.photoHash)) {
+          if ((Array.isArray(photo) && (command.type === 'stock-details' || photo.length !== command.photoCount || photo.length < 2 || photo.length > 6))
+            || Boolean(photo) !== Boolean(command.photoHash)
+            || (photo && createHash('sha256').update(typeof photo === 'string' ? photo : JSON.stringify(photo)).digest('hex') !== command.photoHash)) {
             throw new StoreError('The photo could not be saved.', 400);
           }
           if (command.type === 'stock-details') {
-            if (photo) await tx.run('INSERT INTO inventory_photo (id, jpeg) VALUES (?, ?)', [command.id, photo]);
+            if (typeof photo === 'string') await tx.run('INSERT INTO inventory_photo (id, jpeg) VALUES (?, ?)', [command.id, photo]);
             if (command.item.imageUrl !== undefined && command.originalSku) {
               const previousImage = current.state.operations?.stock.find(item => item.sku === command.originalSku)?.imageUrl;
               const previousId = previousImage?.split('/').at(-1);
@@ -106,7 +107,10 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
               }
             }
           } else if (photo) {
-            await tx.run('INSERT INTO booking_photo (booking_id, id, jpeg) VALUES (?, ?, ?)', [command.bookingId, command.id, photo]);
+            const photos = typeof photo === 'string' ? [photo] : photo;
+            for (const [index, jpeg] of photos.entries()) {
+              await tx.run('INSERT INTO booking_photo (booking_id, id, jpeg) VALUES (?, ?, ?)', [command.bookingId, bookingPhotoId(command.id, index), jpeg]);
+            }
           }
         }
         await persist(tx, current.version, next);

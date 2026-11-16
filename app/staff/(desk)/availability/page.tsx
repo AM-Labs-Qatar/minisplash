@@ -21,6 +21,14 @@ export default async function StaffAvailabilityPage() {
       state={{ ...holdState(snapshot.state), stockBlocks: customerStockBlocks(shortfalls) }}
       shortfalls={shortfalls}
       stockNames={Object.fromEntries(ops.stock.map(item => [item.sku, item.name]))}
+      bookings={snapshot.state.bookings.filter(booking => booking.status !== 'Cancelled').map(booking => ({
+        id: booking.id,
+        date: booking.date,
+        customer: booking.name || booking.id,
+        packageName: booking.packageName || booking.packageId,
+        status: booking.status,
+        time: booking.schedule?.eventTime.slice(11, 16) || booking.eventTime || '',
+      }))}
       setup={ops.setup}
       turnaround={ops.turnaround}
     />

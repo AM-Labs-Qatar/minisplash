@@ -17,20 +17,28 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
   try {
     const command = readOperation(form);
     enforceWritePermission(command);
-    let photo: string | undefined;
+    let photo: string | string[] | undefined;
     if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {
-      const raw = form.get('photo');
-      if (raw) {
-        if (typeof raw !== 'string' || raw.length > 340_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
-          throw new StoreError('Choose a JPG, PNG or WebP photo up to 250 KB after resizing.', 400);
+      const photos = form.getAll('photo').filter(Boolean);
+      if (photos.length > (command.type === 'stock-details' ? 1 : 6)) {
+        throw new StoreError('Too many photos attached.', 400);
+      }
+      const limit = photos.length > 1 ? 140_000 : 340_000;
+      const images = photos.map(raw => {
+        if (typeof raw !== 'string' || raw.length > limit || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+          throw new StoreError('Choose a smaller photo.', 400);
         }
         const bytes = Buffer.from(raw, 'base64');
         if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes.at(-2) !== 255 || bytes.at(-1) !== 217) {
           throw new StoreError('Choose a valid photo.', 400);
         }
-        photo = raw;
-        command.photoHash = createHash('sha256').update(photo).digest('hex');
+        return raw;
+      });
+      if (images.length) {
+        photo = images.length === 1 ? images[0]! : images;
+        command.photoHash = createHash('sha256').update(typeof photo === 'string' ? photo : JSON.stringify(photo)).digest('hex');
         if (command.type === 'stock-details') command.item.imageUrl = inventoryImagePath(command.id);
+        else if (images.length > 1) command.photoCount = images.length;
       }
     }
     const expectedRaw = String(form.get('expectedVersion') ?? '').trim();
