@@ -26,3 +26,8 @@ CREATE TABLE IF NOT EXISTS booking_photo (
   jpeg TEXT NOT NULL,
   PRIMARY KEY (booking_id, id)
 );
+
+CREATE TABLE IF NOT EXISTS inventory_photo (
+  id TEXT PRIMARY KEY NOT NULL,
+  jpeg TEXT NOT NULL
+);

@@ -1,3 +1,4 @@
+import { inventoryImagePath } from '../../operations/evidence';
 import { createHash } from 'node:crypto';
 import { seedCatalogStock } from '../../operations/catalog-stock';
 import { applyOperation } from '../../operations/commands';
@@ -89,16 +90,31 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
         }
         const next = applyOperation(current.state, command, actor, now);
         if (next === current.state) return current;
-        if (command.type === 'onsite' || command.type === 'remark') {
+        if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {
           if (Boolean(photo) !== Boolean(command.photoHash)
             || (photo && createHash('sha256').update(photo).digest('hex') !== command.photoHash)) {
-            throw new StoreError('The booking photo could not be saved.', 400);
+            throw new StoreError('The photo could not be saved.', 400);
           }
-          if (photo) await tx.run('INSERT INTO booking_photo (booking_id, id, jpeg) VALUES (?, ?, ?)', [command.bookingId, command.id, photo]);
+          if (command.type === 'stock-details') {
+            if (photo) await tx.run('INSERT INTO inventory_photo (id, jpeg) VALUES (?, ?)', [command.id, photo]);
+            if (command.item.imageUrl !== undefined && command.originalSku) {
+              const previousImage = current.state.operations?.stock.find(item => item.sku === command.originalSku)?.imageUrl;
+              const previousId = previousImage?.split('/').at(-1);
+              if (previousId && previousImage === inventoryImagePath(previousId) && previousImage !== command.item.imageUrl) {
+                await tx.run('DELETE FROM inventory_photo WHERE id = ?', [previousId]);
+              }
+            }
+          } else if (photo) {
+            await tx.run('INSERT INTO booking_photo (booking_id, id, jpeg) VALUES (?, ?, ?)', [command.bookingId, command.id, photo]);
+          }
         }
         await persist(tx, current.version, next);
         return { state: next, version: current.version + 1 };
       });
+    },
+    async getInventoryPhoto(id) {
+      const row = await inTx(tx => tx.get('SELECT jpeg FROM inventory_photo WHERE id = ?', [id]));
+      return typeof row?.jpeg === 'string' ? row.jpeg : null;
     },
     async getBookingPhoto(bookingId, id) {
       const row = await inTx(tx => tx.get('SELECT jpeg FROM booking_photo WHERE booking_id = ? AND id = ?', [bookingId, id]));

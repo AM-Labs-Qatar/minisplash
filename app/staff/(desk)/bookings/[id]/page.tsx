@@ -8,7 +8,7 @@ import { OperationForm } from '../../operation-form';
 import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type BookingFilters } from '../booking-list';
 import { onsiteLabels, onsiteSteps } from '../../../../../lib/operations/evidence';
 import { SearchableItems } from '../../item-search';
-import { PhotoField } from './photo-field';
+import { PhotoField } from '../../photo-field';
 import { ScheduleFields } from './schedule-fields';
 import { bookingNextAction } from '../next-action';
 import { StatusChip } from '../status-chip';
@@ -145,7 +145,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         </OperationForm>}
         {onsite && <OperationForm key={onsite} id={randomUUID()} version={version} bookingId={id} operation="onsite" label={`Record ${onsiteLabels[onsite].toLowerCase()}`}>
           <input type="hidden" name="step" value={onsite} />
-          <PhotoField label={`${onsiteLabels[onsite]} photo (optional)`} />
+          <PhotoField capture="environment" label={`${onsiteLabels[onsite]} photo (optional)`} />
         </OperationForm>}
         {!!hold?.items.length && <details open={next === 'packed'}><summary>Reserved items ({hold.items.length})</summary>
           <SearchableItems rows={hold.items.map(row => ({ id: row.sku, text: `${stockName(row.sku)} ${row.sku}`, content: <p>{stockName(row.sku)} <b>× {row.quantity}</b></p> }))} />
@@ -194,7 +194,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       <section className="panel" id="booking-remarks"><h2>Staff remarks</h2>
         <OperationForm id={randomUUID()} version={version} bookingId={id} operation="remark" label="Add remark">
           <label className="field">Note<textarea name="remark" rows={3} maxLength={1500} placeholder="Describe what happened or which item was damaged" /></label>
-          <PhotoField label="Attach a photo (optional)" />
+          <PhotoField capture="environment" label="Attach a photo (optional)" />
         </OperationForm>
         <ul className="ops-list">{booking.remarks?.slice().reverse().map(remark => <li key={remark.id}>
           {remark.text && <p className="booking-remark-text">{remark.text}</p>}

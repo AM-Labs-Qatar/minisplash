@@ -7,3 +7,7 @@ export const onsiteLabels = {
 export type BookingEvidence = { id: string; at: string; actor: string; photo?: boolean };
 export type BookingVisit = Partial<Record<keyof typeof onsiteLabels, BookingEvidence>>;
 export type BookingRemark = BookingEvidence & { text: string };
+
+export function inventoryImagePath(id: string): string {
+  return `/inventory-image/${id}`;
+}

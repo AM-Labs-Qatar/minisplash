@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PhotoField } from '../photo-field';
 import { OperationForm } from '../operation-form';
 
 export type StockEditorItem = {
@@ -72,11 +73,11 @@ export function StockEditor({
                 Low stock alert at
                 <input type="number" name="low" min={0} max={1000000} required defaultValue={item?.low ?? 0} />
               </label>
-              <label className="field">
-                Customer image URL
-                <input type="url" name="imageUrl" maxLength={2048} placeholder="https://…" defaultValue={item?.imageUrl} />
-              </label>
-              {item?.imageUrl && <img src={item.imageUrl} width={96} height={72} alt="Current customer image" />}
+              <PhotoField label={item?.imageUrl ? 'Upload a replacement image' : 'Upload customer image (optional)'} />
+              {item?.imageUrl && <div>
+                <img src={item.imageUrl} width={96} height={72} style={{ objectFit: 'contain' }} alt="Current customer image" />
+                <label><input type="checkbox" name="removeImage" /> Remove current image</label>
+              </div>}
               {!item && (
                 <label className="field">
                   Starting stock count

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 
-export function PhotoField({ label }: { label: string }) {
+export function PhotoField({ label, capture }: { label: string; capture?: "environment" }) {
   const [photo, setPhoto] = useState('');
   const [status, setStatus] = useState('');
   const request = useRef(0);
@@ -46,9 +46,10 @@ export function PhotoField({ label }: { label: string }) {
 
   return <div>
     <label className="field">{label}
-      <input ref={source} type="file" accept="image/*" capture="environment" onChange={event => void resize(event.currentTarget)} />
+      <input ref={source} type="file" accept="image/*" capture={capture} onChange={event => void resize(event.currentTarget)} />
     </label>
     <input type="hidden" name="photo" value={photo} />
+    {photo && <img src={`data:image/jpeg;base64,${photo}`} width={96} height={72} style={{ objectFit: "contain" }} alt="Selected photo preview" />}
     {status && <div>
       <small role="status">{status}</small>
       <button type="button" className="button small light" onClick={() => {

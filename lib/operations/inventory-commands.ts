@@ -1,3 +1,4 @@
+import { inventoryImagePath } from './evidence';
 import type { ClubState } from '../infrastructure/store/types';
 import { requireCondition } from './guard';
 import type { Operations, StockItem, StockCondition } from './model';
@@ -6,7 +7,7 @@ import { availableStock, getStock, isQuantity } from './stock';
 export type InventoryCommand =
   | { type: 'condition'; sku: string; counts: StockCondition }
   | { type: 'stock'; item: Omit<StockItem, 'quantity'> }
-  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; openingCount?: number }
+  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; openingCount?: number; photoHash?: string }
   | { type: 'count'; sku: string; quantity: number; expected: number }
   | { type: 'movement'; sku: string; quantity: number; reason: string; bookingId?: string }
   | { type: 'resolve'; exceptionId: string; reason: string; retire: boolean };
@@ -35,7 +36,9 @@ export function applyInventoryCommand(
     case 'stock': {
       const item = command.item;
       requireCondition(/^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(item.sku) && item.name.trim().length > 0 && item.name.length <= 100 && ['equipment', 'consumable'].includes(item.kind) && isQuantity(item.low), 'Enter a valid SKU, stock name, type and threshold.');
-      if (item.imageUrl) {
+      if (command.type === 'stock-details' && command.photoHash) {
+        requireCondition(item.imageUrl === inventoryImagePath(command.id), 'The inventory photo reference is invalid.');
+      } else if (item.imageUrl) {
         const url = URL.canParse(item.imageUrl) ? new URL(item.imageUrl) : null;
         requireCondition(url?.protocol === 'https:' && !url.username && !url.password && item.imageUrl.length <= 2048, 'Enter a public HTTPS image URL.');
       }

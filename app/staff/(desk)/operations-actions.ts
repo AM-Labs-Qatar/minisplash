@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { inventoryImagePath } from '../../../lib/operations/evidence';
 import { requireOperationsStaff } from '../../../lib/operations/access';
 import type { Operation } from '../../../lib/operations/commands';
 import { readOperation } from '../../../lib/operations/form';
@@ -17,7 +18,7 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
     const command = readOperation(form);
     enforceWritePermission(command);
     let photo: string | undefined;
-    if (command.type === 'onsite' || command.type === 'remark') {
+    if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {
       const raw = form.get('photo');
       if (raw) {
         if (typeof raw !== 'string' || raw.length > 340_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
@@ -29,6 +30,7 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
         }
         photo = raw;
         command.photoHash = createHash('sha256').update(photo).digest('hex');
+        if (command.type === 'stock-details') command.item.imageUrl = inventoryImagePath(command.id);
       }
     }
     const expectedRaw = String(form.get('expectedVersion') ?? '').trim();
