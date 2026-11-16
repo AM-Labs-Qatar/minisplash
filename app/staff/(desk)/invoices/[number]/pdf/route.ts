@@ -10,7 +10,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ num
   const { state } = await store.load();
   const invoice = state.operations?.invoices.find(row => row.number === number);
   if (!invoice) return new Response('Invoice not found.', { status: 404 });
-  const pdf = await invoicePdf(invoice);
+  const booking = state.bookings.find(row => row.id === invoice.bookingId);
+  const pdf = await invoicePdf(invoice, booking?.inventorySources);
   return new Response(new Uint8Array(pdf), {
     headers: {
       'Content-Type': 'application/pdf',
