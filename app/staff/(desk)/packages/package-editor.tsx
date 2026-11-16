@@ -25,7 +25,13 @@ export function PackageEditor({
   labels: Record<string, string>;
   initialSource?: string;
 }) {
-  const coverOptions = stock.filter(item => item.imageUrl).map(item => item.name).sort((a, b) => a.localeCompare(b));
+  const archivedSkus = new Set(stock.filter(item => item.archived).map(item => item.sku));
+  const archivedNames = [...new Set([
+    ...stock.filter(item => item.archived && !stock.some(other => !other.archived && other.name === item.name)).map(item => item.name),
+    ...Object.entries(recipes).filter(([source, parts]) => source.startsWith('item:') && parts.some(part => archivedSkus.has(part.sku)))
+      .map(([source]) => source.slice(5)),
+  ])];
+  const coverOptions = stock.filter(item => !item.archived && item.imageUrl).map(item => item.name).sort((a, b) => a.localeCompare(b));
   const [selected, setSelected] = useState(tabForSource(initialSource, packages, custom) ?? packages[0]?.id ?? 'pricing');
   const tabs = useMemo(
     () => [
@@ -101,7 +107,7 @@ export function PackageEditor({
       </div>
       {packages.map((pkg) => (
         <section role="tabpanel" id={`editor-${pkg.id}`} aria-labelledby={`tab-${pkg.id}`} hidden={selected !== pkg.id} key={pkg.id}>
-          <PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version} stockOptions={stockOptions} coverOptions={coverOptions} />
+          <PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version} stockOptions={stockOptions} coverOptions={coverOptions} archivedNames={archivedNames} />
           {selected === pkg.id ? (
             <StockMappings
               stock={stock}
@@ -115,7 +121,7 @@ export function PackageEditor({
         </section>
       ))}
       {selected === 'create' && <section role="tabpanel" id="editor-create" aria-labelledby="tab-create">
-        <PackageForm pkg={blankPackage()} version={version} stockOptions={stockOptions} coverOptions={coverOptions} creating />
+        <PackageForm pkg={blankPackage()} version={version} stockOptions={stockOptions} coverOptions={coverOptions} archivedNames={archivedNames} creating />
       </section>}
       <section role="tabpanel" id="editor-pricing" aria-labelledby="tab-pricing" hidden={selected !== 'pricing'}>
         <CustomForm key={version} custom={custom} version={version} stockOptions={stockOptions} />

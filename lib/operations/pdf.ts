@@ -38,7 +38,7 @@ function itemNames(invoice: Invoice, sources: Source[]) {
   return [...names];
 }
 
-export function invoicePdf(invoice: Invoice, sources: Source[] = []): Promise<Buffer> {
+export function invoicePdf(invoice: Invoice, sources: Source[] = [], deliveryZone?: 'inside' | 'outside'): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin, bufferPages: true, info: { Title: invoice.number, Author: 'Mini Splash' } });
     const chunks: Buffer[] = [];
@@ -191,7 +191,14 @@ export function invoicePdf(invoice: Invoice, sources: Source[] = []): Promise<Bu
       y += height;
     }
     const charges = additionalRows.length ? [{ name: 'Add-ons', amount: sum(additionalRows) }, ...accountRows] : accountRows;
-    charges.forEach((charge, index) => chargeRow(charge, index + 1));
+    charges.forEach((charge, index) => {
+      if (!/^delivery to /i.test(charge.name)) {
+        chargeRow(charge, index + 1);
+        return;
+      }
+      const zone = deliveryZone ?? (charge.amount === 100 ? 'inside' : charge.amount === 150 ? 'outside' : undefined);
+      chargeRow({ ...charge, name: zone ? `Delivery ${zone} Doha` : 'Delivery' }, index + 1);
+    });
     y += 5;
 
     const ledgerRows = [

@@ -1,4 +1,6 @@
 'use client';
+
+import { warehouseItemArchived } from '../../lib/operations/booking-stock';
 import { PackagePrice } from './package-price';
 import {ThemedSelect} from '../ui/themed-select';
 import {POLICY_VERSION,englishDigits,qatarPhone} from '../../lib/domain/customer-policy';
@@ -434,8 +436,9 @@ export function AddonsStep({
   const all = [...menu.featured, ...menu.rest];
   const selected = all.filter(item => Number(single(draft, addonField(item.name))) > 0);
   const unselected = (item: Addon) => !Number(single(draft, addonField(item.name)));
-  const recommended = menu.featured.filter(unselected);
-  const other = menu.rest.filter(unselected);
+  const remaining = all.filter(unselected);
+  const recommended = remaining.slice(0, 4);
+  const other = remaining.slice(4);
   return (
     <>
       {recommended.length > 0 && (
@@ -694,6 +697,7 @@ function ChoiceGroup({
         ) : null}
         {group.options.map((option) => {
           const choice = choiceOf(option);
+          if (warehouseItemArchived(state.warehouse, choice.name)) return null;
           const unavailable = !itemOpenOn(state, date, choice.name);
           const checked = selected.includes(choice.name);
           const radio = group.max === 1;

@@ -9,6 +9,8 @@ export type StockEditorItem = {
   name: string;
   kind: 'equipment' | 'consumable';
   low: number;
+  lowStockAlerts?: boolean;
+  archived?: boolean;
   imageUrl?: string;
 };
 
@@ -53,6 +55,7 @@ export function StockEditor({
         {open && (
           <OperationForm key={item?.sku ?? 'add'} operation="stock-details" version={version} label={item ? 'Save changes' : 'Add item'}>
             {item && <input type="hidden" name="originalSku" value={item.sku} />}
+            <input type="hidden" name="inventorySettings" value="yes" />
             <div className="field-grid">
               <label className="field">
                 Item name
@@ -73,6 +76,13 @@ export function StockEditor({
                 Low stock alert at
                 <input type="number" name="low" min={0} max={1000000} required defaultValue={item?.low ?? 0} />
               </label>
+              <label className="field">
+                <span><input type="checkbox" name="lowStockAlerts" defaultChecked={item?.lowStockAlerts ?? item?.kind === 'consumable'} /> Low-stock alerts</span>
+              </label>
+              {item && <label className="field full">
+                <span><input type="checkbox" name="archived" defaultChecked={item.archived} /> Archive item</span>
+                <small>Hides it from active stock and new bookings. Find it under Archived items to restore it.</small>
+              </label>}
               <PhotoField label={item?.imageUrl ? 'Upload a replacement image' : 'Upload customer image (optional)'} />
               {item?.imageUrl && <div>
                 <img src={item.imageUrl} width={96} height={72} style={{ objectFit: 'contain' }} alt="Current customer image" />

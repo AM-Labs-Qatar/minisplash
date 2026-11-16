@@ -1,6 +1,6 @@
 import {englishDigits,qatarPhone,POLICY_VERSION} from './customer-policy';
 import { packageOffer, customChoiceGroups, ADDONS, CATALOG, CUSTOM, GAMES, packageRecommendations, type Addon, type CustomMenu, type PartyPackage } from './catalog';
-import { warehouseCovers, type PublicWarehouse } from '../operations/booking-stock';
+import { warehouseCovers, warehouseItemArchived, type PublicWarehouse } from '../operations/booking-stock';
 
 declare const isoDateBrand: unique symbol;
 
@@ -250,7 +250,7 @@ export function dayStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily' |
 
 function openItem(stock: Stock, name: string, warehouse?: PublicWarehouse, date?: string): boolean {
   const id = itemKey(name);
-  if (stock.items.has(id) || stock.unavailableSources.has('item:' + name) || stock.reserved.has(id)) return false;
+  if (warehouseItemArchived(warehouse, name) || stock.items.has(id) || stock.unavailableSources.has('item:' + name) || stock.reserved.has(id)) return false;
   if (!warehouse || !date) return true;
   return warehouseCovers(warehouse, [{ key: 'item:' + name, quantity: 1 }], date);
 }

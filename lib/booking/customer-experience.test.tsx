@@ -40,7 +40,7 @@ describe('restored customer experience',()=>{
   const render=(draft:Record<string,string[]>)=>renderToStaticMarkup(<AddonsStep pkg={pkg} state={state} date={date()} draft={draft} onDraft={()=>{}}/>);
   const html=render({[addonField(picked.name)]:['1']});
   const recommendations=html.split('Added to your party')[0]!;
-  expect((recommendations.match(/Add to party/g)||[])).toHaveLength(before.featured.length - 1);
+  expect((recommendations.match(/Add to party/g)||[])).toHaveLength(4);
   expect(recommendations).not.toContain(`>${picked.label||picked.name}</b>`);
   expect(html).toContain(`Remove ${picked.label||picked.name}`);
   expect(html).not.toContain('type="checkbox"');

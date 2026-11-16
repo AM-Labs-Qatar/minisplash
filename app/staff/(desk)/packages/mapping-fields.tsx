@@ -16,7 +16,7 @@ export function MappingFields({ stock, quantities }: { stock: StockItem[]; quant
         <div className="inventory-mapping-row" key={row.key}>
           <ItemSelect name="mappingSku" required value={row.sku} label="Choose a SKU"
             onChange={sku => setRows(current => current.map(item => item.key === row.key ? { ...item, sku } : item))}
-            options={stock.map(item => ({ value: item.sku, label: item.name }))} />
+            options={stock.filter(item => !item.archived || item.sku === row.sku).map(item => ({ value: item.sku, label: item.name }))} />
           <label className="field">
             Qty
             <input name="mappingQuantity" type="number" min={1} step={1} required defaultValue={row.quantity} />

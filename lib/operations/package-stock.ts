@@ -2,10 +2,11 @@ import type { Operations, Quantity } from './model';
 import { availableStock } from './stock';
 
 export function packageStockOptions(ops: Operations, now = Date.now()): Map<string, Quantity[]> {
-  const free = new Map(ops.stock.map(item => [item.sku, availableStock(ops, item, now, now + 1, now)]));
+  const free = new Map(ops.stock.filter(item => !item.archived).map(item => [item.sku, availableStock(ops, item, now, now + 1, now)]));
   const options = new Map<string, Quantity[]>();
   const names = new Map<string, string[]>();
   for (const item of ops.stock) {
+    if (item.archived) continue;
     names.set(item.name, [...(names.get(item.name) ?? []), item.sku]);
   }
   for (const [name, skus] of names) {

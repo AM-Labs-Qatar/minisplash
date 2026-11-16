@@ -8,6 +8,7 @@ import { OperationForm } from '../operation-form';
 import { InventoryUsage } from './usage';
 import { ConditionFields } from './condition-fields';
 import { StockCounts } from './stock-counts';
+import { hasLowStockAlert } from '../../../../lib/operations/model';
 import { StockEditor } from './stock-editor';
 
 const seatingNames = new Set(CUSTOM.seating.map(item => item.name));
@@ -29,7 +30,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const rows = ops.stock
     .filter(stock => matchesItem(stock.name + " " + stock.sku))
     .filter(item => !focusedStock || item.sku === focusedStock.sku)
-    .filter(item => view !== 'low' || (item.kind === 'consumable' && available(item) <= item.low))
+    .filter(item => active !== 'stock' || (view === 'archived' ? item.archived : !item.archived))
+    .filter(item => view !== 'low' || hasLowStockAlert(item, available(item)))
     .sort((a, b) => itemLabel(a.name).localeCompare(itemLabel(b.name), undefined, { numeric: true }));
   const stockBySku = new Map(ops.stock.map(item => [item.sku, itemLabel(item.name)]));
   const packageNames = new Map(state.packages.map(pkg => [pkg.id, pkg.name]));
@@ -62,7 +64,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <OperationForm version={version} id={randomUUID()} operation="import-workbook" label="Import stock and history" />
     </details>}
     {active === 'stock' && <section id="stock-items" className="panel inventory-section">
-      <div className="inventory-stock-heading"><h2>Stock counts</h2><StockEditor version={version} title="Add stock" trigger="Add stock" /></div>
+      <div className="inventory-stock-heading"><h2>{view === 'archived' ? 'Archived items' : 'Stock counts'}</h2><a className="button small light" href={view === 'archived' ? '/staff/inventory' : '/staff/inventory?view=archived'}>{view === 'archived' ? 'Active stock' : 'Archived items'}</a><StockEditor version={version} title="Add stock" trigger="Add stock" /></div>
       <StockCounts low={view === 'low'} rows={rows.map(item => {
         const name = itemLabel(item.name);
         const categories = inventoryCategories(item);
@@ -85,7 +87,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <input type="hidden" name="expected" value={item.quantity} />
               <input aria-label={`Stock count for ${name}, ${item.sku}`} name="quantity" type="number" inputMode="numeric" step={1} min={0} max={1000000} defaultValue={item.quantity} required />
             </OperationForm>
-              <StockEditor version={version} title={`Edit ${name}`} trigger="Edit" item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low, imageUrl: item.imageUrl }} />
+              <StockEditor version={version} title={`Edit ${name}`} trigger={item.archived ? "Edit / restore" : "Edit / archive"} item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low, lowStockAlerts: item.lowStockAlerts, archived: item.archived, imageUrl: item.imageUrl }} />
             </div></td>
           </>,
         };

@@ -1,5 +1,5 @@
 import { today } from '../../../../lib/domain/booking';
-import { emptyOperations, invoiceBalance, money } from '../../../../lib/operations/model';
+import { emptyOperations, hasLowStockAlert, invoiceBalance, money } from '../../../../lib/operations/model';
 import { availableStock } from '../../../../lib/operations/stock';
 import { staffDate, staffMoney } from '../../../../lib/staff/desk';
 import { loadStaffDesk } from '../actions';
@@ -49,7 +49,7 @@ export default async function StaffOverview() {
 
   const overdueCount = ops.invoices.filter((invoice) => invoiceBalance(invoice, date).overdue).length;
   const lowStock = ops.stock
-    .filter((item) => item.kind === 'consumable' && availableStock(ops, item, now, now + 1, now) <= item.low)
+    .filter((item) => hasLowStockAlert(item, availableStock(ops, item, now, now + 1, now)))
     .slice(0, 6);
 
   const tasks = [...state.bookings]

@@ -7,8 +7,8 @@ import { saveCustomAction, savePackageAction, type DeskFormState } from '../acti
 import { ItemSearch, ItemSelect, matchesItem } from '../item-search';
 import { LineList } from './line-list';
 
-export function PackageForm({ pkg, version, stockOptions, coverOptions, creating = false }: {
-  pkg: PartyPackage; version: number; stockOptions: string[]; coverOptions: string[]; creating?: boolean;
+export function PackageForm({ pkg, version, stockOptions, coverOptions, archivedNames, creating = false }: {
+  pkg: PartyPackage; version: number; stockOptions: string[]; coverOptions: string[]; archivedNames: string[]; creating?: boolean;
 }) {
   const [state, action, pending] = useActionState(savePackageAction, null satisfies DeskFormState);
   useActionToast(state);
@@ -20,7 +20,7 @@ export function PackageForm({ pkg, version, stockOptions, coverOptions, creating
   const [addonQuery, setAddonQuery] = useState('');
   const [groups, setGroups] = useState(pkg.groups);
   const existingItems = [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)];
-  const menuOptions = [...new Set([...stockOptions, ...existingItems])].sort((a, b) => a.localeCompare(b));
+  const menuOptions = [...new Set([...stockOptions, ...existingItems])].filter(name => !archivedNames.includes(name)).sort((a, b) => a.localeCompare(b));
 
   function toggleRecommended(name: string) {
     setRecommended((current) => {
@@ -150,7 +150,7 @@ export function PackageForm({ pkg, version, stockOptions, coverOptions, creating
         </div>
         <ItemSearch value={addonQuery} onChange={setAddonQuery} label="Search add-ons" />
         <div className="pkg-recommend">
-          {ADDONS.filter((item) => !/^\d+ kids$/i.test(item.name) && matchesItem(item.label || item.name, addonQuery)).map((item) => {
+          {ADDONS.filter((item) => !/^\d+ kids$/i.test(item.name) && (!archivedNames.includes(item.name) || recommended.includes(item.name)) && matchesItem(item.label || item.name, addonQuery)).map((item) => {
             const on = recommended.includes(item.name);
             const locked = !on && recommended.length >= 4;
             return (

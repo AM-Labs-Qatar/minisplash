@@ -3,7 +3,7 @@ import { availableStock } from './stock';
 
 /** Non-PII warehouse snapshot for customer booking availability. */
 export type PublicWarehouse = {
-  stock: Array<{ sku: string; name: string; kind: 'equipment' | 'consumable'; quantity: number }>;
+  stock: Array<{ sku: string; name: string; kind: 'equipment' | 'consumable'; quantity: number; archived?: boolean }>;
   recipes: Record<string, Quantity[]>;
   holds: Array<{
     bookingId: string;
@@ -42,7 +42,7 @@ export function toPublicWarehouse(ops: Operations | undefined, bookings: Array<{
     if (demand.length) pending.push({ bookingId: booking.id, date: booking.date, items: demand });
   }
   return {
-    stock: ops.stock.map(({ sku, name, kind, quantity }) => ({ sku, name, kind, quantity })),
+    stock: ops.stock.map(({ sku, name, kind, quantity, archived }) => ({ sku, name, kind, quantity, archived })),
     recipes: structuredClone(ops.recipes),
     holds: ops.reservations
       .filter((hold) => hold.phase !== 'released')
@@ -74,6 +74,14 @@ export function eventDayWindow(date: string, setupMinutes: number, turnaroundMin
   return [start - setupMinutes * 60_000, end + turnaroundMinutes * 60_000];
 }
 
+export function warehouseItemArchived(warehouse: PublicWarehouse | undefined, name: string): boolean {
+  if (!warehouse) return false;
+  const recipe = warehouse.recipes['item:' + name];
+  if (recipe?.length) return recipe.some(part => warehouse.stock.some(item => item.archived && item.sku === part.sku));
+  const matching = warehouse.stock.filter(item => item.name === name);
+  return matching.length > 0 && matching.every(item => item.archived);
+}
+
 /** True when every demanded SKU has enough free warehouse quantity for the event date. */
 export function warehouseCovers(
   warehouse: PublicWarehouse,
@@ -88,7 +96,7 @@ export function warehouseCovers(
   const ops = warehouseAsOperations(warehouse);
   for (const row of needed) {
     const stock = ops.stock.find((item) => item.sku === row.sku);
-    if (!stock) return false;
+    if (!stock || stock.archived) return false;
     let free = availableStock(ops, stock, from, until, now, exceptBookingId);
     for (const soft of warehouse.pending) {
       if (soft.bookingId === exceptBookingId) continue;
