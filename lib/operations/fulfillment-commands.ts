@@ -1,5 +1,6 @@
 import { parseIsoDate, today } from '../domain/booking';
 import type { ClubBooking, ClubState } from '../infrastructure/store/types';
+import { onsiteLabels, onsiteSteps, type OnsiteStep } from './evidence';
 import { buildReservation } from './fulfillment';
 import { requireCondition } from './guard';
 import type { Inspection, Operations, Quantity, Reservation, Schedule } from './model';
@@ -11,6 +12,8 @@ export type FulfillmentCommand =
   | { type: 'confirm'; bookingId: string }
   | { type: 'cancel' | 'complete'; bookingId: string }
   | { type: 'fulfil'; bookingId: string; phase: 'packed' | 'delivered' | 'collected' }
+  | { type: 'onsite'; bookingId: string; step: OnsiteStep; photoHash?: string }
+  | { type: 'remark'; bookingId: string; text: string; photoHash?: string }
   | { type: 'return'; bookingId: string; items: Inspection[] };
 
 function editable(booking: ClubBooking | undefined): ClubBooking {
@@ -92,8 +95,26 @@ export function applyFulfillmentCommand(
         }
         hold.from = Math.min(hold.from, now);
       }
+      if (booking && command.phase !== 'packed') {
+        const step = command.phase === 'delivered' ? 'arrival' : 'collection';
+        (booking.visit ??= {})[step] = { id: command.id, at, actor };
+      }
       hold.phase = command.phase;
       return `Marked booking ${command.phase}`;
+    }
+    case 'onsite': {
+      requireCondition(booking?.status === 'Confirmed' && hold?.phase === 'delivered', 'Record arrival before logging party progress.', 409);
+      const visit = booking.visit ??= {};
+      const next = onsiteSteps.find(step => !visit[step]);
+      requireCondition(next === command.step, 'Complete the preceding party step first.', 409);
+      visit[command.step] = { id: command.id, at, actor, photo: Boolean(command.photoHash) };
+      return `Recorded ${onsiteLabels[command.step].toLowerCase()}`;
+    }
+    case 'remark': {
+      requireCondition(booking, 'Booking was not found.', 404);
+      requireCondition(command.text.length <= 1500 && (command.text.trim() || command.photoHash), 'Enter a note or attach a photo.');
+      (booking.remarks ??= []).push({ id: command.id, at, actor, text: command.text.trim(), photo: Boolean(command.photoHash) });
+      return 'Added staff remark';
     }
     case 'return':
       requireCondition(hold?.phase === 'collected', 'Record collection before inspecting the return.', 409);

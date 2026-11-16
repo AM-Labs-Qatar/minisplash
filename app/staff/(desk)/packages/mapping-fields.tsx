@@ -1,5 +1,6 @@
 'use client';
 
+import { ItemSelect } from '../item-search';
 import { useRef, useState } from 'react';
 import type { Quantity, StockItem } from '../../../../lib/operations/model';
 
@@ -13,17 +14,9 @@ export function MappingFields({ stock, quantities }: { stock: StockItem[]; quant
       {rows.length === 0 ? <p className="muted pkg-hint">No components. Add one, or save empty to mark untracked.</p> : null}
       {rows.map((row, index) => (
         <div className="inventory-mapping-row" key={row.key}>
-          <label className="field">
-            SKU
-            <select name="mappingSku" required defaultValue={row.sku}>
-              <option value="">Choose</option>
-              {stock.map((item) => (
-                <option key={item.sku} value={item.sku}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ItemSelect name="mappingSku" required value={row.sku} label="Choose a SKU"
+            onChange={sku => setRows(current => current.map(item => item.key === row.key ? { ...item, sku } : item))}
+            options={stock.map(item => ({ value: item.sku, label: item.name }))} />
           <label className="field">
             Qty
             <input name="mappingQuantity" type="number" min={1} step={1} required defaultValue={row.quantity} />

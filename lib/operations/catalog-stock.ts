@@ -1,6 +1,6 @@
 import { ADDONS, CATALOG, CUSTOM } from '../domain/catalog';
 import type { ClubState } from '../infrastructure/store/types';
-import { emptyOperations, type Quantity, type StockKind } from './model';
+import { emptyOperations, type Operations, type Quantity, type StockKind } from './model';
 
 // The numbers are permanent. Append new entries so existing SKUs stay stable.
 const equipment = [
@@ -13,7 +13,8 @@ const equipment = [
   'Table Only', 'Sunglasses Rental', 'Palm Slide', 'Water Filter', 'Floor mat', 'Artificial grass',
   'Fencing', 'Small towels', '10 kids', '15 kids', '20 kids', '25 kids',
 ];
-const supplies = ['Water Guns (5)', 'Bubble/Foam Liquid'];
+// The retired combined SKU keeps its history. New sales use separate bottle SKUs.
+const supplies = ['Water Guns (5)', 'Bubble/Foam Liquid', 'Bubble Liquid', 'Foam Liquid'];
 const services = ['Face Painting', 'Female supervisor'];
 const included = ['Floor mat', 'Artificial grass', 'Fencing', 'Small towels'];
 const components: Record<string, [string, number][]> = {
@@ -21,7 +22,7 @@ const components: Record<string, [string, number][]> = {
   'Table & 6 Chairs': [['Table Only', 1], ['Chair Only', 6]],
 };
 for (const machine of ['Bubble Machine', 'Foam Machine']) {
-  components[machine] = [[machine, 1], ['Bubble/Foam Liquid', 1]];
+  components[machine] = [[machine, 1], [machine.replace('Machine', 'Liquid'), 1]];
   components[machine + ' (1 bottle)'] = components[machine]!;
 }
 
@@ -39,8 +40,7 @@ export function seedCatalogStock(state: ClubState): boolean {
   ]))].filter(name => name && !catalogNames.has(name) && !ops.recipes['item:' + name]);
 
   if (ops.catalogSeeded) {
-    if (!additional.length) return false;
-    let changed = false;
+    let changed = splitLiquidStock(ops);
     for (const name of additional) {
       const key = 'item:' + name;
       if (ops.recipes[key]) continue;
@@ -88,6 +88,36 @@ export function seedCatalogStock(state: ClubState): boolean {
   for (const name of additional) {
     ops.recipes['item:' + name] = [];
   }
+  splitLiquidStock(ops);
   ops.catalogSeeded = true;
   return true;
+}
+
+function splitLiquidStock(ops: Operations): boolean {
+  const legacy = ops.stock.find(item => item.name === 'Bubble/Foam Liquid');
+  let changed = false;
+  for (const machine of ['Bubble', 'Foam']) {
+    const name = machine + ' Liquid';
+    let liquid = ops.stock.find(item => item.name === name);
+    if (!liquid) {
+      const base = machine === 'Bubble' ? 'MS-C003' : 'MS-C004';
+      let sku = base;
+      for (let suffix = 2; ops.stock.some(item => item.sku === sku); suffix++) sku = base + '-' + suffix;
+      liquid = { sku, name, kind: 'consumable', low: 0, quantity: 0 };
+      ops.stock.push(liquid);
+      changed = true;
+    }
+    if (!Object.hasOwn(ops.recipes, 'item:' + name)) {
+      ops.recipes['item:' + name] = [{ sku: liquid.sku, quantity: 1 }];
+      changed = true;
+    }
+    for (const source of [machine + ' Machine', machine + ' Machine (1 bottle)']) {
+      for (const row of ops.recipes['item:' + source] ?? []) {
+        if (!legacy || row.sku !== legacy.sku) continue;
+        row.sku = liquid.sku;
+        changed = true;
+      }
+    }
+  }
+  return changed;
 }

@@ -13,7 +13,7 @@ export function stripeGateway(secretKey: string, webhookSecret: string): Payment
       body.set('mode', 'payment');
       body.set('success_url', input.successUrl);
       body.set('cancel_url', input.cancelUrl);
-      body.set('customer_email', input.customerEmail);
+      if (input.customerEmail) body.set('customer_email', input.customerEmail);
       body.set('client_reference_id', input.bookingId);
       body.set('metadata[bookingId]', input.bookingId);
       body.set('metadata[invoiceNumber]', input.invoiceNumber);

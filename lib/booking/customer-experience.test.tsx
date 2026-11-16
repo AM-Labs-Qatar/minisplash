@@ -14,33 +14,33 @@ import {landingModel, packageCover} from '../marketing/landing';
 import {publicState} from '../infrastructure/store/types';
 vi.mock('next/navigation',()=>({useRouter:()=>({push:vi.fn()})}));
 const date=()=>{const now=new Date(today()+'T12:00:00Z');now.setUTCDate(now.getUTCDate()+60);return now.toISOString().slice(0,10)};
-const details=()=>({name:['Test'],email:['test@example.com'],tel:['٥٥٥٥١٢٣٤'],location:['٨٧'],house:['٨'],zone:['٥٤'],area:['Al Sadd'],pin:['25.2854,51.5310'],termsAccepted:['yes'],policyVersion:[POLICY_VERSION]});
+const details=()=>({name:['Test'],email:['customer@example.test'],tel:['٥٠٠٠٠٠٠٠'],location:['٨٧'],house:['٨'],zone:['٥٤'],area:['Al Sadd'],pin:['25.29,51.53'],termsAccepted:['yes'],policyVersion:[POLICY_VERSION]});
 describe('restored customer experience',()=>{
  it('normalizes both Arabic numeral keyboards and stores the complete address for staff',()=>{
   expect(englishDigits('٨٧ ۵۴')).toBe('87 54');
   const view=dataView(details());expect(validDetails(view)).toBe('');
-  expect(bookingDetails(view,{area:'Al Sadd',zone:'inside',fee:100})).toMatchObject({tel:'+974 55551234',location:'Building 8, Zone 54, Street 87',address:{building:'8',zone:'54',street:'87'},policyAcceptance:{version:POLICY_VERSION,name:'Test'}});
+  expect(bookingDetails(view,{area:'Al Sadd',zone:'inside',fee:100})).toMatchObject({tel:'+974 '+String(50_000_000),location:'Building 8, Zone 54, Street 87',address:{building:'8',zone:'54',street:'87'},policyAcceptance:{version:POLICY_VERSION,name:'Test'}});
  });
  it('rejects foreign, short and overlong numbers on the server',()=>{
   for(const tel of ['+97155551234','5555123','555512345','15551234']) expect(validDetails(dataView({...details(),tel:[tel]}))).toContain('8-digit Qatar');
  });
- it('applies saved package recommendations, shows four, and removes blocked stock',()=>{
+ it('applies saved package recommendations, shows only staff picks and removes blocked stock',()=>{
   const state=freshState(),pkg=state.packages[0]!;
   state.packages=patchPackage(state.packages,{id:pkg.id,name:pkg.name,description:pkg.description,price:pkg.price,insurance:pkg.insurance,hidden:false,fixed:pkg.fixed,groups:{},recommendedAddons:['Face Painting','Water Filter','Space Sprinkler','Water Guns (5)']});
   const updated=state.packages[0]!;
   expect(addonMenu(updated,state,{},date()).featured.map(item=>item.name)).toEqual(updated.recommendedAddons);
   state.daily[date()]={items:['space-sprinkler'],packages:[]};
-  expect(addonMenu(updated,state,{},date()).featured).toHaveLength(4);
+  expect(addonMenu(updated,state,{},date()).featured).toHaveLength(3);
   expect(addonMenu(updated,state,{},date()).featured.map(item=>item.name)).not.toContain('Space Sprinkler');
  });
- it('replaces added recommendations and keeps them removable without checkbox controls',()=>{
+ it('keeps selected recommendations removable without checkbox controls',()=>{
   const state=freshState(),pkg=state.packages[0]!;
   const before=addonMenu(pkg,state,{},date());
   const picked=before.featured[0]!;
   const render=(draft:Record<string,string[]>)=>renderToStaticMarkup(<AddonsStep pkg={pkg} state={state} date={date()} draft={draft} onDraft={()=>{}}/>);
   const html=render({[addonField(picked.name)]:['1']});
   const recommendations=html.split('Added to your party')[0]!;
-  expect((recommendations.match(/Add to party/g)||[])).toHaveLength(4);
+  expect((recommendations.match(/Add to party/g)||[])).toHaveLength(before.featured.length - 1);
   expect(recommendations).not.toContain(`>${picked.label||picked.name}</b>`);
   expect(html).toContain(`Remove ${picked.label||picked.name}`);
   expect(html).not.toContain('type="checkbox"');
@@ -96,7 +96,7 @@ describe('restored customer experience',()=>{
   const state=freshState(),pkg=state.packages[0]!;
   const draft={[addonField('Water Filter')]:['1']};
   const quoted=bookingQuote(pkg,state,draft,date());
-  const html=renderToStaticMarkup(<CheckoutStep pkg={pkg} state={state} date={date()} draft={{...draft,name:['Sara'],tel:['55551234'],house:['8'],zone:['54'],location:['87'],area:['Al Sadd']}} lines={quoted.lines} total={quoted.total} onDraft={()=>{}}/>);
+  const html=renderToStaticMarkup(<CheckoutStep pkg={pkg} state={state} date={date()} draft={{...draft,name:['Test Customer'],tel:[String(50_000_000)],house:['8'],zone:['54'],location:['87'],area:['Al Sadd']}} lines={quoted.lines} total={quoted.total} onDraft={()=>{}}/>);
   const summary=html.slice(html.indexOf('class="review-package"'), html.indexOf('class="review-date"'));
   expect(summary).toContain(packageCover(pkg.art));
   expect(summary).toContain(pkg.name);
@@ -104,8 +104,8 @@ describe('restored customer experience',()=>{
   expect(html).toContain('Delivery date');
   expect(html).toContain('Customer and delivery details');
   expect(html).toContain('review-customer');
-  expect(html).toContain('Sara');
-  expect(html).toContain('+974 55551234');
+  expect(html).toContain('Test Customer');
+  expect(html).toContain('+974 '+String(50_000_000));
   expect(html).not.toContain('class="review-contact"');
   expect(html).toContain('Remove Water Filter');
   expect(html).toContain('Add to booking');
@@ -151,6 +151,9 @@ describe('restored customer experience',()=>{
   expect(html).toContain('Enter your full name.');
   expect(html).toContain('Enter a valid 8-digit Qatar mobile number.');
   expect(html).toContain('Enter a valid email address.');
+  expect(html).toContain('Email (optional)');
+  expect(html).not.toContain('Party start time');
+  expect(validDetails(dataView({ ...details(), email: [] }))).toBe('');
   expect(html).toContain('is-invalid');
   expect(html).toContain('aria-invalid="true"');
  });

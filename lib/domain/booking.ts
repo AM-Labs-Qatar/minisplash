@@ -1,5 +1,5 @@
 import {englishDigits,qatarPhone,POLICY_VERSION} from './customer-policy';
-import { packageOffer, customChoiceGroups, ADDONS, CATALOG, CUSTOM, FEATURED, GAMES, type Addon, type CustomMenu, type PartyPackage } from './catalog';
+import { packageOffer, customChoiceGroups, ADDONS, CATALOG, CUSTOM, GAMES, packageRecommendations, type Addon, type CustomMenu, type PartyPackage } from './catalog';
 import { warehouseCovers, type PublicWarehouse } from '../operations/booking-stock';
 
 declare const isoDateBrand: unique symbol;
@@ -207,7 +207,7 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
   }
   pkg.groups.forEach(group);
 
-  lines.push({ name: pkg.id === 'custom' ? 'Refundable insurance' : 'Insurance', amount: pkg.insurance });
+  lines.push({ name: 'Refundable insurance', amount: pkg.insurance });
   const delivery = bookingDelivery(data, settings);
   if (delivery) lines.push({ name: 'Delivery to ' + delivery.area, amount: delivery.fee });
   return { errors, lines, chosen, delivery, total: lineTotal(lines) };
@@ -357,11 +357,11 @@ export function openGameCount(state: AppState, date: string): number {
 
 export function addonMenu(pkg: PartyPackage, state: AppState, draft: Record<string, string[]>, date: string): { featured: Addon[]; seating: Addon[]; rest: Addon[] } {
   const options = availableAddons(pkg, dataView(draft), dailyStock(state, date), state.custom, state.warehouse, date);
-  const favorites = pkg.recommendedAddons ?? FEATURED[pkg.id as keyof typeof FEATURED] ?? [];
+  const favorites = packageRecommendations(pkg);
   const priority = favorites
     .map((name) => options.find((item) => item.name === name))
     .filter((item): item is Addon => Boolean(item));
-  const featured = [...priority, ...options.filter((item) => !favorites.includes(item.name) && !seatingItem(item.name))].slice(0, 4);
+  const featured = priority.filter(item => !seatingItem(item.name)).slice(0, 4);
   const seating = options.filter((item) => seatingItem(item.name));
   const featuredNames = new Set(featured.map((item) => item.name));
   const rest = options.filter((item) => !featuredNames.has(item.name) && !seatingItem(item.name));
@@ -471,7 +471,8 @@ export function detailFieldErrors(data: FieldBag): Partial<Record<DetailField, s
   if (!data.get('name')?.trim()) errors.name = 'Enter your full name.';
   const tel = qatarPhone(data.get('tel') || '');
   if (!/^[34567]\d{7}$/.test(tel)) errors.tel = 'Enter a valid 8-digit Qatar mobile number.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((data.get('email') || '').trim())) errors.email = 'Enter a valid email address.';
+  const email = (data.get('email') || '').trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email address.';
   if (!Object.values(DELIVERY_AREAS).some((areas) => areas.includes(data.get('area') || ''))) errors.area = 'Select a delivery area.';
   if (!/^\d{1,6}$/.test(englishDigits(data.get('house') || ''))) errors.house = 'Enter the building number.';
   if (!/^\d{1,6}$/.test(englishDigits(data.get('zone') || ''))) errors.zone = 'Enter the zone number.';

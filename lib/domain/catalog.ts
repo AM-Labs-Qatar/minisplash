@@ -65,14 +65,15 @@ export const ADDONS: Addon[] = [
   {name:'Infinity Slide',price:350},
   {name:'Sunglasses Rental',price:5,unit:'per pair',max:100},
   {name:'FB Sport',price:400},
-  {name:'Bubble/Foam Liquid',price:50,unit:'per bottle',max:20},
+  {name:'Bubble Liquid',price:50,unit:'per bottle',max:20},
+  {name:'Foam Liquid',price:50,unit:'per bottle',max:20},
   {name:'Palm Slide',price:400},
   {name:'Water Filter',price:50}
 ];
 export const FEATURED = {
   mini:['Water Guns (5)','Face Painting','Water Filter'],
   lets:['Face Painting','Monster Knockout','Water Filter'],
-  max:['Bubble/Foam Liquid','Face Painting','Water Filter'],
+  max:['Foam Liquid','Face Painting','Water Filter'],
   custom:['Space Sprinkler','Face Painting','Water Guns (5)']
 };
 
@@ -97,4 +98,9 @@ export function packageOffer(pkg: PartyPackage): number | undefined {
   const offer = pkg.offerPrice;
   return pkg.id !== 'custom' && pkg.price !== null && offer !== undefined &&
     Number.isInteger(offer) && offer >= 0 && offer < pkg.price ? offer : undefined;
+}
+
+export function packageRecommendations(pkg: PartyPackage): string[] {
+  const names = pkg.recommendedAddons ?? FEATURED[pkg.id as keyof typeof FEATURED] ?? [];
+  return [...new Set(names.flatMap(name => name === 'Bubble/Foam Liquid' ? ['Foam Liquid', 'Bubble Liquid'] : [name]))].slice(0, 4);
 }

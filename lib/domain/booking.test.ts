@@ -39,7 +39,7 @@ describe('booking domain', () => {
     expect(quoted.delivery).toBeNull();
     expect(quoted.lines).toEqual([
       { name: 'Mini Play', amount: 900 },
-      { name: 'Insurance', amount: 250 },
+      { name: 'Refundable insurance', amount: 250 },
     ]);
     expect(quoted.total).toBe(1150);
   });

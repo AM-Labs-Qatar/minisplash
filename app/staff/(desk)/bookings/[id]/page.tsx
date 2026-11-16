@@ -6,6 +6,9 @@ import { staffDate } from '../../../../../lib/staff/desk';
 import { loadStaffDesk } from '../../actions';
 import { OperationForm } from '../../operation-form';
 import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type BookingFilters } from '../booking-list';
+import { onsiteLabels, onsiteSteps } from '../../../../../lib/operations/evidence';
+import { SearchableItems } from '../../item-search';
+import { PhotoField } from './photo-field';
 import { ScheduleFields } from './schedule-fields';
 import { bookingNextAction } from '../next-action';
 import { StatusChip } from '../status-chip';
@@ -23,7 +26,13 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const schedule = booking.schedule;
   const awaitingPayment = Boolean(ops.workbookUsage && booking.status === 'Requested' && (!billing || billing.voided || billing.balance > 0));
   const canEdit = ['Requested', 'Confirmed'].includes(booking.status) && (!hold || hold.phase === 'reserved');
-  const next = hold?.phase === 'reserved' && schedule ? 'packed' : hold?.phase === 'packed' ? 'delivered' : hold?.phase === 'delivered' ? 'collected' : null;
+  const onsite = hold?.phase === 'delivered' && booking.visit?.arrival
+    ? onsiteSteps.find(step => !booking.visit?.[step]) : undefined;
+  const next = hold?.phase === 'reserved' && schedule ? 'packed'
+    : hold?.phase === 'packed' ? 'delivered' : hold?.phase === 'delivered' && !onsite ? 'collected' : null;
+  const photoUrl = (photoId: string) => `/staff/bookings/${id}/photos/${photoId}`;
+  const timestamp = (at: string) => new Date(at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' });
+  const visit = booking.visit ?? {};
   const stockName = (sku: string) => ops.stock.find(item => item.sku === sku)?.name ?? sku;
   const currentItems = hold?.items ?? booking.inventoryOverride;
   const filters = bookingFilters(await searchParams);
@@ -74,16 +83,17 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       <a className="button small dark" href={nextAction[2]}>Open next step</a>
     </section>}
     <nav className="inventory-jump" aria-label="Booking sections">
-      <a href="#booking-schedule">Schedule</a><a href="#booking-payment">Invoice &amp; payments</a><a href="#delivery-progress">Delivery &amp; return</a><a href="#booking-activity">Activity</a>
+      <a href="#booking-schedule">Schedule</a><a href="#booking-payment">Invoice &amp; payments</a><a href="#delivery-progress">Delivery &amp; return</a><a href="#booking-remarks">Remarks</a><a href="#booking-activity">Activity</a>
     </nav>
     <div className="ops-grid">
-      <section className="panel"><h2>Party</h2>
+      <section className="panel booking-summary"><h2>Booking details</h2>
         <dl className="booking-facts">
           <div>
             <dt>Contact</dt>
             <dd className="booking-contact">
-              {booking.email ? <a href={`mailto:${booking.email}`}>{booking.email}</a> : <span>-</span>}
-              {booking.tel ? <a href={`tel:${booking.tel.replace(/\s+/g, '')}`}>{booking.tel}</a> : null}
+              {booking.tel && <a href={`tel:${booking.tel.replace(/\s+/g, '')}`}>{booking.tel}</a>}
+              {booking.email && <a href={`mailto:${booking.email}`}>{booking.email}</a>}
+              {!booking.tel && !booking.email && <span>—</span>}
             </dd>
           </div>
           <div>
@@ -95,10 +105,12 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             </dd>
           </div>
           {booking.pin && <div><dt>Map</dt><dd><a href={`https://www.google.com/maps/search/?api=1&query=${booking.pin.lat},${booking.pin.lng}`} target="_blank" rel="noreferrer">Open pin</a></dd></div>}
-          {booking.notes && <div><dt>Notes</dt><dd>{booking.notes}</dd></div>}
+          {booking.notes && <div><dt>Customer notes</dt><dd>{booking.notes}</dd></div>}
           <div><dt>Total</dt><dd><strong>{money(Math.round((booking.quote ?? 0) * 100))}</strong></dd></div>
         </dl>
-        {!!booking.chosen?.length && <ul className="ops-list booking-chosen">{booking.chosen.map((line, index) => <li key={index}>{line}</li>)}</ul>}
+        {!!booking.chosen?.length && <div className="booking-selections"><h3>Customer selections</h3>
+          <SearchableItems rows={booking.chosen.map((line, index) => ({ id: String(index), text: line, content: <p>{line}</p> }))} />
+        </div>}
       </section>
       <section className="panel" id="booking-schedule"><h2>Schedule</h2>
         {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time?.replace('T', ' ')}</dd></div>)}</dl>}
@@ -117,13 +129,33 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       </section>
       <section className="panel" id="delivery-progress"><h2>Delivery &amp; return</h2>
         {!hold && <p className="muted">Confirm the booking to reserve stock here.</p>}
-        {!!hold?.items.length && <ul className="ops-list">{hold.items.map(row => <li key={row.sku}>{stockName(row.sku)} <b>× {row.quantity}</b></li>)}</ul>}
-        {next && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="fulfil" label={`Mark ${next}`}><input type="hidden" name="phase" value={next} /></OperationForm>}
+        {hold && <ol className="booking-visit">
+          {Object.entries(onsiteLabels).map(([key, label]) => {
+            const evidence = visit[key as keyof typeof visit];
+            return <li key={key} data-done={Boolean(evidence)}>
+              <strong>{label}</strong>
+              <span>{evidence ? <time dateTime={evidence.at}>{timestamp(evidence.at)} Qatar</time> : 'Pending'}</span>
+              {evidence?.photo && <a href={photoUrl(evidence.id)} target="_blank" rel="noreferrer">View photo</a>}
+            </li>;
+          })}
+        </ol>}
+        {next && <OperationForm key={next} id={randomUUID()} version={version} bookingId={id} operation="fulfil"
+          label={{ packed: 'Mark packed', delivered: 'Mark delivered · record arrival', collected: 'Mark collected' }[next]}>
+          <input type="hidden" name="phase" value={next} />
+        </OperationForm>}
+        {onsite && <OperationForm key={onsite} id={randomUUID()} version={version} bookingId={id} operation="onsite" label={`Record ${onsiteLabels[onsite].toLowerCase()}`}>
+          <input type="hidden" name="step" value={onsite} />
+          <PhotoField label={`${onsiteLabels[onsite]} photo (optional)`} />
+        </OperationForm>}
+        {!!hold?.items.length && <details open={next === 'packed'}><summary>Reserved items ({hold.items.length})</summary>
+          <SearchableItems rows={hold.items.map(row => ({ id: row.sku, text: `${stockName(row.sku)} ${row.sku}`, content: <p>{stockName(row.sku)} <b>× {row.quantity}</b></p> }))} />
+        </details>}
         {hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
-          {hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => <fieldset key={row.sku} className="ops-inspection">
+          <SearchableItems label="Search return items" rows={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => ({
+            id: row.sku, text: `${stockName(row.sku)} ${row.sku}`, content: <fieldset className="ops-inspection">
             <legend>{stockName(row.sku)} ({row.quantity} dispatched)</legend><input type="hidden" name="sku" value={row.sku} />
             <div className="field-grid">{[['good', 'Ready'], ['damaged', 'Damaged'], ['missing', 'Missing']].map(([key, label]) => <label key={key} className="field">{label}<input type="number" min={0} max={row.quantity} name={`${key}-${row.sku}`} defaultValue={key === 'good' ? row.quantity : 0} required /></label>)}</div>
-          </fieldset>)}
+          </fieldset> }))} />
         </OperationForm>}
         {hold?.inspection && <ul className="ops-list">{hold.inspection.map(row => <li key={row.sku}>{stockName(row.sku)} · {row.quantity} ready, {row.damaged} damaged, {row.missing} missing</li>)}</ul>}
         {booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="complete" label="Complete booking" />}
@@ -158,6 +190,17 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           )}
         </>}
         {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
+      </section>
+      <section className="panel" id="booking-remarks"><h2>Staff remarks</h2>
+        <OperationForm id={randomUUID()} version={version} bookingId={id} operation="remark" label="Add remark">
+          <label className="field">Note<textarea name="remark" rows={3} maxLength={1500} placeholder="Describe what happened or which item was damaged" /></label>
+          <PhotoField label="Attach a photo (optional)" />
+        </OperationForm>
+        <ul className="ops-list">{booking.remarks?.slice().reverse().map(remark => <li key={remark.id}>
+          {remark.text && <p className="booking-remark-text">{remark.text}</p>}
+          <small>{remark.actor} · {timestamp(remark.at)} Qatar</small>
+          {remark.photo && <a className="booking-remark-photo" href={photoUrl(remark.id)} target="_blank" rel="noreferrer"><img src={photoUrl(remark.id)} alt="Staff remark attachment" loading="lazy" /></a>}
+        </li>)}</ul>
       </section>
       <section className="panel" id="booking-activity"><h2>Activity</h2>
         {booking.createdAt && <p>Website booking received · {new Date(booking.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</p>}

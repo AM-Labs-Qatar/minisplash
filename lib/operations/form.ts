@@ -1,3 +1,4 @@
+import { onsiteSteps, type OnsiteStep } from './evidence';
 import type { Operation } from './commands';
 import type { Quantity, StockKind } from './model';
 import { requireCondition } from './guard';
@@ -35,6 +36,12 @@ export function readOperation(form: FormData): Operation {
       requireCondition(phase === 'packed' || phase === 'delivered' || phase === 'collected', 'Choose a fulfillment step.');
       return { id, type: 'fulfil', bookingId, phase };
     }
+    case 'onsite': {
+      const step = get('step') as OnsiteStep;
+      requireCondition(onsiteSteps.includes(step), 'Choose a party step.');
+      return { id, type: 'onsite', bookingId, step };
+    }
+    case 'remark': return { id, type: 'remark', bookingId, text: get('remark') };
     case 'return': return { id, type: 'return', bookingId, items: form.getAll('sku').map(value => String(value)).map(sku => ({ sku, quantity: number(`good-${sku}`), damaged: number(`damaged-${sku}`), missing: number(`missing-${sku}`) })) };
     case 'invoice': return { id, type: 'invoice', bookingId, due: get('due') };
     case 'entry': {

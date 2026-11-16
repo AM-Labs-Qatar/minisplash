@@ -1,5 +1,6 @@
 'use server';
 
+import { createHash } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireOperationsStaff } from '../../../lib/operations/access';
@@ -15,6 +16,21 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
   try {
     const command = readOperation(form);
     enforceWritePermission(command);
+    let photo: string | undefined;
+    if (command.type === 'onsite' || command.type === 'remark') {
+      const raw = form.get('photo');
+      if (raw) {
+        if (typeof raw !== 'string' || raw.length > 340_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+          throw new StoreError('Choose a JPG, PNG or WebP photo up to 250 KB after resizing.', 400);
+        }
+        const bytes = Buffer.from(raw, 'base64');
+        if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes.at(-2) !== 255 || bytes.at(-1) !== 217) {
+          throw new StoreError('Choose a valid photo.', 400);
+        }
+        photo = raw;
+        command.photoHash = createHash('sha256').update(photo).digest('hex');
+      }
+    }
     const expectedRaw = String(form.get('expectedVersion') ?? '').trim();
     const expectedVersion = expectedRaw ? Number(expectedRaw) : undefined;
     if (command.type === 'entry' && command.entry.type === 'refund' && command.entry.paymentId) {
@@ -33,8 +49,9 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
         return { ok: true, message: 'Card refund sent and recorded.' };
       }
     }
-    await store.operate(command, actor, Date.now(), Number.isSafeInteger(expectedVersion) ? expectedVersion : undefined);
+    await store.operate(command, actor, Date.now(), Number.isSafeInteger(expectedVersion) ? expectedVersion : undefined, photo);
     revalidatePath('/staff', 'layout');
+    if ('bookingId' in command && command.bookingId) revalidatePath(`/staff/bookings/${command.bookingId}`);
     savedDetails = command.type === 'stock-details';
   } catch (error) {
     if (error instanceof StoreError) return { ok: false, status: error.status, message: error.message };

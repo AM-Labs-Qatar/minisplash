@@ -19,7 +19,6 @@ function usesTurso(env: NodeJS.ProcessEnv = process.env): boolean {
 
 async function ensureCatalogSeeded(store: ClubStore): Promise<void> {
   const snapshot = await store.load();
-  if (snapshot.state.operations?.catalogSeeded) return;
   const next = structuredClone(snapshot.state);
   if (!seedCatalogStock(next)) return;
   await store.save(snapshot.version, next);

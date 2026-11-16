@@ -268,7 +268,7 @@
   .club .hero-layout{gap:11px}
   .club .top-inner{height:58px}
   .club .brand img{width:48px;height:48px}
-  .club .party-card .card-picture{height:90px}
+  .club .party-card .card-picture{height:96px}
   .club .how{gap:8px}
 }
 
@@ -338,3 +338,7 @@
   .staff-bookings .table form select,
   .staff-bookings .table form button{min-height:44px}
 }
+
+.customer-shell .top .brand img{width:clamp(75px,9vw,96px);height:auto}
+.customer-shell .top-inner{height:96px}
+@media(max-width:630px){.customer-shell .top-inner{height:78px}}

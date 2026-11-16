@@ -1,5 +1,5 @@
 import { quoteState } from '../booking/wizard';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,7 +34,7 @@ async function checkout(store: ClubStore, id: string, offset: number) {
   const result = await checkoutBooking(store, {
     id, packageId: 'mini', date: date(offset), total: 1250,
     draft: {
-      name: ['Sample customer'], eventTime: ['15:00'], tel: ['55551234'], email: ['sample@example.com'],
+      name: ['Sample customer'], eventTime: ['15:00'], tel: [String(50_000_000)], email: ['sample@example.test'],
       area: ['West Bay'], house: ['8'], zone: ['54'], location: ['87'], pin: ['25.28,51.53'],
       termsAccepted: ['yes'], policyVersion: ['minisplash-customer-policy-v2'],
     },
@@ -62,7 +62,11 @@ describe('catalog and inventory', () => {
       const loaded = await store.load();
       const first = await store.save(loaded.version, loaded.state);
       const ops = first.state.operations!;
-      expect(ops.stock).toHaveLength(46);
+      const bubble = ops.stock.find(item => item.name === 'Bubble Liquid')!;
+      const foam = ops.stock.find(item => item.name === 'Foam Liquid')!;
+      expect(bubble.sku).not.toEqual(foam.sku);
+      expect(ops.recipes['item:Bubble Machine']).toContainEqual({ sku: bubble.sku, quantity: 1 });
+      expect(ops.recipes['item:Foam Machine']).toContainEqual({ sku: foam.sku, quantity: 1 });
       expect(ops.stock.filter(item => item.name === 'Slide')).toEqual([
         { sku: slide.sku, name: 'Slide', kind: 'equipment', low: 0, quantity: 1 },
       ]);
@@ -266,7 +270,7 @@ it('imports real stock once and reserves it atomically after a full demo checkou
   expect(reasons.sources).toContainEqual(['package:lets', 'Not enough setup stock']);
   expect(reasons.sources).toContainEqual(['item:Rainbow Sprinkler', 'Not enough bookable stock']);
   const draft = {
-    name: ['Sample customer'], eventTime: ['15:00'], tel: ['55551234'], email: ['sample@example.com'],
+    name: ['Sample customer'], eventTime: ['15:00'], tel: [String(50_000_000)], email: ['sample@example.test'],
     area: ['West Bay'], house: ['8'], zone: ['54'], location: ['87'], pin: ['25.28,51.53'],
     termsAccepted: ['yes'], policyVersion: ['minisplash-customer-policy-v2'],
     'opt-basics': ['Turbo Slide', 'Castle Bounce'], 'opt-features': ['Small MiniSplash'],
@@ -293,4 +297,32 @@ it('imports real stock once and reserves it atomically after a full demo checkou
   await expect(run(store, { type: 'fulfil', bookingId: booking.id, phase: 'packed' })).rejects.toThrow('schedule');
   const cancelled = await run(store, { type: 'cancel', bookingId: booking.id });
   expect(itemOpenOn(quoteState(publicState(cancelled.state)), event, 'Small MiniSplash')).toBe(true);
+}));
+
+it('saves on-site evidence and remarks with private attachment lookups', () => withStore(async store => {
+  await checkout(store, bookingA, 10);
+  await seedStock(store);
+  await run(store, { type: 'schedule', bookingId: bookingA, schedule: schedule(10), items: [slide] });
+  await run(store, { type: 'confirm', bookingId: bookingA });
+  await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'packed' });
+  await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'delivered' });
+  await expect(run(store, { type: 'onsite', bookingId: bookingA, step: 'party-start' })).rejects.toThrow('preceding');
+  const jpeg = '/9j/2Q==';
+  const photoHash = createHash('sha256').update(jpeg).digest('hex');
+  const photoId = randomUUID();
+  await store.operate({ id: photoId, type: 'onsite', bookingId: bookingA, step: 'setup', photoHash }, actor, now, undefined, jpeg);
+  await run(store, { type: 'onsite', bookingId: bookingA, step: 'party-start' });
+  await run(store, { type: 'onsite', bookingId: bookingA, step: 'party-end' });
+  await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'collected' });
+  const remark = { id: randomUUID(), type: 'remark' as const, bookingId: bookingA, text: 'Inspect slide', photoHash };
+  await store.operate(remark, actor, now, undefined, jpeg);
+  await store.operate(remark, actor, now, undefined, jpeg);
+  const { state } = await store.load();
+  const booking = state.bookings.find(row => row.id === bookingA)!;
+  expect(Object.keys(booking.visit!)).toEqual(['arrival', 'setup', 'party-start', 'party-end', 'collection']);
+  expect(booking.remarks).toHaveLength(1);
+  expect(await store.getBookingPhoto(bookingA, photoId)).toBe(jpeg);
+  expect(await store.getBookingPhoto(bookingB, photoId)).toBeNull();
+  expect(JSON.stringify(publicState(state))).not.toContain('Inspect slide');
+  expect(JSON.stringify(state)).not.toContain(jpeg);
 }));

@@ -60,6 +60,8 @@ export function applyOperation(state: ClubState, command: Operation, actor: stri
     case 'complete':
     case 'fulfil':
     case 'return':
+    case 'onsite':
+    case 'remark':
       if (command.type === 'confirm' && ops.workbookUsage) {
         requireCondition(activeInvoice && invoice && invoiceBalance(invoice, today(new Date(now))).balance === 0,
           'Record the full invoice payment before confirming this booking.', 409);

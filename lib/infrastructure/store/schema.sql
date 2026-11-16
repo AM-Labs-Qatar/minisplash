@@ -19,3 +19,10 @@ CREATE TABLE IF NOT EXISTS staff_login_failure (
   failures INTEGER NOT NULL,
   window_started INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS booking_photo (
+  booking_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  jpeg TEXT NOT NULL,
+  PRIMARY KEY (booking_id, id)
+);

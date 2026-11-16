@@ -11,13 +11,15 @@ import { StockCounts } from './stock-counts';
 import { StockEditor } from './stock-editor';
 
 const seatingNames = new Set(CUSTOM.seating.map(item => item.name));
-const itemLabel = (name: string) => seatingNames.has(name) ? `Tables & chairs for ${name}` : name;
+const itemLabel = (name: string) => name === 'Bubble/Foam Liquid' ? 'Bubble/Foam Liquid (legacy)' : seatingNames.has(name) ? `Tables & chairs for ${name}` : name;
 
-export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; section?: string; condition?: string; sku?: string; edit?: string; add?: string; mapping?: string; from?: string; to?: string; usage?: string }> }) {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; section?: string; condition?: string; sku?: string; edit?: string; add?: string; mapping?: string; from?: string; to?: string; usage?: string; item?: string }> }) {
   const { state, version } = await loadStaffDesk();
   const ops = state.operations ?? emptyOperations();
   const filters = await searchParams;
-  const { view, mapping } = filters;
+  const { view, mapping, item = '' } = filters;
+  const terms = item.trim().toLowerCase().split(/\s+/);
+  const matchesItem = (text: string) => terms.every(term => text.toLowerCase().includes(term));
   const focusedStock = ops.stock.find(item => item.sku === filters.sku);
   const section = filters.section ?? (mapping ? 'mappings' : 'stock');
   const now = Date.now();
@@ -25,6 +27,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const active = sections.some(([id]) => id === section) ? section : 'stock';
   const available = (item: (typeof ops.stock)[number]) => availableStock(ops, item, now, now + 1, now);
   const rows = ops.stock
+    .filter(stock => matchesItem(stock.name + " " + stock.sku))
     .filter(item => !focusedStock || item.sku === focusedStock.sku)
     .filter(item => view !== 'low' || (item.kind === 'consumable' && available(item) <= item.low))
     .sort((a, b) => itemLabel(a.name).localeCompare(itemLabel(b.name), undefined, { numeric: true }));
@@ -35,7 +38,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     : itemLabel(key.slice(5));
   const conditionFilters = [['all', 'All'], ['ready', 'Ready'], ['damaged', 'Damaged'], ['repair', 'In repair'], ['retired', 'Retired'], ['missing', 'Missing']] as const;
   const conditionFilter = conditionFilters.find(([key]) => key === filters.condition)?.[0] ?? 'all';
-  const openIssues = ops.exceptions.filter(issue => !issue.resolved);
+  const openIssues = ops.exceptions.filter(issue => !issue.resolved && matchesItem((stockBySku.get(issue.sku) ?? "") + " " + issue.sku));
   const conditionRows = rows.map(item => {
     const issues = openIssues.filter(issue => issue.sku === item.sku);
     const damagedAtReturn = issues.filter(issue => issue.kind === 'damaged').reduce((sum, issue) => sum + issue.quantity, 0);
@@ -106,11 +109,17 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           <label className="field">Cleaning after return (minutes)<input name="turnaround" type="number" min={0} max={1440} required defaultValue={ops.turnaround} /></label>
         </div></OperationForm>
       </section>}
+      {(active === 'issues' || active === 'history') && <form action="/staff/inventory" className="booking-toolbar">
+        <input type="hidden" name="section" value={active} />
+        {active === 'issues' && <input type="hidden" name="condition" value={conditionFilter} />}
+        <label className="field">Search items<input name="item" type="search" defaultValue={item} placeholder="Item name or SKU" /></label>
+        <button className="button small dark" type="submit">Search</button>
+      </form>}
       {active === 'issues' && <section id="stock-issues" className="panel inventory-section"><h2>Equipment condition</h2>
         <p><strong>Ready</strong> means usable. <strong>Free now</strong> also accounts for units already reserved or out on a booking.</p>
         <nav className="inventory-jump inventory-tabs" aria-label="Filter by condition">
           {conditionFilters.map(([key, label]) => <a key={key} aria-current={conditionFilter === key ? 'page' : undefined}
-            href={`/staff/inventory?section=issues&condition=${key}`}>{label}</a>)}
+            href={`/staff/inventory?section=issues&condition=${key}&item=${encodeURIComponent(item)}`}>{label}</a>)}
         </nav>
         <div className="inventory-report">
           {conditionRows.map(({ item, counts, held, totals }) =>
@@ -140,7 +149,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       </section>}
       {active === 'history' && <section id="stock-history" className="panel inventory-section"><h2>Stock history</h2>
         {!ops.movements.length && <p className="empty">No stock changes recorded yet.</p>}
-        <ul className="ops-list inventory-report">{ops.movements.slice().reverse().map((row,index) => <li key={index}><strong>{stockBySku.get(row.sku) ?? row.sku} · {row.quantity > 0 ? '+' : ''}{row.quantity}</strong> · {row.reason}<br /><small>{row.actor} · {new Date(row.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</small>{row.bookingId && <> · <a href={`/staff/bookings/${row.bookingId}`}>{row.bookingId}</a></>}</li>)}</ul>
+        <ul className="ops-list inventory-report">{ops.movements.filter(row => matchesItem((stockBySku.get(row.sku) ?? "") + " " + row.sku)).reverse().map((row,index) => <li key={index}><strong>{stockBySku.get(row.sku) ?? row.sku} · {row.quantity > 0 ? '+' : ''}{row.quantity}</strong> · {row.reason}<br /><small>{row.actor} · {new Date(row.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</small>{row.bookingId && <> · <a href={`/staff/bookings/${row.bookingId}`}>{row.bookingId}</a></>}</li>)}</ul>
       </section>}
   </div>;
 }

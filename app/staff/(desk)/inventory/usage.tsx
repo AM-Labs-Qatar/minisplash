@@ -5,18 +5,22 @@ import type { Operations } from '../../../../lib/operations/model';
 export function InventoryUsage({ ops, bookings, filters }: {
   ops: Operations;
   bookings: ClubBooking[];
-  filters: { from?: string; to?: string; usage?: string };
+  filters: { from?: string; to?: string; usage?: string; item?: string };
 }) {
-  const { from = '', to = '', usage = 'used' } = filters;
+  const { from = '', to = '', usage = 'used', item = '' } = filters;
   const { log, summaries } = inventoryUsage(ops, bookings, { from, to });
   const metric = usage.includes('ordered') ? 'ordered' : 'used';
   const direction = usage.startsWith('least') ? 1 : -1;
-  const ranked = [...summaries.values()].sort((a, b) => direction * (a[metric] - b[metric]) || a.name.localeCompare(b.name));
+  const hits = (name: string, sku: string) => item.trim().toLowerCase().split(/\s+/)
+    .every(term => (name + ' ' + sku).toLowerCase().includes(term));
+  const shownLog = log.filter(row => hits(summaries.get(row.sku)?.name ?? '', row.sku));
+  const ranked = [...summaries.values()].filter(row => hits(row.name, row.sku)).sort((a, b) => direction * (a[metric] - b[metric]) || a.name.localeCompare(b.name));
   return <section id="inventory-usage" className="panel inventory-section">
     <h2>Item usage</h2>
     <p>Ordered counts units on bookings with reserved stock. Used counts units sent out, plus the imported workbook log.</p>
     <form action="/staff/inventory#inventory-usage" className="booking-toolbar">
       <input type="hidden" name="section" value="usage" />
+      <label className="field">Search items<input type="search" name="item" defaultValue={item} placeholder="Item name or SKU" /></label>
       <label className="field">From<input type="date" name="from" defaultValue={from} /></label>
       <label className="field">To<input type="date" name="to" defaultValue={to} /></label>
       <label className="field">Sort by<select name="usage" defaultValue={usage}>
@@ -28,14 +32,14 @@ export function InventoryUsage({ ops, bookings, filters }: {
     <div className="table-wrap inventory-report"><table className="table inventory-usage-totals"><thead><tr><th>Item</th><th>Units ordered</th><th>Units used</th><th>Events used at</th></tr></thead><tbody>
       {ranked.map(item => <tr key={item.sku}><th scope="row">{item.name}</th><td>{item.ordered}</td><td>{item.used}</td><td>{item.events.size}</td></tr>)}
     </tbody></table></div>
-    <details className="ops-ledger"><summary>View usage log ({log.length})</summary>
+    <details className="ops-ledger"><summary>View usage log ({shownLog.length})</summary>
       <div className="table-wrap inventory-report"><table className="table inventory-usage-log"><thead><tr><th>Event date</th><th>Booking or workbook event</th><th>Item</th><th>Units</th><th>Status</th></tr></thead><tbody>
-        {log.map((row, index) => <tr key={index}><td>{row.date}</td><td>{row.historical ? row.ref : <a href={`/staff/bookings/${row.ref}`}>{row.ref}</a>}</td>
+        {shownLog.map((row, index) => <tr key={index}><td>{row.date}</td><td>{row.historical ? row.ref : <a href={`/staff/bookings/${row.ref}`}>{row.ref}</a>}</td>
           <td>{summaries.get(row.sku)?.name ?? row.sku}</td><td>{row.quantity}</td>
           <td className="ops-phase">{row.phase}{row.inspection && <small> · {row.inspection.quantity} ready, {row.inspection.damaged} damaged, {row.inspection.missing} missing</small>}</td>
         </tr>)}
       </tbody></table></div>
-      {!log.length && <p>No usage logged for these dates.</p>}
+      {!shownLog.length && <p>No usage logged for these dates.</p>}
     </details>
   </section>;
 }

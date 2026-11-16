@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { seedCatalogStock } from '../../operations/catalog-stock';
 import { applyOperation } from '../../operations/commands';
 import { readFileSync } from 'node:fs';
@@ -79,7 +80,7 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     async setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAvailability(state, input));
     },
-    async operate(command, actor, now = Date.now(), expectedVersion?: number): Promise<ClubSnapshot> {
+    async operate(command, actor, now = Date.now(), expectedVersion?: number, photo?: string): Promise<ClubSnapshot> {
       return inTx(async tx => {
         const current = await readOrSeed(tx);
         if (expectedVersion != null) {
@@ -88,9 +89,20 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
         }
         const next = applyOperation(current.state, command, actor, now);
         if (next === current.state) return current;
+        if (command.type === 'onsite' || command.type === 'remark') {
+          if (Boolean(photo) !== Boolean(command.photoHash)
+            || (photo && createHash('sha256').update(photo).digest('hex') !== command.photoHash)) {
+            throw new StoreError('The booking photo could not be saved.', 400);
+          }
+          if (photo) await tx.run('INSERT INTO booking_photo (booking_id, id, jpeg) VALUES (?, ?, ?)', [command.bookingId, command.id, photo]);
+        }
         await persist(tx, current.version, next);
         return { state: next, version: current.version + 1 };
       });
+    },
+    async getBookingPhoto(bookingId, id) {
+      const row = await inTx(tx => tx.get('SELECT jpeg FROM booking_photo WHERE booking_id = ? AND id = ?', [bookingId, id]));
+      return typeof row?.jpeg === 'string' ? row.jpeg : null;
     },
     async updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAdmin(state, input));

@@ -1,3 +1,4 @@
+import { onsiteLabels, onsiteSteps } from '../../../../lib/operations/evidence';
 import type { ClubBooking } from '../../../../lib/infrastructure/store/types';
 import { invoiceBalance, type Operations } from '../../../../lib/operations/model';
 
@@ -7,8 +8,12 @@ export function bookingNextAction(booking: ClubBooking, ops: Operations, date: s
   switch (phase) {
     case 'returned': return ['Complete booking', 'Close the booking after the return inspection.', '#delivery-progress'] as const;
     case 'collected': return ['Inspect returned equipment', 'Record what came back ready, damaged or missing.', '#delivery-progress'] as const;
-    case 'delivered': return ['Collect equipment', 'Mark the equipment as collected after pickup.', '#delivery-progress'] as const;
-    case 'packed': return ['Deliver equipment', 'Mark the equipment as delivered after setup.', '#delivery-progress'] as const;
+    case 'delivered': {
+      const step = booking.visit?.arrival && onsiteSteps.find(key => !booking.visit?.[key]);
+      if (step) return [`Record ${onsiteLabels[step].toLowerCase()}`, 'Save the time and add a photo if needed.', '#delivery-progress'] as const;
+      return ['Collect equipment', 'Mark the equipment as collected after pickup.', '#delivery-progress'] as const;
+    }
+    case 'packed': return ['Deliver equipment', 'Mark delivered when the team arrives.', '#delivery-progress'] as const;
   }
   if (booking.date < date && (!phase || phase === 'reserved')) {
     return ['Review past booking', 'Reschedule or cancel this booking.', '#booking-schedule'] as const;

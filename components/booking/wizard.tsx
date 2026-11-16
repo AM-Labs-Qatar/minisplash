@@ -433,19 +433,20 @@ export function AddonsStep({
   const gamesReady = openGameCount(state, date) >= GAMES_BUNDLE.min;
   const all = [...menu.featured, ...menu.rest];
   const selected = all.filter(item => Number(single(draft, addonField(item.name))) > 0);
-  const remaining = all.filter(item => !Number(single(draft, addonField(item.name))));
-  const recommended = remaining.slice(0, 4);
-  const other = remaining.slice(4);
+  const unselected = (item: Addon) => !Number(single(draft, addonField(item.name)));
+  const recommended = menu.featured.filter(unselected);
+  const other = menu.rest.filter(unselected);
   return (
     <>
-      {recommended.length ? (
+      {recommended.length > 0 && (
         <>
           <h3 className="wizard-subtitle">Recommended add-ons</h3>
           <div className="addon-grid">
             {recommended.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} />)}
           </div>
         </>
-      ) : <p className="notice">No additional items are available for this date.</p>}
+      )}
+      {!all.length && <p className="notice">No additional items are available for this date.</p>}
       {selected.length ? <section className="selected-addons" aria-label="Added to your party"><h3 className="wizard-subtitle">Added to your party</h3><div className="selected-addon-list">{selected.map(item=><AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft}/>)}</div></section> : null}
       {pkg.id === 'custom' ? (
         <>
@@ -540,10 +541,6 @@ export function DetailsStep({
     <div className="details-sections">
       <section className="detail-block" aria-labelledby="customer-details-heading">
         <h3 id="customer-details-heading">Customer details</h3>
-        <label className="field">Party start time (Qatar, optional)
-          <input type="time" name="eventTime" value={single(draft, 'eventTime')}
-            onChange={event => onDraft(withSingle(draft, 'eventTime', event.target.value))} />
-        </label>
         <div className="field-grid detail-fields">
           <label className={`field full${errors.name ? ' is-invalid' : ''}`}>
             Full name
@@ -583,7 +580,7 @@ export function DetailsStep({
             {errors.tel ? <span id="error-tel" className="field-error" role="alert">{errors.tel}</span> : null}
           </label>
           <label className={`field full${errors.email ? ' is-invalid' : ''}`}>
-            Email
+            Email (optional)
             <input
               name="email"
               data-field="email"
@@ -923,6 +920,7 @@ function omit(draft: WizardDraft, key: string): WizardDraft {
 
 export function productSrc(name: string, images?: AppState["itemImages"]): string | null {
   if (images && Object.hasOwn(images, name)) return images[name];
+  if (name === 'Bubble Liquid' || name === 'Foam Liquid') return '/assets/bubble-foam-liquid.png';
   if(name==='Water Filter') return '/assets/water-filter.svg';
   if (/^\d+ kids$/i.test(name) || name === 'Chair Only' || name === 'Table Only') return '/assets/table-6-chairs.png';
   const slug = name.toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

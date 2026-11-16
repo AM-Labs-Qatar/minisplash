@@ -1,3 +1,4 @@
+import type { BookingRemark, BookingVisit } from '../../operations/evidence';
 import { ADDONS, GAMES } from '../../domain/catalog';
 import { customerStock } from '../../operations/customer-stock';
 import type { Operation } from '../../operations/commands';
@@ -24,6 +25,8 @@ export type ClubBooking = StoredBooking & {
   eventTime?: string;
   createdAt?: string;
   schedule?: Schedule;
+  visit?: BookingVisit;
+  remarks?: BookingRemark[];
   inventorySources?: Source[];
   inventoryOverride?: Quantity[];
 };
@@ -106,7 +109,8 @@ export type ClubStore = {
   save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
   book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
   setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
-  operate(command: Operation, actor: string, now?: number, expectedVersion?: number): Promise<ClubSnapshot>;
+  operate(command: Operation, actor: string, now?: number, expectedVersion?: number, photo?: string): Promise<ClubSnapshot>;
+  getBookingPhoto(bookingId: string, id: string): Promise<string | null>;
   putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void>;
   readStaffSession(tokenHash: string): Promise<StaffSessionRow | null>;
   deleteStaffSession(tokenHash: string): Promise<void>;

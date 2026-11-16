@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import type { Quantity, StockItem } from '../../../../lib/operations/model';
 import { OperationForm } from '../operation-form';
+import { ItemSearch, matchesItem } from '../item-search';
 import { MappingFields } from './mapping-fields';
 
 export function StockMappings({
@@ -26,6 +27,7 @@ export function StockMappings({
     return [...new Set(withInitial)].sort((a, b) => (labels[a] ?? a).localeCompare(labels[b] ?? b));
   }, [recipes, labels, scopeKeys, initialSource]);
 
+  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(initialSource && sources.includes(initialSource) ? initialSource : sources[0] ?? '');
   const active = sources.includes(selected) ? selected : sources[0] ?? '';
   const quantities = active ? recipes[active] ?? [] : [];
@@ -56,8 +58,9 @@ export function StockMappings({
             {unmapped.length > 5 ? ', …' : ''} need stock components.
           </p>
         ) : null}
+        <ItemSearch value={query} onChange={setQuery} />
         <div className="pkg-stock-tabs" role="tablist" aria-label="Stock lines">
-          {sources.map((key) => (
+          {sources.filter(key => matchesItem(labels[key] ?? key, query)).map((key) => (
             <button
               key={key}
               type="button"

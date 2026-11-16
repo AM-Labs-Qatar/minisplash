@@ -2,17 +2,19 @@
 
 import { useActionState, useState } from 'react';
 import { useActionToast } from '../../../../components/ui/toast';
-import { ADDONS, FEATURED, customChoiceGroups, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
+import { ADDONS, packageRecommendations, customChoiceGroups, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
 import { saveCustomAction, savePackageAction, type DeskFormState } from '../actions';
+import { ItemSearch, ItemSelect, matchesItem } from '../item-search';
 import { LineList } from './line-list';
 
 export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage; version: number; stockOptions: string[] }) {
   const [state, action, pending] = useActionState(savePackageAction, null satisfies DeskFormState);
   useActionToast(state);
   const [recommended, setRecommended] = useState(
-    pkg.recommendedAddons ?? FEATURED[pkg.id as keyof typeof FEATURED] ?? [],
+    packageRecommendations(pkg),
   );
   const [hidden, setHidden] = useState(Boolean(pkg.hidden));
+  const [addonQuery, setAddonQuery] = useState('');
   const [groups, setGroups] = useState(pkg.groups);
   const existingItems = [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)];
   const menuOptions = [...new Set([...stockOptions, ...existingItems])].sort((a, b) => a.localeCompare(b));
@@ -127,8 +129,9 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
           <h3>Recommended add-ons</h3>
           <small>{recommended.length}/4</small>
         </div>
+        <ItemSearch value={addonQuery} onChange={setAddonQuery} label="Search add-ons" />
         <div className="pkg-recommend">
-          {ADDONS.filter((item) => !/^\d+ kids$/i.test(item.name)).map((item) => {
+          {ADDONS.filter((item) => !/^\d+ kids$/i.test(item.name) && matchesItem(item.label || item.name, addonQuery)).map((item) => {
             const on = recommended.includes(item.name);
             const locked = !on && recommended.length >= 4;
             return (
@@ -221,10 +224,8 @@ function CustomChoiceEditor({ group, stockOptions }: {
         </div>)}
       </div>
       <div className="pkg-line-add">
-        <select aria-label={`Add to ${group.name}`} value={draft} onChange={event => setDraft(event.target.value)}>
-          <option value="">Choose an inventory item</option>
-          {choices.map(name => <option key={name}>{name}</option>)}
-        </select>
+        <ItemSelect value={draft} onChange={setDraft} label="Choose an inventory item"
+          options={choices.map(name => ({ value: name, label: name }))} />
         <button type="button" className="button small light" disabled={!choices.includes(draft)} onClick={() => {
           setItems(current => [...current, { name: draft, price: 0 }]);
           if (max === items.length && max < 20) setMax(max + 1);

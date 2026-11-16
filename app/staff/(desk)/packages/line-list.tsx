@@ -1,5 +1,6 @@
 'use client';
 
+import { ItemSelect } from '../item-search';
 import { useState } from 'react';
 
 /** Editable list of short names, submitted as newline-separated text. */
@@ -59,10 +60,8 @@ export function LineList({
         ))}
       </ul>
       <div className="pkg-line-add">
-        <select value={draft} aria-label={`Add to ${label}`} onChange={(event) => setDraft(event.target.value)}>
-          <option value="">{choices.length ? 'Choose an inventory item' : 'No available items to add'}</option>
-          {choices.map(option => <option key={option} value={option}>{option}</option>)}
-        </select>
+        <ItemSelect value={draft} onChange={setDraft} label={choices.length ? 'Choose an inventory item' : 'No available items to add'}
+          options={choices.map(option => ({ value: option, label: option }))} />
         <button type="button" className="button small light" onClick={add} disabled={!draft}>
           Add
         </button>

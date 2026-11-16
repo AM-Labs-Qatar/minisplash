@@ -1,0 +1,16 @@
+
+.ops-form-fields{display:contents}
+
+.booking-summary{grid-column:1/-1}
+.booking-summary .booking-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.booking-summary .booking-facts>div{background:var(--paper);border-radius:10px;padding:10px;overflow-wrap:anywhere}
+.booking-selections{margin-top:14px}
+.booking-visit{display:grid;gap:5px;padding:0;list-style:none;margin:12px 0}
+.booking-visit li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:8px 10px;border-radius:8px;background:var(--paper)}
+.booking-visit li[data-done=true] strong{color:var(--deep)}
+.booking-remark-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.booking-remark-photo{display:block;margin-top:8px;width:fit-content}
+.booking-remark-photo img{max-width:140px;max-height:110px;object-fit:contain;border-radius:8px}
+.item-search-select{display:grid;gap:5px;min-width:0}
+.item-search-select select{width:100%}
+.pkg-line-add{align-items:end}
