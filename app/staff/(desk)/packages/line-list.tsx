@@ -8,6 +8,7 @@ export function LineList({
   label,
   hint,
   initial,
+  options,
   required,
   maxLength = 1200,
 }: {
@@ -15,16 +16,18 @@ export function LineList({
   label: string;
   hint?: string;
   initial: string[];
+  options: string[];
   required?: boolean;
   maxLength?: number;
 }) {
   const [lines, setLines] = useState(() => initial.filter(Boolean));
   const [draft, setDraft] = useState('');
   const joined = lines.join('\n');
+  const choices = options.filter(option => !lines.includes(option));
 
   function add() {
     const next = draft.trim();
-    if (!next || lines.includes(next)) {
+    if (!options.includes(next) || lines.includes(next)) {
       setDraft('');
       return;
     }
@@ -56,21 +59,11 @@ export function LineList({
         ))}
       </ul>
       <div className="pkg-line-add">
-        <input
-          type="text"
-          value={draft}
-          maxLength={80}
-          placeholder="Add item"
-          aria-label={`Add to ${label}`}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              add();
-            }
-          }}
-        />
-        <button type="button" className="button small light" onClick={add}>
+        <select value={draft} aria-label={`Add to ${label}`} onChange={(event) => setDraft(event.target.value)}>
+          <option value="">{choices.length ? 'Choose an inventory item' : 'No available items to add'}</option>
+          {choices.map(option => <option key={option} value={option}>{option}</option>)}
+        </select>
+        <button type="button" className="button small light" onClick={add} disabled={!draft}>
           Add
         </button>
       </div>

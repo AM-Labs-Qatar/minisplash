@@ -110,7 +110,7 @@ export function ThemedSelect({
   const trigger = empty ? (placeholder ?? label) : selected?.label ?? placeholder ?? label;
   const needle = query.trim().toLowerCase();
   const filtered = searchable && needle
-    ? choices.filter((item) => labelText(item.label).toLowerCase().includes(needle))
+    ? choices.filter((item) => `${labelText(item.label)} ${item.group}`.toLowerCase().includes(needle))
     : choices;
   const showFallback = Boolean(searchable && emptyFallback && needle && filtered.length === 0);
   const visible = showFallback && emptyFallback
@@ -207,7 +207,7 @@ export function ThemedSelect({
         <div className="select-options">
           {visible.map((item, index) => (
             <span key={item.value + index}>
-              {!searchable && item.group !== visible[index - 1]?.group && item.group ? <small>{item.group}</small> : null}
+              {item.group !== visible[index - 1]?.group && item.group ? <small>{item.group}</small> : null}
               <button
                 type="button"
                 disabled={item.disabled}

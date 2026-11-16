@@ -12,6 +12,7 @@ export function PackageEditor({
   version,
   stock,
   recipes,
+  stockOptions,
   labels,
   initialSource,
 }: {
@@ -20,6 +21,7 @@ export function PackageEditor({
   version: number;
   stock: StockItem[];
   recipes: Record<string, Quantity[]>;
+  stockOptions: string[];
   labels: Record<string, string>;
   initialSource?: string;
 }) {
@@ -97,7 +99,7 @@ export function PackageEditor({
       </div>
       {packages.map((pkg) => (
         <section role="tabpanel" id={`editor-${pkg.id}`} aria-labelledby={`tab-${pkg.id}`} hidden={selected !== pkg.id} key={pkg.id}>
-          <PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version} />
+          <PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version} stockOptions={stockOptions} />
           {selected === pkg.id ? (
             <StockMappings
               stock={stock}

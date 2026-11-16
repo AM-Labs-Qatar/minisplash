@@ -138,10 +138,11 @@ describe('restored customer experience',()=>{
   expect(html).toContain('Outside Doha');
   expect(html).not.toContain('Other area outside Doha');
   expect(html).not.toContain('(150 QAR');
-  expect(html).not.toContain(' · ');
   expect(html).not.toContain('Choose an option');
-  expect(html).not.toContain('<small>Doha</small>');
-  expect(html).not.toContain('<optgroup');
+  expect(html).toContain('<optgroup label="Doha · 100 QAR delivery">');
+  expect(html).toContain('<optgroup label="Outside Doha · 150 QAR delivery">');
+  expect(html).toContain('<small>Doha · 100 QAR delivery</small>');
+  expect(html).toContain('<small>Outside Doha · 150 QAR delivery</small>');
  });
  it('shows inline red field errors for invalid party details',()=>{
   const state=freshState();

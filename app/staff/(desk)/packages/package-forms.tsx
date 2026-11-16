@@ -6,7 +6,7 @@ import { ADDONS, FEATURED, type CustomMenu, type PartyPackage } from '../../../.
 import { saveCustomAction, savePackageAction, type DeskFormState } from '../actions';
 import { LineList } from './line-list';
 
-export function PackageForm({ pkg, version }: { pkg: PartyPackage; version: number }) {
+export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage; version: number; stockOptions: string[] }) {
   const [state, action, pending] = useActionState(savePackageAction, null satisfies DeskFormState);
   useActionToast(state);
   const [recommended, setRecommended] = useState(
@@ -84,7 +84,8 @@ export function PackageForm({ pkg, version }: { pkg: PartyPackage; version: numb
       {pkg.id !== 'custom' ? (
         <section className="pkg-section">
           <h3>Included</h3>
-          <LineList name="fixed" label="Items in this package" initial={pkg.fixed} />
+          <p className="muted pkg-hint"><a href="/staff/inventory">Add new items in Inventory</a> before adding them to a package.</p>
+          <LineList name="fixed" label="Items in this package" initial={pkg.fixed} options={stockOptions} />
         </section>
       ) : null}
 
@@ -95,6 +96,7 @@ export function PackageForm({ pkg, version }: { pkg: PartyPackage; version: numb
             name={`group-${group.id}`}
             label={`Customer picks ${group.max}`}
             initial={group.options}
+            options={stockOptions}
             required
             maxLength={600}
           />
