@@ -4,11 +4,18 @@ import { join } from 'node:path';
 import { today } from '../domain/booking';
 import { invoiceBalance, money, type Invoice } from './model';
 
-const ink = '#20343b';
-const green = '#215e41';
-const muted = '#52656b';
-const lineColor = '#dce7df';
-const margin = 44;
+const margin = 46;
+const ink = '#212121';
+const gold = '#dabb66';
+const coral = '#a34e52';
+const muted = '#5c5550';
+const amountFormat = new Intl.NumberFormat('en-QA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+function displayDate(value: string) {
+  const date = new Date(value);
+  return value && !Number.isNaN(date.getTime()) ? dateFormat.format(date) : value;
+}
 
 export function invoicePdf(invoice: Invoice): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -17,138 +24,178 @@ export function invoicePdf(invoice: Invoice): Promise<Buffer> {
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
     doc.on('error', reject);
     doc.on('end', () => resolve(Buffer.concat(chunks)));
+
     const billing = invoiceBalance(invoice, today());
     const width = doc.page.width - 2 * margin;
     const right = margin + width;
     const logo = join(process.cwd(), 'public/assets/brand-logo.png');
+    const descWidth = width - 190;
+    const qtyX = margin + descWidth + 14;
+    const rateX = right - 138;
+    const amountX = right - 64;
+    const numberLabel = 'INV. #' + invoice.number;
+    const amount = (minor: number) => amountFormat.format(minor / 100);
+    let arabicFont: Buffer | undefined;
+    let y = margin;
+    const paintPaper = () => doc.rect(0, 0, doc.page.width, doc.page.height).fill('#ffffff');
+    paintPaper();
 
-    function font(size = 10, bold = false, color = ink) {
-      doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(size).fillColor(color);
-    }
-
-    function rule(y: number) {
-      doc.moveTo(margin, y).lineTo(right, y).strokeColor(lineColor).lineWidth(0.7).stroke();
+    function font(size = 10, bold = false, color = ink, value = '') {
+      if (/[\u0600-\u06ff]/.test(value)) {
+        arabicFont ??= readFileSync(join(process.cwd(), 'node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff'));
+        doc.font(arabicFont);
+      } else {
+        doc.font(bold ? 'Helvetica-Bold' : 'Helvetica');
+      }
+      doc.fontSize(size).fillColor(color);
     }
 
     function ensureSpace(height: number) {
-      if (doc.y + height <= doc.page.height - margin - 22) return;
+      if (y + height <= doc.page.height - 82) return false;
       doc.addPage();
-      font(10, true, green);
-      doc.text('Mini Splash  /  ' + invoice.number, margin, margin);
-      doc.moveDown();
+      paintPaper();
+      font(10, true);
+      doc.text(numberLabel, margin, margin, { width, align: 'right' });
+      y = margin + 24;
+      return true;
     }
 
-    function heading(label: string) {
-      ensureSpace(46);
-      font(11, true, green);
-      doc.text(label, margin, doc.y);
-      doc.moveDown(0.45);
+    function tableHeader() {
+      doc.rect(margin, y, width, 24).fill(gold);
+      font(10, true);
+      doc.text('Description', margin + 14, y + 7, { width: descWidth });
+      doc.text('Qty', qtyX, y + 7, { width: 36, align: 'right' });
+      doc.text('Rate', rateX, y + 7, { width: 54, align: 'right' });
+      doc.text('Amount', amountX, y + 7, { width: 55, align: 'right' });
+      y += 24;
     }
 
-    function row(label: string, amount: string, emphasized = false, onBreak?: () => void) {
-      font(10, emphasized);
-      const height = Math.max(28, doc.heightOfString(label, { width: width - 146 }) + 16);
-      const page = doc.bufferedPageRange().count;
-      ensureSpace(height + (onBreak ? 28 : 0));
-      if (doc.bufferedPageRange().count !== page) onBreak?.();
-      const y = doc.y;
-      if (emphasized) doc.rect(margin, y, width, height).fill('#eaf5ed');
-      font(10, emphasized, emphasized ? green : ink);
-      doc.text(label, margin + 10, y + 8, { width: width - 146 });
-      doc.text(amount, right - 130, y + 8, { width: 120, align: 'right' });
-      rule(y + height);
-      doc.x = margin;
-      doc.y = y + height;
-    }
-
-    function chargesHeader() {
-      const y = doc.y;
-      doc.rect(margin, y, width, 26).fill(green);
-      font(9, true, '#ffffff');
-      doc.text('Description', margin + 10, y + 8);
-      doc.text('Amount (QAR)', right - 130, y + 8, { width: 120, align: 'right' });
-      doc.x = margin;
-      doc.y = y + 26;
-    }
-
-    if (existsSync(logo)) doc.image(logo, margin, margin, { fit: [50, 50] });
-    font(16, true, green);
-    doc.text('Mini Splash', margin + 62, margin + 9, { width: 200 });
-    font(9, false, muted);
-    doc.text('Party rentals and delivery', margin + 62, margin + 31);
-    font(24, true, green);
-    doc.text('Invoice', right - 170, margin, { width: 170, align: 'right' });
-    font(10, true);
-    doc.text(invoice.number, right - 170, margin + 31, { width: 170, align: 'right' });
-    font(9, true, muted);
-    doc.text(billing.status.toUpperCase(), right - 170, margin + 46, { width: 170, align: 'right' });
-    rule(margin + 66);
-
-    const metaY = margin + 81;
-    [
-      ['Booking reference', invoice.bookingId],
-      ['Issued', invoice.issued],
-      ['Due date', invoice.due],
-    ].forEach(([label, value], index) => {
-      const x = margin + index * width / 3;
-      font(9, true, muted);
-      doc.text(label!, x, metaY, { width: width / 3 - 8 });
-      font(10);
-      doc.text(value!, x, metaY + 15, { width: width / 3 - 8 });
-    });
-    doc.y = metaY + 41;
-    heading('Bill to');
-    let arabicFont: Buffer | undefined;
-    for (const value of Object.values(invoice.customer).filter(Boolean)) {
-      ensureSpace(36);
-      font();
-      if (/[\u0600-\u06ff]/.test(value)) {
-        arabicFont ??= readFileSync(join(process.cwd(), 'node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff'));
-        doc.font(arabicFont).text(value, margin, doc.y, { width, align: 'right' });
+    function chargeRow(charge: Invoice['lines'][number], index: number) {
+      const units = charge.name.match(/(?: × (\d+)$|^(\d+) extra chairs?$)/);
+      const qty = Number(units?.[1] ?? units?.[2] ?? 1);
+      const label = units?.[1] ? charge.name.slice(0, units.index) : charge.name;
+      font(10, false, coral, label);
+      const height = Math.max(28, doc.heightOfString(label, { width: descWidth }) + 14);
+      if (ensureSpace(height + 24)) tableHeader();
+      if (index % 2 === 0) doc.rect(margin, y, width, height).fill('#fbfaf7');
+      font(10, false, coral, label);
+      doc.text(label, margin + 14, y + 7, { width: descWidth });
+      font(10, false, coral);
+      doc.text(String(qty.toFixed(2)), qtyX, y + 7, { width: 36, align: 'right' });
+      if (charge.amount === null) {
+        doc.text('Included', amountX - 12, y + 7, { width: 67, align: 'right' });
       } else {
-        doc.text(value, margin, doc.y, { width });
+        const minor = Math.round(charge.amount * 100);
+        doc.text(amount(minor / qty), rateX, y + 7, { width: 54, align: 'right' });
+        doc.text(amount(minor), amountX - 5, y + 7, { width: 60, align: 'right' });
       }
+      y += height;
     }
-    font();
-    doc.moveDown();
-    heading('Event');
-    font();
-    doc.text(invoice.packageName, margin, doc.y);
-    doc.text(invoice.date + (invoice.time ? ' at ' + invoice.time + ' Qatar time' : ''), margin, doc.y);
-    doc.moveDown();
 
-    ensureSpace(60);
-    chargesHeader();
-    for (const charge of invoice.lines) {
-      row(charge.name, charge.amount === null ? 'Included' : money(Math.round(charge.amount * 100)), false, chargesHeader);
+    function totalRow(label: string, value: string, highlighted = false) {
+      const start = margin + width / 2;
+      if (highlighted) doc.rect(start, y, width / 2, 24).fill(gold);
+      font(10, highlighted);
+      doc.text(label, start + 10, y + 7, { width: 123, align: 'right' });
+      doc.text(value, right - 115, y + 7, { width: 106, align: 'right' });
+      y += highlighted ? 24 : 20;
     }
-    doc.moveDown();
-    ensureSpace(billing.refundDue > 0 ? 150 : 122);
-    row('Invoiced total', money(invoice.total));
-    row('Payments after refunds', money(billing.paid));
-    row('Credits', money(billing.credited));
-    row('Balance due', money(billing.balance), true);
-    if (billing.refundDue > 0) row('Refund due', money(billing.refundDue), true);
+
+    font(11, true);
+    doc.text(numberLabel, margin, 59, { width, align: 'right' });
+    font(9, false, muted);
+    doc.text('Booking reference  ' + invoice.bookingId, margin, 77, { width, align: 'right' });
+    doc.text(billing.status, margin, 92, { width, align: 'right' });
+
+    if (existsSync(logo)) doc.image(logo, margin + 59, 67, { fit: [110, 118] });
+    else {
+      font(21, true);
+      doc.text('Mini Splash', margin, 116, { width: 226, align: 'center' });
+    }
+    font(12, true, '#947428');
+    doc.text('Big Fun For Little SPLASHERS!', margin, 188, { width: 226, align: 'center' });
+
+    const details = [
+      ['Invoice Date', displayDate(invoice.issued)],
+      ['Event Date', displayDate(invoice.date)],
+      ['Event Time', invoice.time],
+      ['Contact', invoice.customer.tel],
+      ['Location', invoice.customer.address],
+      ['Due Date', displayDate(invoice.due)],
+    ].filter(([, value]) => value);
+    let detailsY = 230;
+    for (const [label, value] of details) {
+      font(10);
+      doc.text(label + ' :', right - 238, detailsY, { width: 91, align: 'right' });
+      font(10, false, ink, value);
+      const options = { width: 136, align: 'right' as const };
+      doc.text(value!, right - 136, detailsY, options);
+      detailsY += Math.max(20, doc.heightOfString(value!, options) + 7);
+    }
+
+    const customer = invoice.customer.name || 'Customer';
+    font(17, true, ink, customer);
+    const customerHeight = doc.heightOfString(customer, { width: 238 });
+    const emailHeight = invoice.customer.email ? 17 : 0;
+    const customerY = Math.max(253, detailsY - customerHeight - emailHeight - 5);
+    font(17, true, ink, customer);
+    doc.text(customer, margin, customerY, { width: 238 });
+    if (invoice.customer.email) {
+      font(9, false, muted);
+      doc.text(invoice.customer.email, margin, customerY + customerHeight + 4, { width: 238 });
+    }
+    y = Math.max(detailsY, doc.y) + 10;
+    ensureSpace(54);
+    tableHeader();
+    invoice.lines.forEach(chargeRow);
+    y += 5;
+
+    const ledgerRows = [
+      ...(billing.paid ? [['Payments after refunds', money(billing.paid)]] : []),
+      ...(billing.credited ? [['Credits', money(billing.credited)]] : []),
+      ...(billing.refundDue ? [['Refund due', money(billing.refundDue)]] : []),
+      ['Balance due', money(billing.balance)],
+    ];
+    ensureSpace(52 + ledgerRows.length * 20);
+    totalRow('Sub Total', amount(invoice.total));
+    totalRow('Total', money(invoice.total), true);
+    ledgerRows.forEach(([label, value]) => totalRow(label!, value!));
 
     if (invoice.selections.length) {
-      doc.moveDown();
-      heading('Selected options and add-ons');
+      y += 13;
+      ensureSpace(38);
+      font(10, true);
+      doc.text('Selected options and add-ons', margin, y, { width });
+      y = doc.y + 5;
       for (const selection of invoice.selections) {
-        ensureSpace(30);
-        font();
-        doc.text(selection, margin, doc.y, { width });
-        doc.moveDown(0.3);
+        font(9, false, muted, selection);
+        const height = doc.heightOfString(selection, { width });
+        ensureSpace(height + 4);
+        font(9, false, muted, selection);
+        doc.text(selection, margin, y, { width });
+        y = doc.y + 4;
       }
     }
+
+    y += 23;
+    ensureSpace(18);
+    font(9, false, muted);
+    doc.text('See the Mini Splash customer terms and conditions.', margin, y, {
+      width, link: 'https://minisplash-customer.vercel.app/policy',
+    });
 
     const pages = doc.bufferedPageRange();
     for (let page = 0; page < pages.count; page++) {
       doc.switchToPage(page);
-      const y = doc.page.height - margin - 4;
-      rule(y - 7);
-      font(8, false, muted);
-      doc.text('Mini Splash  /  ' + invoice.number, margin, y, { lineBreak: false });
-      doc.text(`Page ${page + 1} of ${pages.count}`, right - 92, y, { width: 92, align: 'right', lineBreak: false });
+      if (pages.count > 1) {
+        font(8, false, muted);
+        const pageLabel = `Page ${page + 1} of ${pages.count}`;
+        doc.text(pageLabel, right - doc.widthOfString(pageLabel), doc.page.height - 64, { lineBreak: false });
+      }
+      doc.rect(0, doc.page.height - 39, doc.page.width, 39).fill(gold);
+      font(16, true);
+      const thanks = 'Thank you for Splashing with us!';
+      doc.text(thanks, (doc.page.width - doc.widthOfString(thanks)) / 2, doc.page.height - 27, { lineBreak: false });
     }
     doc.end();
   });
