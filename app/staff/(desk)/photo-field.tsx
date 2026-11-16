@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 
 const MAX_PHOTOS = 6;
 
@@ -32,11 +32,15 @@ async function preparePhoto(file: File, limit: number): Promise<string> {
   }
 }
 
-export function PhotoField({ label, multiple = false }: { label: string; multiple?: boolean }) {
+export function PhotoField({ label, multiple = false, required = false }: { label: string; multiple?: boolean; required?: boolean }) {
   const [photos, setPhotos] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const preparing = useRef(false);
   const busyInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!preparing.current) busyInput.current?.setCustomValidity(required && photos.length === 0 ? 'Choose a customer image.' : '');
+  }, [required, photos]);
 
   async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -51,6 +55,7 @@ export function PhotoField({ label, multiple = false }: { label: string; multipl
     preparing.current = true;
     busyInput.current?.setCustomValidity('Wait for the photos to finish preparing.');
     setStatus('Preparing photos…');
+    let preparedCount = 0;
     try {
       const prepared: string[] = [];
       let failed = 0;
@@ -61,11 +66,12 @@ export function PhotoField({ label, multiple = false }: { label: string; multipl
           failed++;
         }
       }
+      preparedCount = prepared.length;
       if (prepared.length) setPhotos(current => multiple ? [...current, ...prepared] : prepared);
       setStatus(failed ? `${failed} photo(s) could not be opened. Try exporting them as JPEG.` : '');
     } finally {
       preparing.current = false;
-      busyInput.current?.setCustomValidity('');
+      busyInput.current?.setCustomValidity(required && !(photos.length || preparedCount) ? 'Choose a customer image.' : '');
     }
   }
 
@@ -73,7 +79,7 @@ export function PhotoField({ label, multiple = false }: { label: string; multipl
     <legend>{label}</legend>
     <div className="photo-picker-actions">
       <label className="button small light">Choose from Photos
-        <input ref={busyInput} type="file" accept="image/*" multiple={multiple} onChange={event => void addPhotos(event)} />
+        <input ref={busyInput} aria-required={required || undefined} type="file" accept="image/*" multiple={multiple} onChange={event => void addPhotos(event)} />
       </label>
     </div>
     {photos.length > 0 && <div className="photo-gallery">{photos.map((jpeg, index) => <div key={index}>

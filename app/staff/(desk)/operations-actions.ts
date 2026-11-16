@@ -41,6 +41,7 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
         else if (images.length > 1) command.photoCount = images.length;
       }
     }
+    if (command.type === 'stock-details') command.requireImage = true;
     const expectedRaw = String(form.get('expectedVersion') ?? '').trim();
     const expectedVersion = expectedRaw ? Number(expectedRaw) : undefined;
     if (command.type === 'entry' && command.entry.type === 'refund' && command.entry.paymentId) {

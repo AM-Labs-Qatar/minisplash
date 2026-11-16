@@ -150,3 +150,36 @@ body:has(.staff-menu[open]){overflow:hidden}
   .invoice-card-pdf{margin-top:10px}
 }
 @media(max-width:400px){.staff-bookings .booking-date-filters{grid-template-columns:minmax(0,1fr)}}
+
+.staff-workspace .stock-editor-modal{width:min(520px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow-y:auto}
+.stock-editor-modal .staff-modal-head{position:sticky;top:0;z-index:1;background:#fffdf8;border-bottom:1px solid var(--line);padding:10px 16px}
+.stock-editor-modal .staff-modal-head h3{font-weight:750;overflow-wrap:anywhere}
+.stock-editor-modal .stock-editor-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stock-editor-fields>.field{min-width:0}
+.stock-editor-fields>.full{grid-column:1/-1}
+.stock-editor-fields input:not([type=checkbox]),.stock-editor-fields select{width:100%;min-width:0;box-sizing:border-box}
+.stock-editor-image{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:12px;border:1px solid #dce7df;border-radius:10px;padding:10px;background:#f5faf6}
+.stock-editor-image>img{object-fit:contain;border-radius:7px}
+.staff-workspace .stock-editor-modal .ops-form>.button{margin-top:4px}
+.staff-workspace .staff-availability{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+.staff-workspace .staff-calendar{padding:clamp(12px,2vw,24px)}
+.staff-workspace .staff-calendar .calendar-head,.staff-workspace .staff-calendar .calendar-grid{width:100%;max-width:650px;margin-inline:auto}
+.staff-workspace .staff-calendar .calendar-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;margin-bottom:12px}
+.staff-workspace .staff-calendar .calendar-head button{width:44px;height:44px}
+.staff-workspace .staff-calendar .calendar-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1vw,9px)}
+.staff-workspace .staff-calendar .calendar-grid .day-name{text-align:center}
+.staff-workspace .staff-calendar .calendar-grid .staff-day{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:54px;padding:4px 2px;text-align:center;border-radius:9px;line-height:1}
+.staff-workspace .staff-calendar .staff-day-count{padding:2px 5px;border-radius:999px;background:#dceaff;color:#254775;font-weight:800;font-size:.68rem}
+.staff-workspace .staff-calendar .staff-day[aria-pressed=true]{outline:2px solid #28634a;outline-offset:0}
+.staff-workspace .staff-calendar .calendar-key{justify-content:center;gap:6px;margin:12px auto 0}
+.staff-calendar-selected{display:none}
+#availability-selected-date{scroll-margin-top:12px}
+@media(max-width:850px){
+  .staff-workspace .staff-availability{grid-template-columns:minmax(0,1fr);grid-template-areas:"calendar" "controls" "packages" "items";gap:12px}
+  .staff-calendar-selected{display:block;width:fit-content;margin:10px auto 0;font-weight:700}
+}
+@media(max-width:520px){
+  .stock-editor-modal .stock-editor-fields{grid-template-columns:minmax(0,1fr)}
+  .staff-workspace .stock-editor-modal .ops-form>.button{width:100%}
+  .staff-workspace .staff-calendar .calendar-grid .staff-day{min-height:48px}
+}

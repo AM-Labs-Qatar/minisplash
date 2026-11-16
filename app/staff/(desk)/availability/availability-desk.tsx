@@ -92,11 +92,11 @@ export function AvailabilityDesk({
     </header>
     <div className="staff-calendar-layout staff-availability">
       <div className="availability-calendar">
-        <section className="panel staff-calendar">
+        <section className="panel staff-calendar" aria-label="Booking calendar">
           <div className="calendar-head">
-            <button type="button" aria-label="Previous staff month" onClick={() => setCursor(shiftMonth(cursor, -1))}>‹</button>
+            <button type="button" aria-label="Previous month" onClick={() => setCursor(shiftMonth(cursor, -1))}>‹</button>
             <h2>{staffMonthTitle(cursor.year, cursor.month)}</h2>
-            <button type="button" aria-label="Next staff month" onClick={() => setCursor(shiftMonth(cursor, 1))}>›</button>
+            <button type="button" aria-label="Next month" onClick={() => setCursor(shiftMonth(cursor, 1))}>›</button>
           </div>
           <div className="calendar-grid">
             {WEEKDAYS.map((day) => <span className="day-name" key={day}>{day}</span>)}
@@ -105,30 +105,32 @@ export function AvailabilityDesk({
               const date = iso(cursor.year, cursor.month, index + 1);
               const held = dayStock(preview, date);
               const count = bookingsByDate.get(date)?.length ?? 0;
-              const label = availability(preview, date) === 'Unavailable' && !held.closed ? 'No packages' : dayLabel(held);
+              const noPackages = availability(preview, date) === 'Unavailable' && !held.closed && !held.activeBookings;
+              const label = noPackages ? 'No packages' : dayLabel(held);
               return (
                 <button
                   key={date}
                   type="button"
                   className="staff-day"
                   data-staff-day={date}
-                  data-day-status={dayTone(held)}
+                  data-day-status={noPackages ? "limited" : dayTone(held)}
                   data-edited={pendingDates.has(date) || undefined}
                   aria-label={`${staffDate(date)} · ${label} · ${count} ${count === 1 ? 'booking' : 'bookings'}`}
                   aria-pressed={date === selected}
                   onClick={() => setSelected(date)}
                 >
                   <b>{index + 1}</b>
-                  <small>{count ? `${count} ${count === 1 ? 'booking' : 'bookings'}` : label}</small>
+                  {count > 0 && <small className="staff-day-count" aria-hidden="true">{count}</small>}
                 </button>
               );
             })}
           </div>
-          <p className="calendar-key"><span>Open</span><span>Limited</span><span>Booked</span><span>Closed</span></p>
+          <p className="calendar-key"><span>Open</span><span>Limited or unavailable</span><span>Booked</span><span>Closed</span></p>
+          <a className="staff-calendar-selected" href="#availability-selected-date">View {staffDate(selected)}</a>
         </section>
       </div>
       <div className="availability-controls">
-        <section className="panel daily-panel staff-day-summary">
+        <section id="availability-selected-date" className="panel daily-panel staff-day-summary">
           <h2>{staffDate(selected)}</h2>
           <section className="calendar-day-bookings" aria-label="Bookings on selected date">
             <h3>Bookings ({selectedBookings.length})</h3>
@@ -142,7 +144,7 @@ export function AvailabilityDesk({
           </section>
           <div className="daily-controls">
             <label className="field">
-              Manage date
+              Jump to date
               <input id="staff-date" type="date" value={selected} onChange={(event) => { if (event.target.value) choose(event.target.value); }} />
             </label>
             {tracked.length ? (

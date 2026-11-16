@@ -7,7 +7,7 @@ import { availableStock, getStock, isQuantity } from './stock';
 export type InventoryCommand =
   | { type: 'condition'; sku: string; counts: StockCondition }
   | { type: 'stock'; item: Omit<StockItem, 'quantity'> }
-  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; openingCount?: number; photoHash?: string }
+  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; openingCount?: number; photoHash?: string; requireImage?: boolean }
   | { type: 'count'; sku: string; quantity: number; expected: number }
   | { type: 'movement'; sku: string; quantity: number; reason: string; bookingId?: string }
   | { type: 'resolve'; exceptionId: string; reason: string; retire: boolean };
@@ -45,7 +45,8 @@ export function applyInventoryCommand(
       const existing = ops.stock.find(row => row.sku === item.sku);
       if (command.type === 'stock-details') {
         if (!command.originalSku) {
-          requireCondition(!existing, 'That SKU is already in use.', 409);
+          requireCondition(!ops.stock.some(row => row.sku.toUpperCase() === item.sku), 'That SKU is already in use.', 409);
+          requireCondition(!command.requireImage || Boolean(item.imageUrl), 'Choose a customer image before adding stock.');
           const quantity = command.openingCount ?? 0;
           requireCondition(isQuantity(quantity), 'Enter a valid starting quantity.');
           ops.stock.push({ ...item, quantity });
@@ -53,7 +54,10 @@ export function applyInventoryCommand(
           return `Added stock item ${item.sku}`;
         }
         const stock = getStock(ops, command.originalSku);
-        requireCondition(!existing || existing === stock, 'That SKU is already in use.', 409);
+        requireCondition(!ops.stock.some(row => row !== stock && row.sku.toUpperCase() === item.sku), 'That SKU is already in use.', 409);
+        if (command.requireImage && !(item.archived ?? stock.archived)) {
+          requireCondition(Boolean(item.imageUrl ?? stock.imageUrl), 'Choose a customer image before saving this item.');
+        }
         const oldSku = stock.sku;
         const linkedRows = [
           ...Object.values(ops.recipes).flat(),

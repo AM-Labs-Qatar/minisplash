@@ -20,15 +20,19 @@ export function StockEditor({
   version,
   title,
   trigger,
+  existingSkus = [],
   item,
 }: {
   version: number;
   title: string;
   trigger: ReactNode;
+  existingSkus?: string[];
   item?: StockEditorItem;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const [archived, setArchived] = useState(Boolean(item?.archived));
+  const [skuError, setSkuError] = useState('');
 
   useEffect(() => {
     const node = dialog.current;
@@ -39,12 +43,12 @@ export function StockEditor({
 
   return (
     <>
-      <button type="button" className={`button small ${item ? 'light' : 'dark'}`} onClick={() => setOpen(true)}>
+      <button type="button" className={`button small ${item ? 'light' : 'dark'}`} onClick={() => { setArchived(Boolean(item?.archived)); setSkuError(''); setOpen(true); }}>
         {trigger}
       </button>
       <dialog
         ref={dialog}
-        className="staff-modal"
+        className="staff-modal stock-editor-modal" aria-label={title}
         onClose={() => setOpen(false)}
         onCancel={() => setOpen(false)}
       >
@@ -64,14 +68,25 @@ export function StockEditor({
           <OperationForm key={item?.sku ?? 'add'} operation="stock-details" version={version} label={item ? 'Save changes' : 'Add item'}>
             {item && <input type="hidden" name="originalSku" value={item.sku} />}
             <input type="hidden" name="inventorySettings" value="yes" />
-            <div className="field-grid">
+            <div className="field-grid stock-editor-fields">
               <label className="field">
                 Item name
                 <input name="name" required maxLength={100} defaultValue={item?.name} />
               </label>
               <label className="field">
                 SKU
-                <input name="sku" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" defaultValue={item?.sku} />
+                <input name="sku" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+                  aria-invalid={skuError ? true : undefined}
+                  onChange={event => {
+                    const input = event.currentTarget;
+                    const sku = input.value.trim().toUpperCase();
+                    const duplicate = sku !== item?.sku.toUpperCase() && existingSkus.includes(sku);
+                    const message = duplicate ? 'This SKU is already in use.' : '';
+                    input.setCustomValidity(message);
+                    setSkuError(message);
+                  }}
+                  defaultValue={item?.sku} />
+                {skuError && <small className="field-error" role="alert">{skuError}</small>}
               </label>
               <label className="field">
                 Type
@@ -88,14 +103,14 @@ export function StockEditor({
                 <span><input type="checkbox" name="lowStockAlerts" defaultChecked={item?.lowStockAlerts ?? item?.kind === 'consumable'} /> Low-stock alerts</span>
               </label>
               {item && <label className="field full">
-                <span><input type="checkbox" name="archived" defaultChecked={item.archived} /> Archive item</span>
+                <span><input type="checkbox" name="archived" checked={archived} onChange={event => setArchived(event.target.checked)} /> Archive item</span>
                 <small>Hides it from active stock and new bookings. Find it under Archived items to restore it.</small>
               </label>}
-              <PhotoField label={item?.imageUrl ? 'Upload a replacement image' : 'Upload customer image (optional)'} />
-              {item?.imageUrl && <div>
-                <img src={item.imageUrl} width={96} height={72} style={{ objectFit: 'contain' }} alt="Current customer image" />
-                <label><input type="checkbox" name="removeImage" /> Remove current image</label>
-              </div>}
+              <div className="stock-editor-image field full">
+                {item?.imageUrl && <img src={item.imageUrl} width={96} height={72} alt="Current customer image" />}
+                <PhotoField required={!item?.imageUrl && (!item || !archived)}
+                  label={item?.imageUrl ? 'Replace customer image' : archived ? 'Customer image' : 'Customer image (required)'} />
+              </div>
               {!item && (
                 <label className="field">
                   Starting stock count
@@ -103,9 +118,6 @@ export function StockEditor({
                 </label>
               )}
             </div>
-            <button type="button" className="button small light" onClick={() => setOpen(false)}>
-              Cancel
-            </button>
           </OperationForm>
         )}
       </dialog>

@@ -33,6 +33,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     .filter(item => active !== 'stock' || (view === 'archived' ? item.archived : !item.archived))
     .filter(item => view !== 'low' || hasLowStockAlert(item, available(item)))
     .sort((a, b) => itemLabel(a.name).localeCompare(itemLabel(b.name), undefined, { numeric: true }));
+  const stockSkus = ops.stock.map(item => item.sku.toUpperCase());
   const stockBySku = new Map(ops.stock.map(item => [item.sku, itemLabel(item.name)]));
   const packageNames = new Map(state.packages.map(pkg => [pkg.id, pkg.name]));
   const mappingName = (key: string) => key.startsWith('package:')
@@ -64,7 +65,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <OperationForm version={version} id={randomUUID()} operation="import-workbook" label="Import stock and history" />
     </details>}
     {active === 'stock' && <section id="stock-items" className="panel inventory-section">
-      <div className="inventory-stock-heading"><h2>{view === 'archived' ? 'Archived items' : 'Stock counts'}</h2><a className="button small light" href={view === 'archived' ? '/staff/inventory' : '/staff/inventory?view=archived'}>{view === 'archived' ? 'Active stock' : 'Archived items'}</a><StockEditor version={version} title="Add stock" trigger="Add stock" /></div>
+      <div className="inventory-stock-heading"><h2>{view === 'archived' ? 'Archived items' : 'Stock counts'}</h2><a className="button small light" href={view === 'archived' ? '/staff/inventory' : '/staff/inventory?view=archived'}>{view === 'archived' ? 'Active stock' : 'Archived items'}</a><StockEditor version={version} existingSkus={stockSkus} title="Add stock" trigger="Add stock" /></div>
       <StockCounts low={view === 'low'} rows={rows.map(item => {
         const name = itemLabel(item.name);
         const categories = inventoryCategories(item);
@@ -86,7 +87,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <input type="hidden" name="expected" value={item.quantity} />
               <input aria-label={`Stock count for ${name}, ${item.sku}`} name="quantity" type="number" inputMode="numeric" step={1} min={0} max={1000000} defaultValue={item.quantity} required />
             </OperationForm>
-              <StockEditor version={version} title={`Edit ${name}`} trigger={item.archived ? "Edit / restore" : "Edit / archive"} item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low, lowStockAlerts: item.lowStockAlerts, archived: item.archived, imageUrl: item.imageUrl, workbook: item.workbook }} />
+              <StockEditor version={version} existingSkus={stockSkus} title={`Edit ${name}`} trigger={item.archived ? "Edit / restore" : "Edit / archive"} item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low, lowStockAlerts: item.lowStockAlerts, archived: item.archived, imageUrl: item.imageUrl, workbook: item.workbook }} />
             </div></td>
           </>,
         };
