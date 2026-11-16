@@ -15,6 +15,7 @@ it('updates legacy package options once and retains staff prices and booking rec
   lets.fixed = lets.fixed.map(name => name === 'Dinosaur Sprinkler' ? 'Gorilla Sprinkler' : name);
   lets.groups[0]!.options[0] = 'Garden Pool';
   lets.groups[1]!.options[1] = 'Double Water Slide';
+  lets.groups[1]!.options.push('Castle Bounce');
   expect(applySummerCatalog(state)).toBe(true);
   expect(lets.fixed).toContain('Dinosaur Sprinkler');
   expect(lets.fixed).not.toContain('Gorilla Sprinkler');

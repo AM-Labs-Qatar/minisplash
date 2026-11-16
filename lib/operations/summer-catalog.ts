@@ -6,7 +6,17 @@ function substitute(items: string[], oldName: string, newName: string) {
 
 /** Apply the published summer changes once to existing catalogs and retain historical orders. */
 export function applySummerCatalog(state: ClubState): boolean {
-  if (state.summer2026Catalog) return false;
+  if (state.summer2026Catalog === 2) return false;
+  const lets = state.packages.find(pkg => pkg.id === 'lets');
+  const ride = lets?.groups.find(group => group.id === 'ride');
+  if (ride && lets?.fixed.includes('Castle Bounce')) {
+    const options = ride.options.filter(name => name !== 'Castle Bounce');
+    if (options.length >= ride.max) ride.options = options;
+  }
+  const alreadyUpdated = state.summer2026Catalog === true;
+  state.summer2026Catalog = 2;
+  if (alreadyUpdated) return true;
+
   const ops = state.operations;
   const towelSkus = new Set(ops?.recipes['item:Small towels']?.map(item => item.sku));
   for (const pkg of state.packages) {
@@ -35,6 +45,5 @@ export function applySummerCatalog(state: ClubState): boolean {
     limit.max = Math.min(limit.max, state.custom.basics.length);
     limit.min = Math.min(limit.min, limit.max);
   }
-  state.summer2026Catalog = true;
   return true;
 }

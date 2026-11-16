@@ -34,7 +34,7 @@ export type ClubBooking = StoredBooking & {
 export type ClubState = Omit<AppState, 'bookings'> & {
   bookings: ClubBooking[];
   operations?: Operations;
-  summer2026Catalog?: true;
+  summer2026Catalog?: true | 2;
 };
 
 export type PublicBooking = {
