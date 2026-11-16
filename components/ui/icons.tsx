@@ -7,6 +7,8 @@ const SHAPES = {
   down: '<path d="M12 5v14m-6-6 6 6 6-6"/>',
   previous: '<path d="m15 6-6 6 6 6"/>',
   next: '<path d="m9 6 6 6-6 6"/>',
+  pause: '<path d="M9 5v14m6-14v14"/>',
+  play: '<path d="m9 5 10 7-10 7z"/>',
   sparkle: '<path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z"/>',
   drop: '<path d="M12 3c3 5 7 8 7 12a7 7 0 1 1-14 0c0-4 4-7 7-12Z"/>',
   people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 4v2"/>',
