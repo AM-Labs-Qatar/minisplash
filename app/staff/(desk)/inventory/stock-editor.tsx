@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { StockItem } from '../../../../lib/operations/model';
 import { PhotoField } from '../photo-field';
 import { OperationForm } from '../operation-form';
 
@@ -12,6 +13,7 @@ export type StockEditorItem = {
   lowStockAlerts?: boolean;
   archived?: boolean;
   imageUrl?: string;
+  workbook?: StockItem['workbook'];
 };
 
 export function StockEditor({
@@ -52,6 +54,12 @@ export function StockEditor({
             ×
           </button>
         </form>
+        {open && item?.workbook && <details className="stock-editor-workbook">
+          <summary>Workbook details</summary>
+          <p>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</p>
+          {item.workbook.codes?.length ? <p>Item codes: {item.workbook.codes.join(', ')}</p> : null}
+          {item.workbook.notes && <p>{item.workbook.notes}</p>}
+        </details>}
         {open && (
           <OperationForm key={item?.sku ?? 'add'} operation="stock-details" version={version} label={item ? 'Save changes' : 'Add item'}>
             {item && <input type="hidden" name="originalSku" value={item.sku} />}

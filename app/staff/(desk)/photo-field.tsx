@@ -75,9 +75,6 @@ export function PhotoField({ label, multiple = false }: { label: string; multipl
       <label className="button small light">Choose from Photos
         <input ref={busyInput} type="file" accept="image/*" multiple={multiple} onChange={event => void addPhotos(event)} />
       </label>
-      <label className="button small light">Take photo
-        <input type="file" accept="image/*" capture="environment" onChange={event => void addPhotos(event)} />
-      </label>
     </div>
     {photos.length > 0 && <div className="photo-gallery">{photos.map((jpeg, index) => <div key={index}>
       <input type="hidden" name="photo" value={jpeg} />

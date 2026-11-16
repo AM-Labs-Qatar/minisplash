@@ -24,7 +24,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const focusedStock = ops.stock.find(item => item.sku === filters.sku);
   const section = filters.section ?? (mapping ? 'mappings' : 'stock');
   const now = Date.now();
-  const sections = [['stock', 'Stock'], ['usage', 'Usage'], ['mappings', 'Mappings'], ['issues', 'Item condition'], ['history', 'History'], ['settings', 'Settings']] as const;
+  const sections = [['stock', 'Stock'], ['usage', 'Usage'], ['mappings', 'Mappings'], ['issues', 'Item condition'], ['history', 'History'], ['settings', 'Booking buffers']] as const;
   const active = sections.some(([id]) => id === section) ? section : 'stock';
   const available = (item: (typeof ops.stock)[number]) => availableStock(ops, item, now, now + 1, now);
   const rows = ops.stock
@@ -73,21 +73,20 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           categories,
           searchText: `${name} ${item.sku} ${item.workbook?.category ?? ''}`.toLowerCase(),
           cells: <>
-            <th scope="row">
+            <th scope="row" role="rowheader">
               <span className="inventory-item">
                 <span className="cell-primary">{name}</span>
                 <span className="cell-secondary">{item.sku}, {item.kind === 'equipment' ? 'Reusable' : 'Supply'}</span>
               </span>
               <span className="inventory-badges">{categories.map(category => <span key={category} className="inventory-category" data-category={category}>{category}</span>)}</span>
-              {item.workbook && <details><summary>Workbook details</summary><small>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</small>{item.workbook.codes && <small>Item codes: {item.workbook.codes.join(', ')}</small>}{item.workbook.notes && <small>{item.workbook.notes}</small>}</details>}
             </th>
-            <td>{Math.max(0, available(item))}</td>
-            <td><div className="inventory-item-actions"><OperationForm version={version} key={item.quantity} id={randomUUID()} operation="count" label="Save">
+            <td className="inventory-free-cell" role="cell"><span className="inventory-mobile-label">Free now</span>{Math.max(0, available(item))}</td>
+            <td className="inventory-total-cell" role="cell"><span className="inventory-mobile-label">Total stock</span><div className="inventory-item-actions"><OperationForm version={version} key={item.quantity} id={randomUUID()} operation="count" label="Save">
               <input type="hidden" name="sku" value={item.sku} />
               <input type="hidden" name="expected" value={item.quantity} />
               <input aria-label={`Stock count for ${name}, ${item.sku}`} name="quantity" type="number" inputMode="numeric" step={1} min={0} max={1000000} defaultValue={item.quantity} required />
             </OperationForm>
-              <StockEditor version={version} title={`Edit ${name}`} trigger={item.archived ? "Edit / restore" : "Edit / archive"} item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low, lowStockAlerts: item.lowStockAlerts, archived: item.archived, imageUrl: item.imageUrl }} />
+              <StockEditor version={version} title={`Edit ${name}`} trigger={item.archived ? "Edit / restore" : "Edit / archive"} item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low, lowStockAlerts: item.lowStockAlerts, archived: item.archived, imageUrl: item.imageUrl, workbook: item.workbook }} />
             </div></td>
           </>,
         };
@@ -104,11 +103,11 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       </tbody></table></div>
     </section>}
     {active === 'usage' && <InventoryUsage ops={ops} bookings={state.bookings} filters={filters} />}
-    {active === 'settings' && <section id="reservation-buffers" className="panel inventory-section"><h2>Setup &amp; cleaning time</h2>
-        <p>Equipment is held before delivery for setup and after return for cleaning and checks.</p>
+    {active === 'settings' && <section id="reservation-buffers" className="panel inventory-section"><h2>Booking buffers</h2>
+        <p>These buffers keep equipment reserved around a booking so another party can’t book it while it’s being prepared or cleaned.</p>
         <OperationForm version={version} id={randomUUID()} operation="buffers" label="Save times"><div className="field-grid">
-          <label className="field">Setup before delivery (minutes)<input name="setup" type="number" min={0} max={1440} required defaultValue={ops.setup} /></label>
-          <label className="field">Cleaning after return (minutes)<input name="turnaround" type="number" min={0} max={1440} required defaultValue={ops.turnaround} /></label>
+          <label className="field">Hold before delivery (minutes)<input name="setup" type="number" min={0} max={1440} required defaultValue={ops.setup} /></label>
+          <label className="field">Hold after return (minutes)<input name="turnaround" type="number" min={0} max={1440} required defaultValue={ops.turnaround} /></label>
         </div></OperationForm>
       </section>}
       {(active === 'issues' || active === 'history') && <form action="/staff/inventory" className="booking-toolbar">

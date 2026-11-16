@@ -615,7 +615,7 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
   overflow-wrap: anywhere;
 }
 .inventory-counts th[scope="row"] small { display: block; color: var(--muted); font-weight: 500; }
-.inventory-counts .ops-form {
+.inventory-counts .inventory-item-actions > .ops-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 4rem;
   align-items: center;
@@ -623,7 +623,7 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
   min-width: 0;
   margin: 0;
 }
-.inventory-counts .ops-form input[type="number"] {
+.inventory-counts .inventory-item-actions > .ops-form input[type="number"] {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -635,18 +635,18 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
   font-size: .84rem;
   font-variant-numeric: tabular-nums;
 }
-.inventory-counts .ops-form button, .inventory-item-actions > .button {
+.inventory-counts .inventory-item-actions > .ops-form button, .inventory-item-actions > .button {
   box-sizing: border-box;
   min-height: 44px;
   padding-inline: .35rem;
 }
-.inventory-desk .inventory-counts .ops-form button,
+.inventory-desk .inventory-counts .inventory-item-actions > .ops-form button,
 .inventory-desk .inventory-item-actions > .button {
   min-height: 34px;
   padding: .3rem .65rem;
   font-size: .78rem;
 }
-.inventory-counts .ops-form .notice { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
+.inventory-counts .inventory-item-actions > .ops-form .notice { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
 #stock-mappings { scroll-margin-top: 1rem; }
 .inventory-counts tr[hidden] { display: none; }
 .inventory-stock-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-bottom: 8px; }
@@ -679,7 +679,7 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
   .inventory-free-column { width: 3.6rem; }
   .inventory-count-column { width: 7.4rem; }
   .inventory-counts th, .inventory-counts td { padding-inline: .35rem; }
-  .inventory-counts .ops-form { grid-template-columns: minmax(0, 1fr) 3rem; }
+  .inventory-counts .inventory-item-actions > .ops-form { grid-template-columns: minmax(0, 1fr) 3rem; }
 }
 
 .staff-modal {

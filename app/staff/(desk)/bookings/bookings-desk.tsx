@@ -124,7 +124,8 @@ export function BookingsDesk({
         {visible.length === 0 ? (
           <p className="empty">No booking requests match this filter.</p>
         ) : (
-          <div className="table-wrap">
+          <>
+          <div className="table-wrap booking-table-desktop">
             <table className="table bookings-table">
               <thead>
                 <tr>
@@ -190,6 +191,27 @@ export function BookingsDesk({
               </tbody>
             </table>
           </div>
+          <ul className="booking-mobile-list" aria-label="Bookings">
+            {visible.map(row => (
+              <li key={row.id}>
+                <div className="booking-mobile-head">
+                  <a href={`/staff/bookings/${row.id}${query}`}><strong>{row.name || 'Open booking'}</strong></a>
+                  <StatusChip kind="booking" value={row.status} />
+                </div>
+                <dl className="booking-mobile-facts">
+                  <div><dt>Event date</dt><dd>{row.dateLabel}{row.timeLabel ? ' · ' + row.timeLabel : ''}</dd></div>
+                  <div><dt>Booking ID</dt><dd><a href={`/staff/bookings/${row.id}${query}`}>{row.id}</a></dd></div>
+                  <div><dt>Package</dt><dd>{row.packageName || row.packageLabel}</dd></div>
+                  <div><dt>Total</dt><dd>{row.quote}</dd></div>
+                  <div><dt>Payment</dt><dd><StatusChip kind="payment" value={row.paymentStatus} />
+                    {row.balance && <small>Due {row.balance}</small>}</dd></div>
+                  {row.fulfillment !== 'Unscheduled' && <div><dt>Fulfillment</dt><dd>{labelPhase(row.fulfillment)}</dd></div>}
+                  {row.tel && <div><dt>Phone</dt><dd><a href={`tel:${row.tel.replace(/\s+/g, '')}`}>{row.tel}</a></dd></div>}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          </>
         )}
       </section>
     </>

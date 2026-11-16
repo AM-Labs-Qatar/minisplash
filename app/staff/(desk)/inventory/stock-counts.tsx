@@ -30,10 +30,10 @@ export function StockCounts({ rows, low }: { rows: { searchText: string; sku: st
       </label>
     </div>
     <div className="table-wrap inventory-counts-wrap" hidden={!matches.length}>
-      <table className="table inventory-counts">
+      <table className="table inventory-counts" role="table">
         <colgroup><col /><col className="inventory-free-column" /><col className="inventory-count-column" /></colgroup>
         <thead><tr><th scope="col">Item</th><th scope="col">Free now</th><th scope="col">Total stock</th></tr></thead>
-        <tbody>{rows.map(row => <tr key={row.sku} hidden={!visible.has(row.sku)}>{row.cells}</tr>)}</tbody>
+        <tbody role="rowgroup">{rows.map(row => <tr role="row" key={row.sku} hidden={!visible.has(row.sku)}>{row.cells}</tr>)}</tbody>
       </table>
     </div>
     {matches.length > 0 && <nav className="inventory-pagination" aria-label="Stock pages">
