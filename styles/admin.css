@@ -132,3 +132,21 @@ body:has(.staff-menu[open]){overflow:hidden}
   .inventory-desk .inventory-counts .inventory-item-actions>.ops-form{grid-template-columns:minmax(0,1fr) auto}
   .inventory-desk .inventory-counts .inventory-item-actions>.button{justify-self:start}
 }
+
+.booking-status-row>div{display:grid;gap:3px;justify-items:start}
+.booking-status-row>div>small{color:#52675c;font-size:.7rem;font-weight:700}
+.staff-bookings .booking-date-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end;gap:8px;flex:0 1 405px;min-width:0;max-width:100%}
+.staff-bookings .booking-date-filters .date-field{gap:4px;min-width:0}
+.staff-bookings .booking-date-filters input{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%}
+.staff-bookings .booking-date-label{color:#52675c;font-weight:700}
+.staff-bookings .booking-date-filters .text-reset{justify-self:start;white-space:nowrap}
+.invoice-mobile-list{display:none}
+@media(max-width:760px){
+  .staff-bookings .booking-date-filters{flex-basis:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .staff-bookings .booking-date-filters .text-reset{grid-column:1/-1}
+  .staff-workspace .invoice-table-desktop{display:none}
+  .invoice-mobile-list{display:grid;gap:8px;list-style:none;margin:10px 0 0;padding:0}
+  .invoice-mobile-list>li{min-width:0;border:1px solid #dce7df;border-radius:10px;padding:10px 12px;background:#fff}
+  .invoice-card-pdf{margin-top:10px}
+}
+@media(max-width:400px){.staff-bookings .booking-date-filters{grid-template-columns:minmax(0,1fr)}}

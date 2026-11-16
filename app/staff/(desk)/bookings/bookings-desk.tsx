@@ -108,17 +108,19 @@ export function BookingsDesk({
               <option value="amount-desc">Total high to low</option>
             </select>
           </label>
-          <label className="field date-field">
-            <span className="visually-hidden">From</span>
-            <input type="date" value={from} onChange={(e) => update({ from: e.target.value })} aria-label="From date" />
-          </label>
-          <label className="field date-field">
-            <span className="visually-hidden">To</span>
-            <input type="date" min={from} value={to} onChange={(e) => update({ to: e.target.value })} aria-label="To date" />
-          </label>
-          <button type="button" className="text-reset" onClick={() => update(bookingFilters({}))}>
-            Reset
-          </button>
+          <div className="booking-date-filters">
+            <label className="field date-field">
+              <span className="booking-date-label">From</span>
+              <input type="date" value={from} onChange={(e) => update({ from: e.target.value })} aria-label="From date" />
+            </label>
+            <label className="field date-field">
+              <span className="booking-date-label">To</span>
+              <input type="date" min={from} value={to} onChange={(e) => update({ to: e.target.value })} aria-label="To date" />
+            </label>
+            <button type="button" className="text-reset" onClick={() => update(bookingFilters({}))}>
+              Reset
+            </button>
+          </div>
         </div>
 
         {visible.length === 0 ? (
@@ -181,7 +183,7 @@ export function BookingsDesk({
                     <td>
                       <span className="cell-stack">
                         <StatusChip kind="booking" value={row.status} />
-                        {row.fulfillment !== 'Unscheduled' ? (
+                        {row.status !== 'Cancelled' && row.fulfillment !== 'Unscheduled' ? (
                           <span className="cell-secondary">{labelPhase(row.fulfillment)}</span>
                         ) : null}
                       </span>
@@ -205,7 +207,7 @@ export function BookingsDesk({
                   <div><dt>Total</dt><dd>{row.quote}</dd></div>
                   <div><dt>Payment</dt><dd><StatusChip kind="payment" value={row.paymentStatus} />
                     {row.balance && <small>Due {row.balance}</small>}</dd></div>
-                  {row.fulfillment !== 'Unscheduled' && <div><dt>Fulfillment</dt><dd>{labelPhase(row.fulfillment)}</dd></div>}
+                  {row.status !== 'Cancelled' && row.fulfillment !== 'Unscheduled' && <div><dt>Fulfillment</dt><dd>{labelPhase(row.fulfillment)}</dd></div>}
                   {row.tel && <div><dt>Phone</dt><dd><a href={`tel:${row.tel.replace(/\s+/g, '')}`}>{row.tel}</a></dd></div>}
                 </dl>
               </li>

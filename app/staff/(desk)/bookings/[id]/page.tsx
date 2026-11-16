@@ -79,9 +79,9 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         </p>
       </div>
       <div className="booking-status-row" aria-label="Booking and payment status">
-        <StatusChip kind="booking" value={booking.status} />
-        <StatusChip kind="payment" value={billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced')} />
-        <StatusChip kind="fulfillment" value={stage} />
+        <div><small>Booking</small><StatusChip kind="booking" value={booking.status} /></div>
+        <div><small>Payment</small><StatusChip kind="payment" value={billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced')} /></div>
+        {stage !== booking.status && <div><small>Fulfillment</small><StatusChip kind="fulfillment" value={stage} /></div>}
       </div>
     </header>
     {nextAction && <section className="booking-next-action" aria-label="Next step">
@@ -176,10 +176,11 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {invoice && billing && <>
           <div className="invoice-toolbar">
             <div><strong>{invoice.number}</strong><br /><small>Issued {invoice.issued} · Due {invoice.due}</small></div>
-            <span className="invoice-status" data-status={billing.status}>{billing.status}</span>
+            <StatusChip kind="payment" value={billing.status} />
             <a className="button small light" href={`/staff/invoices/${invoice.number}/pdf`}>Download PDF</a>
           </div>
           <dl className="ops-totals"><dt>Invoiced</dt><dd>{money(invoice.total)}</dd><dt>Paid after refunds</dt><dd>{money(billing.paid)}</dd><dt>Credits</dt><dd>{money(billing.credited)}</dd><dt className="invoice-balance">Balance due</dt><dd className="invoice-balance">{money(billing.balance)}</dd>{billing.refundDue > 0 && <><dt>Refund due</dt><dd>{money(billing.refundDue)}</dd></>}</dl>
+          {billing.voided && <p className="muted">This invoice is closed and no payment is due on it. The booking status is shown separately above.</p>}
           {!billing.voided && <div className="ops-entries">
             {(['payment', 'credit', 'refund', 'void'] as const).filter(type => type !== 'payment' || billing.balance > 0).map(type => <details key={type}><summary>{type === 'void' ? 'Void invoice' : `Record ${type}`}</summary>
               <OperationForm version={version} id={randomUUID()} bookingId={id} operation="entry" label={type === 'void' ? 'Void invoice' : `Save ${type}`}>

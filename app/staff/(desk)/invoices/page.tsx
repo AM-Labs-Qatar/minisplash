@@ -48,7 +48,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           ))}
         </nav>
 
-        <div className="table-wrap">
+        <div className="table-wrap invoice-table-desktop">
           <table className="table bookings-table invoices-table">
             <thead>
               <tr>
@@ -96,6 +96,25 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             </tbody>
           </table>
         </div>
+        {invoices.length > 0 && <ul className="invoice-mobile-list" aria-label="Invoices">
+          {invoices.map(({ invoice, billing }) => (
+            <li key={invoice.number}>
+              <div className="booking-mobile-head">
+                <a href={`/staff/bookings/${invoice.bookingId}`}><strong>{invoice.number}</strong></a>
+                <StatusChip kind="payment" value={billing.status} />
+              </div>
+              <dl className="booking-mobile-facts">
+                <div><dt>Customer</dt><dd>{invoice.customer.name || '—'}</dd></div>
+                <div><dt>Booking ID</dt><dd><a href={`/staff/bookings/${invoice.bookingId}`}>{invoice.bookingId}</a></dd></div>
+                <div><dt>Due date</dt><dd><time dateTime={invoice.due}>{staffDate(invoice.due)}</time></dd></div>
+                <div><dt>Total</dt><dd>{money(invoice.total)}</dd></div>
+                <div><dt>Paid</dt><dd>{money(billing.paid)}</dd></div>
+                <div><dt>Balance</dt><dd><strong>{money(billing.balance)}</strong></dd></div>
+              </dl>
+              <a className="button small light invoice-card-pdf" href={`/staff/invoices/${invoice.number}/pdf`}>Download PDF</a>
+            </li>
+          ))}
+        </ul>}
         {!invoices.length ? <p className="empty">No invoices in this view.</p> : null}
       </section>
     </div>

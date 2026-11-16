@@ -7,7 +7,7 @@ export function StatusChip({
 }) {
   return (
     <span className="status-chip" data-kind={kind} data-status={value}>
-      {value}
+      {kind === 'payment' && value === 'Void' ? 'Invoice voided' : value}
     </span>
   );
 }
