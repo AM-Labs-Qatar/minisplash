@@ -267,7 +267,7 @@ it('imports real stock once and reserves it atomically after a full demo checkou
   const fixed = customer.packages.find(item => item.id === 'lets')!;
   const reasons = packageAvailabilityDetails(fixed, customer, event);
   expect(reasons.available).toBe(false);
-  expect(reasons.sources).toContainEqual(['package:lets', 'Not enough setup stock']);
+  expect(reasons.sources).not.toContainEqual(['package:lets', 'Not enough setup stock']);
   expect(reasons.sources).toContainEqual(['item:Rainbow Sprinkler', 'Not enough bookable stock']);
   const draft = {
     name: ['Sample customer'], eventTime: ['15:00'], tel: [String(50_000_000)], email: ['sample@example.test'],

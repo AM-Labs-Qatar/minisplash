@@ -36,6 +36,7 @@ export default async function StaffPackagesPage({ searchParams }: { searchParams
   }
   return (
     <PackageEditor
+      key={mapping ?? "packages"}
       packages={packages}
       custom={custom}
       version={snapshot.version}

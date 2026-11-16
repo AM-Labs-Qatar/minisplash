@@ -11,12 +11,12 @@ const equipment = [
   'Happy Hop', 'FB Sport', 'Small MiniSplash', 'Infinity Slide', 'Dodge & Drench', 'Big MiniSplash',
   'Monster Knockout', 'Space Sprinkler', 'Bouncy Pool', 'Dinosaur Sprinkler', 'Chair Only',
   'Table Only', 'Sunglasses Rental', 'Palm Slide', 'Water Filter', 'Floor mat', 'Artificial grass',
-  'Fencing', 'Small towels', '10 kids', '15 kids', '20 kids', '25 kids',
+  'Fencing', 'Small towels', '10 kids', '15 kids', '20 kids', '25 kids', 'Music Pool',
 ];
 // The retired combined SKU keeps its history. New sales use separate bottle SKUs.
 const supplies = ['Water Guns (5)', 'Bubble/Foam Liquid', 'Bubble Liquid', 'Foam Liquid'];
 const services = ['Face Painting', 'Female supervisor'];
-const included = ['Floor mat', 'Artificial grass', 'Fencing', 'Small towels'];
+const included = ['Floor mat', 'Artificial grass', 'Fencing'];
 const components: Record<string, [string, number][]> = {
   'Table & 2 Chairs': [['Table Only', 1], ['Chair Only', 2]],
   'Table & 6 Chairs': [['Table Only', 1], ['Chair Only', 6]],
@@ -29,7 +29,7 @@ for (const machine of ['Bubble Machine', 'Foam Machine']) {
 const catalogNames = new Set([
   ...CATALOG.flatMap(pkg => [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)]),
   ...[...CUSTOM.basics, ...CUSTOM.features, ...CUSTOM.seating, ...ADDONS].map(item => item.name),
-  ...included, ...services,
+  ...included, 'Small towels', ...services,
 ]);
 
 /** Bootstrap or refresh recipe keys. Does not invent SKUs for novel package option names after the first seed. */
@@ -41,6 +41,8 @@ export function seedCatalogStock(state: ClubState): boolean {
 
   if (ops.catalogSeeded) {
     let changed = splitLiquidStock(ops);
+    const music = registerMusicPool(ops);
+    changed = music || changed;
     for (const name of additional) {
       const key = 'item:' + name;
       if (ops.recipes[key]) continue;
@@ -120,4 +122,19 @@ function splitLiquidStock(ops: Operations): boolean {
     }
   }
   return changed;
+}
+
+function registerMusicPool(ops: Operations): boolean {
+  const source = 'item:Music Pool';
+  if (Object.hasOwn(ops.recipes, source)) return false;
+  let stock = ops.stock.find(item => item.name === 'Music Pool');
+  if (!stock) {
+    const base = 'MS-E045';
+    let sku = base;
+    for (let suffix = 2; ops.stock.some(item => item.sku === sku); suffix++) sku = base + '-' + suffix;
+    stock = { sku, name: 'Music Pool', kind: 'equipment', quantity: 0, low: 0 };
+    ops.stock.push(stock);
+  }
+  ops.recipes[source] = [{ sku: stock.sku, quantity: 1 }];
+  return true;
 }

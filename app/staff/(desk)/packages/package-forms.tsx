@@ -2,18 +2,21 @@
 
 import { useActionState, useState } from 'react';
 import { useActionToast } from '../../../../components/ui/toast';
-import { ADDONS, packageRecommendations, customChoiceGroups, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
+import { ADDONS, PACKAGE_BENEFITS, packageBenefits, packageRecommendations, customChoiceGroups, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
 import { saveCustomAction, savePackageAction, type DeskFormState } from '../actions';
 import { ItemSearch, ItemSelect, matchesItem } from '../item-search';
 import { LineList } from './line-list';
 
-export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage; version: number; stockOptions: string[] }) {
+export function PackageForm({ pkg, version, stockOptions, coverOptions, creating = false }: {
+  pkg: PartyPackage; version: number; stockOptions: string[]; coverOptions: string[]; creating?: boolean;
+}) {
   const [state, action, pending] = useActionState(savePackageAction, null satisfies DeskFormState);
   useActionToast(state);
   const [recommended, setRecommended] = useState(
     packageRecommendations(pkg),
   );
   const [hidden, setHidden] = useState(Boolean(pkg.hidden));
+  const [cover, setCover] = useState(pkg.coverItem ?? "");
   const [addonQuery, setAddonQuery] = useState('');
   const [groups, setGroups] = useState(pkg.groups);
   const existingItems = [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)];
@@ -31,6 +34,7 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
     <form action={action} className="panel admin-form pkg-form">
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="id" value={pkg.id} />
+      {creating && <input type="hidden" name="creating" value="yes" />}
       {recommended.map((name) => (
         <input key={name} type="hidden" name="recommendedAddons" value={name} />
       ))}
@@ -38,7 +42,7 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
 
       <section className="pkg-section">
         <div className="pkg-section-head">
-          <h2>{pkg.id === 'custom' || !pkg.no ? 'Make your own' : `Package ${Number(pkg.no)}`}</h2>
+          <h2>{creating ? 'New package' : pkg.id === 'custom' ? 'Make your own' : `Package ${Number(pkg.no)}`}</h2>
           <label className="pkg-toggle">
             <input type="checkbox" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
             Hidden on site
@@ -52,6 +56,14 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
           Short description
           <textarea name="description" rows={2} defaultValue={pkg.description} maxLength={160} required />
         </label>
+        <label className="field">Age range (optional)
+          <input name="age" defaultValue={pkg.age} maxLength={28} placeholder="1½–7" />
+        </label>
+        <label className="field">Highlight (optional)
+          <input name="highlight" defaultValue={pkg.highlight} maxLength={65} />
+        </label>
+        <ItemSelect name="coverItem" value={cover} onChange={setCover} label="Default cover image"
+          options={[...new Set([...coverOptions, ...(pkg.coverItem ? [pkg.coverItem] : [])])].map(name => ({ value: name, label: name }))} />
       </section>
 
       {pkg.id === 'custom' ? (
@@ -91,6 +103,13 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
         <h3>Always included</h3>
         <p className="muted pkg-hint"><a href="/staff/inventory">Add new items in Inventory</a> before adding them to a package.</p>
         <LineList name="fixed" label="Included items" initial={pkg.fixed} options={menuOptions} />
+        <input type="hidden" name="benefitsEditor" value="yes" />
+        <fieldset>
+          <legend>Setup and staffing</legend>
+          {PACKAGE_BENEFITS.map(benefit => <label key={benefit} className="pkg-toggle">
+            <input type="checkbox" name="benefits" value={benefit} defaultChecked={packageBenefits(pkg).includes(benefit)} />{benefit}
+          </label>)}
+        </fieldset>
       </section>
 
       {groups.map(group => (
@@ -152,7 +171,7 @@ export function PackageForm({ pkg, version, stockOptions }: { pkg: PartyPackage;
 
       <div className="pkg-actions">
         <button className="button small dark" type="submit" disabled={pending}>
-          Save package
+          {creating ? 'Create package' : 'Save package'}
         </button>
       </div>
     </form>

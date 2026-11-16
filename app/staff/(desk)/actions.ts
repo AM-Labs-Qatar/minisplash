@@ -1,16 +1,19 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { CUSTOM_GROUPS } from '../../../lib/domain/catalog';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { readStaffEnv, sessionIsValid, STAFF_SESSION_COOKIE } from '../../../lib/infrastructure/auth/staff';
 import {
+  createPackage,
   ensureDemoRequest,
   saveAvailabilityChanges,
   saveCustomEdit,
   savePackageEdit,
   type DeskResult,
+  type PackageEdit,
 } from '../../../lib/staff/desk';
 import { sharedClubStore } from '../../../lib/infrastructure/store/load-public';
 import type { AvailabilityRequest, ClubSnapshot, DaySnapshot } from '../../../lib/infrastructure/store/types';
@@ -33,8 +36,9 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
   await requireStaff();
   const version = readVersion(form);
   const id = String(form.get('id') ?? '');
+  const creating = form.get('creating') === 'yes';
   const insurance = readMoney(form, 'insurance');
-  if (version == null || !id || insurance == null) return { ok: false, status: 400, message: 'Invalid dashboard update.' };
+  if (version == null || (!id && !creating) || insurance == null) return { ok: false, status: 400, message: 'Invalid dashboard update.' };
   const priceField = form.get('price');
   const price = typeof priceField === 'string' && priceField !== '' ? readMoney(form, 'price') : null;
   if (typeof priceField === 'string' && priceField !== '' && price == null) {
@@ -55,8 +59,7 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
     options: groups[key] ?? [],
     item: '',
   })) : undefined;
-  return finish(
-    await savePackageEdit(sharedClubStore(), version, {
+  const edit: PackageEdit = {
       id,
       name: String(form.get('name') ?? ''),
       description: String(form.get('description') ?? ''),
@@ -67,10 +70,21 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
       fixed: form.has('fixed') ? lines(String(form.get('fixed') ?? '')) : [],
       groups,
       choiceGroups,
-      recommendedAddons:form.getAll('recommendedAddons').map(String),
-    }),
-    'Package saved.',
-  );
+      recommendedAddons: form.getAll('recommendedAddons').map(String),
+      age: String(form.get('age') ?? ''),
+      highlight: String(form.get('highlight') ?? ''),
+      benefits: form.has('benefitsEditor') ? form.getAll('benefits').map(String) : undefined,
+      coverItem: String(form.get('coverItem') ?? ''),
+  };
+  const store = sharedClubStore();
+  if (creating) {
+    const newId = 'package-' + randomUUID();
+    const result = await createPackage(store, version, edit, newId);
+    if (!result.ok) return result;
+    finish(result, 'Package created.');
+    redirect(`/staff/packages?mapping=package:${newId}`);
+  }
+  return finish(await savePackageEdit(store, version, edit), 'Package saved.');
 }
 
 export async function saveCustomAction(_previous: DeskFormState, form: FormData): Promise<DeskFormState> {

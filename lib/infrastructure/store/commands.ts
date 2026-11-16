@@ -4,6 +4,7 @@ import { emptyOperations } from '../../operations/model';
 import { packageStockOptions } from '../../operations/package-stock';
 import { demand } from '../../operations/stock';
 import { randomBytes } from 'node:crypto';
+import { packageBenefits } from '../../domain/catalog';
 import {POLICY_VERSION} from '../../domain/customer-policy';
 import {
   availability,
@@ -146,6 +147,24 @@ export function applyAdmin(state: ClubState, input: AdminRequest): ClubState {
   }
   for (const pkg of input.packages) {
     const previous = state.packages.find(item => item.id === pkg.id);
+    if (pkg.coverItem && pkg.coverItem !== previous?.coverItem && !ops.stock.some(item => item.name === pkg.coverItem && item.imageUrl)) {
+      throw new StoreError('Choose a cover image from Inventory.', 400);
+    }
+    const before = previous ? packageBenefits(previous) : [];
+    const after = packageBenefits(pkg);
+    if (!previous || before.join('|') !== after.join('|')) {
+      const key = 'package:' + pkg.id;
+      const setup = ops.recipes[key] ?? [];
+      const removedSkus = new Set(before.filter(name => !after.includes(name)).flatMap(name => (ops.recipes['item:' + name] ?? []).map(part => part.sku)));
+      const withBenefits = setup.filter(part => !removedSkus.has(part.sku));
+      for (const name of after.filter(name => !before.includes(name))) {
+        for (const part of ops.recipes['item:' + name] ?? []) {
+          if (!withBenefits.some(row => row.sku === part.sku)) withBenefits.push({ ...part });
+        }
+      }
+      ops.recipes[key] = withBenefits;
+      next.operations = ops;
+    }
     const existing = new Set([...previous?.fixed ?? [], ...previous?.groups.flatMap(group => group.options) ?? []]);
     const additions = [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)].filter(name => !existing.has(name));
     for (const name of new Set(additions)) mapAddition(name);

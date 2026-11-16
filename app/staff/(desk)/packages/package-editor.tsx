@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { CustomMenu, PartyPackage } from '../../../../lib/domain/catalog';
+import { blankPackage, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
 import type { Quantity, StockItem } from '../../../../lib/operations/model';
 import { CustomForm, PackageForm } from './package-forms';
 import { StockMappings } from './stock-mappings';
@@ -25,6 +25,7 @@ export function PackageEditor({
   labels: Record<string, string>;
   initialSource?: string;
 }) {
+  const coverOptions = stock.filter(item => item.imageUrl).map(item => item.name).sort((a, b) => a.localeCompare(b));
   const [selected, setSelected] = useState(tabForSource(initialSource, packages, custom) ?? packages[0]?.id ?? 'pricing');
   const tabs = useMemo(
     () => [
@@ -34,6 +35,7 @@ export function PackageEditor({
         subtitle: pkg.name,
       })),
       { id: 'pricing', title: 'Custom pricing', subtitle: 'Items & extras' },
+      { id: 'create', title: 'New package', subtitle: 'Add a package' },
     ],
     [packages],
   );
@@ -99,7 +101,7 @@ export function PackageEditor({
       </div>
       {packages.map((pkg) => (
         <section role="tabpanel" id={`editor-${pkg.id}`} aria-labelledby={`tab-${pkg.id}`} hidden={selected !== pkg.id} key={pkg.id}>
-          <PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version} stockOptions={stockOptions} />
+          <PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version} stockOptions={stockOptions} coverOptions={coverOptions} />
           {selected === pkg.id ? (
             <StockMappings
               stock={stock}
@@ -112,6 +114,9 @@ export function PackageEditor({
           ) : null}
         </section>
       ))}
+      {selected === 'create' && <section role="tabpanel" id="editor-create" aria-labelledby="tab-create">
+        <PackageForm pkg={blankPackage()} version={version} stockOptions={stockOptions} coverOptions={coverOptions} creating />
+      </section>}
       <section role="tabpanel" id="editor-pricing" aria-labelledby="tab-pricing" hidden={selected !== 'pricing'}>
         <CustomForm key={version} custom={custom} version={version} stockOptions={stockOptions} />
       </section>

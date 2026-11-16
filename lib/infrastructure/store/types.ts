@@ -34,6 +34,7 @@ export type ClubBooking = StoredBooking & {
 export type ClubState = Omit<AppState, 'bookings'> & {
   bookings: ClubBooking[];
   operations?: Operations;
+  summer2026Catalog?: true;
 };
 
 export type PublicBooking = {
@@ -42,7 +43,7 @@ export type PublicBooking = {
   stockTracked?: boolean;
 };
 
-export type PublicClubState = Omit<ClubState, 'bookings' | 'operations'> & {
+export type PublicClubState = Omit<ClubState, 'bookings' | 'operations' | 'summer2026Catalog'> & {
   bookings: PublicBooking[];
   itemImages?: Record<string, string>;
   warehouse?: PublicWarehouse;
@@ -144,7 +145,7 @@ export function publicState(state: ClubState): PublicClubState {
   const bySku = new Map(stock.map(item => [item.sku, item]));
   const publicNames = new Set([
     ...state.packages.filter(pkg => !pkg.hidden).flatMap(pkg => [
-      ...pkg.fixed, ...pkg.groups.flatMap(group => group.options),
+      ...pkg.fixed, ...pkg.groups.flatMap(group => group.options), ...(pkg.coverItem ? [pkg.coverItem] : []),
     ]),
     ...[...state.custom.basics, ...state.custom.features, ...state.custom.seating, ...ADDONS].map(item => item.name),
     ...GAMES,

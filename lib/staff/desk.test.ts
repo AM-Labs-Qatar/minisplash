@@ -187,7 +187,7 @@ describe('staff desk writes', () => {
         message: 'Add at least 1 options for Inflatable.',
       });
       expect((await store.load()).version).toBe(loaded.version);
-      expect((await store.load()).state.packages.find((pkg) => pkg.id === 'lets')?.groups.find((group) => group.id === 'ride')?.options).toEqual(['Turbo Slide', 'Double Water Slide']);
+      expect((await store.load()).state.packages.find((pkg) => pkg.id === 'lets')?.groups.find((group) => group.id === 'ride')?.options).toEqual(['Turbo Slide', 'Dodge & Drench']);
     } finally {
       store.close();
     }

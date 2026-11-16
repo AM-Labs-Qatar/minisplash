@@ -21,7 +21,7 @@ export function DateEntry({ state }: { state: AppState }) {
       <div className="package-picker">{state.packages.filter(pkg => !pkg.hidden).map(pkg => {
         const unavailable = bookingQuote(pkg, state, {}, date).errors.some(error => error.includes('unavailable for your date'));
         const summary = <>
-          <img src={packageCover(pkg.art)} alt="" />
+          <img src={packageCover(pkg.art, pkg.coverItem ? state.itemImages?.[pkg.coverItem] : undefined)} alt="" />
           <small>{pkg.id === 'custom' ? 'Custom package' : `Package ${Number(pkg.no)}`}</small>
           <b>{pkg.name}</b><PackagePrice packageInfo={pkg} />
         </>;

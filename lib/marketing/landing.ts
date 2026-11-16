@@ -7,7 +7,7 @@ export const CLOSED_FIXTURE_DATE = '2026-12-24';
 const COVERS: Record<string, string> = {
   mini: 'castle-bounce',
   lets: 'rainbow-sprinkler',
-  max: 'double-water-slide',
+  max: 'dodge-drench',
   custom: 'big-minisplash',
 };
 
@@ -50,7 +50,7 @@ export function landingModel(state: PublicClubState): LandingModel {
         regularPrice: offer !== undefined ? formatQar(pkg.price!) : undefined,
         insurance: formatQar(pkg.insurance),
         art: pkg.art,
-        image: packageCover(pkg.art),
+        image: packageCover(pkg.art, pkg.coverItem ? state.itemImages?.[pkg.coverItem] : undefined),
         href: `/book/${pkg.id}`,
         action: pkg.id === 'custom' ? 'Build my party' : 'View & book',
       };
@@ -58,7 +58,8 @@ export function landingModel(state: PublicClubState): LandingModel {
   };
 }
 
-export function packageCover(art: string): string {
+export function packageCover(art: string, image?: string): string {
+  if (image) return image;
   return `/assets/${COVERS[art] ?? 'castle-bounce'}.png`;
 }
 

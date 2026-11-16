@@ -1,5 +1,6 @@
 import { inventoryImagePath } from '../../operations/evidence';
 import { createHash } from 'node:crypto';
+import { applySummerCatalog } from '../../operations/summer-catalog';
 import { seedCatalogStock } from '../../operations/catalog-stock';
 import { applyOperation } from '../../operations/commands';
 import { readFileSync } from 'node:fs';
@@ -216,7 +217,10 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     const doc = await tx.get('SELECT body FROM club_document WHERE id = 1');
     if (!meta && !doc) {
       const state = freshState();
-      if (catalogInventory) seedCatalogStock(state);
+      if (catalogInventory) {
+        applySummerCatalog(state);
+        seedCatalogStock(state);
+      }
       await tx.run('INSERT INTO meta (id, version) VALUES (1, 1)');
       await tx.run('INSERT INTO club_document (id, body) VALUES (1, ?)', [JSON.stringify(state)]);
       return { state, version: 1 };
@@ -228,8 +232,14 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     } catch {
       throw new StoreError('Stored club state is unreadable.', 500);
     }
-    // Public loads must not persist seed side effects. Catalog saves call seedCatalogStock on write.
-    return { state: parseClubState(parsed), version: readVersion(meta.version) };
+    const state = parseClubState(parsed);
+    const version = readVersion(meta.version);
+    if (catalogInventory && applySummerCatalog(state)) {
+      seedCatalogStock(state);
+      await persist(tx, version, state);
+      return { state, version: version + 1 };
+    }
+    return { state, version };
   }
 }
 

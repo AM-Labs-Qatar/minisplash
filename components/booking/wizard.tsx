@@ -6,7 +6,7 @@ import {POLICY_VERSION,englishDigits,qatarPhone} from '../../lib/domain/customer
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Addon, CustomMenu, PartyPackage } from '../../lib/domain/catalog';
-import { customChoiceGroups, GAMES } from '../../lib/domain/catalog';
+import { customChoiceGroups, GAMES, packageBenefits } from '../../lib/domain/catalog';
 import { placeBooking } from '../../app/book/actions';
 import {
   addonField,
@@ -283,7 +283,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
                 }}
               />
             ) : null}
-            {step==='items'&&date?<><div className="package-picker" aria-label="Choose a package">{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art)} alt=""/><small>{item.id==='custom'?'Custom package':`Package ${Number(item.no)}`}</small><b>{item.name}</b><PackagePrice packageInfo={item} />{bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date')) && <span className="booking-stock-badge">Unavailable on this date</span>}</button>)}</div><h2>{pkg.name}</h2>{pkg.age?<p className="package-age">Ages {pkg.age}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft}/></>:null}
+            {step==='items'&&date?<><div className="package-picker" aria-label="Choose a package">{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art, item.coverItem ? state.itemImages?.[item.coverItem] : undefined)} alt=""/><small>{item.id==='custom'?'Custom package':`Package ${Number(item.no)}`}</small><b>{item.name}</b><PackagePrice packageInfo={item} />{bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date')) && <span className="booking-stock-badge">Unavailable on this date</span>}</button>)}</div><h2>{pkg.name}</h2>{pkg.age?<p className="package-age">Ages {pkg.age}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft}/></>:null}
             {step === 'addons' && date ? <AddonsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} /> : null}
             {step === 'details' ? (
               <DetailsStep draft={draft} settings={state.custom} errors={fieldErrors} onDraft={patchDraft} />
@@ -382,11 +382,11 @@ function ItemsStep({
 }) {
   return (
     <>
-      {pkg.id !== 'custom' ? (
+      {packageBenefits(pkg).length > 0 ? (
         <section className="included">
           <h3>Included with your package</h3>
           <ul>
-            {['Floor mat', 'Artificial grass', 'Fencing', 'Small towels', 'Female supervisor'].map((feature) => (
+            {packageBenefits(pkg).map((feature) => (
               <li key={feature}><Icon name="check" />{feature}</li>
             ))}
           </ul>
@@ -818,7 +818,7 @@ export function CheckoutStep({
     <>
       <div className="review-details">
         <div className="review-package">
-          <img className="review-cover" src={packageCover(pkg.art)} alt="" />
+          <img className="review-cover" src={packageCover(pkg.art, pkg.coverItem ? state.itemImages?.[pkg.coverItem] : undefined)} alt="" />
           <div>
             <small>{packageLabel}</small>
             <b>{pkg.name}</b>

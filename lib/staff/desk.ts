@@ -9,7 +9,7 @@ import {
   type ClubStore,
   type DaySnapshot,
 } from '../infrastructure/store/types';
-import { ADDONS, CUSTOM_GROUPS, type CustomMenu, type PartyPackage } from '../domain/catalog';
+import { ADDONS, blankPackage, CUSTOM_GROUPS, PACKAGE_BENEFITS, type CustomMenu, type PartyPackage } from '../domain/catalog';
 import type { Operation } from '../operations/commands';
 
 import { BOOKING_STATUSES } from '../domain/booking';
@@ -43,6 +43,10 @@ export type PackageEdit = {
   groups: Record<string, string[]>;
   choiceGroups?: PartyPackage["groups"];
   recommendedAddons?: string[];
+  age?: string;
+  highlight?: string;
+  benefits?: string[];
+  coverItem?: string;
 };
 
 export type CustomEdit = {
@@ -162,6 +166,24 @@ export function patchPackage(packages: PartyPackage[], edit: PackageEdit): Party
   next.description = description;
   next.insurance = edit.insurance;
   next.hidden = edit.hidden;
+  if (edit.age !== undefined) {
+    if (edit.age.trim().length > 28) throw new StoreError('Enter a shorter age range.', 400);
+    next.age = edit.age.trim();
+  }
+  if (edit.highlight !== undefined) {
+    if (edit.highlight.trim().length > 65) throw new StoreError('Enter a shorter package highlight.', 400);
+    next.highlight = edit.highlight.trim();
+  }
+  if (edit.benefits) {
+    if (edit.benefits.some(value => !PACKAGE_BENEFITS.some(benefit => benefit === value))) {
+      throw new StoreError('Choose listed setup and staffing benefits.', 400);
+    }
+    next.benefits = [...new Set(edit.benefits)];
+  }
+  if (edit.coverItem !== undefined) {
+    if (edit.coverItem.length > 100) throw new StoreError('Choose an inventory cover image.', 400);
+    next.coverItem = edit.coverItem;
+  }
   if(edit.recommendedAddons!==undefined){
     const allowed=new Set(ADDONS.map(item=>item.name));
     if(edit.recommendedAddons.some(name=>!allowed.has(name))) throw new StoreError('Choose listed add-ons.',400);
@@ -199,6 +221,9 @@ export function patchPackage(packages: PartyPackage[], edit: PackageEdit): Party
     else next.offerPrice = offer;
   }
   if (next.id !== 'custom' || edit.choiceGroups) next.fixed = [...new Set(edit.fixed)];
+  if (next.id.startsWith('package-') && !next.hidden && !next.fixed.length && !next.groups.length) {
+    throw new StoreError('Add included items or a choice group before publishing.', 400);
+  }
   return packages.map((pkg) => (pkg.id === edit.id ? next : pkg));
 }
 
@@ -358,6 +383,17 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
     if (!(await bookOne('MS-FFF6660006', 'mini', 21, party(7, 'Msheireb')))) return;
     await run(op({ type: 'schedule', bookingId: 'MS-FFF6660006', schedule: scheduleFor(21) }));
     await run(op({ type: 'cancel', bookingId: 'MS-FFF6660006' }));
+  });
+}
+
+export async function createPackage(store: ClubStore, version: number, edit: Omit<PackageEdit, 'id'>, id: string): Promise<DeskResult> {
+  return commitAdmin(store, version, state => {
+    if (!/^package-[a-f0-9-]{36}$/.test(id) || state.packages.some(pkg => pkg.id === id)) {
+      throw new StoreError('This package could not be created. Refresh and try again.', 409);
+    }
+    const no = Math.max(0, ...state.packages.map(pkg => Number(pkg.no) || 0)) + 1;
+    const draft = { ...blankPackage(String(no).padStart(2, '0')), id };
+    return { packages: patchPackage([...state.packages, draft], { ...edit, id }), custom: state.custom };
   });
 }
 
