@@ -26,7 +26,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const invoice = invoices.at(-1);
   const billing = invoice && invoiceBalance(invoice, today());
   const schedule = booking.schedule;
-  const insuranceAmount = (invoice?.lines ?? booking.lines)?.filter(isInsuranceLine).reduce((sum, line) => sum + line.amount, 0) ?? 0;
+  const insuranceAmount = (invoice?.lines ?? booking.lines)?.filter(isInsuranceLine).reduce((sum, line) => sum + (line.amount ?? 0), 0) ?? 0;
   const insuranceRefund = booking.insuranceRefund;
   const awaitingPayment = Boolean(ops.workbookUsage && booking.status === 'Requested' && (!billing || billing.voided || billing.balance > 0));
   const canEdit = ['Requested', 'Confirmed'].includes(booking.status) && (!hold || hold.phase === 'reserved');
@@ -187,7 +187,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           </fieldset> }))} />
         </OperationForm>}
         {hold?.inspection && <ul className="ops-list">{hold.inspection.map(row => <li key={row.sku}>{stockName(row.sku)} · {row.quantity} ready, {row.damaged} damaged, {row.missing} missing</li>)}</ul>}
-          {(hold?.phase === 'returned' || booking.status === 'Completed') && <section id="booking-insurance">
+        {(hold?.phase === 'returned' || booking.status === 'Completed') && <section id="booking-insurance">
           <h3>Refundable insurance{insuranceAmount > 0 && ` · ${money(insuranceAmount)}`}</h3>
           {insuranceRefund && <p className="muted">Recorded by {insuranceRefund.actor} · {timestamp(insuranceRefund.at)} Qatar</p>}
           <OperationForm id={randomUUID()} version={version} bookingId={id} operation="insurance-refund" label="Save refund status">
