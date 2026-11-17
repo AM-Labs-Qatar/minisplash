@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { chairOptionLabel, chairOptionQuantity } from '../../../../lib/domain/catalog';
+import { formatQatarDateTime } from '../../../../lib/domain/qatar-time';
 import { emptyOperations } from '../../../../lib/operations/model';
 import { inventoryCategories } from '../../../../lib/operations/inventory-categories';
 import { availableStock } from '../../../../lib/operations/stock';
@@ -152,7 +153,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       </section>}
       {active === 'history' && <section id="stock-history" className="panel inventory-section"><h2>Stock history</h2>
         {!ops.movements.length && <p className="empty">No stock changes recorded yet.</p>}
-        <ul className="ops-list inventory-report">{ops.movements.filter(row => matchesItem((stockBySku.get(row.sku) ?? "") + " " + row.sku)).reverse().map((row,index) => <li key={index}><strong>{stockBySku.get(row.sku) ?? row.sku} · {row.quantity > 0 ? '+' : ''}{row.quantity}</strong> · {row.reason}<br /><small>{row.actor} · {new Date(row.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</small>{row.bookingId && <> · <a href={`/staff/bookings/${row.bookingId}`}>{row.bookingId}</a></>}</li>)}</ul>
+        <ul className="ops-list inventory-report">{ops.movements.filter(row => matchesItem((stockBySku.get(row.sku) ?? "") + " " + row.sku)).reverse().map((row,index) => <li key={index}><strong>{stockBySku.get(row.sku) ?? row.sku} · {row.quantity > 0 ? '+' : ''}{row.quantity}</strong> · {row.reason}<br /><small>{row.actor} · {formatQatarDateTime(row.at)}</small>{row.bookingId && <> · <a href={`/staff/bookings/${row.bookingId}`}>{row.bookingId}</a></>}</li>)}</ul>
       </section>}
   </div>;
 }

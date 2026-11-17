@@ -1,3 +1,4 @@
+import { formatQatarTime, qatarDateOf } from '../../../../lib/domain/qatar-time';
 import { invoiceBalance, money, type Operations } from '../../../../lib/operations/model';
 import { staffDate, staffMoney } from '../../../../lib/staff/desk';
 import type { ClubBooking } from '../../../../lib/infrastructure/store/types';
@@ -10,8 +11,12 @@ export type BookingRow = {
   balance: string;
   fulfillment: string;
   upcoming: boolean;
+  /** Party / event day the customer requested. */
   dateLabel: string;
   timeLabel: string;
+  /** When the booking request was submitted (Qatar). Empty when unknown. */
+  submittedLabel: string;
+  submittedAt: string;
   packageLabel: string;
   packageName: string;
   status: string;
@@ -62,12 +67,14 @@ export function bookingRow(packages: { id: string; no?: string }[], booking: Clu
     paymentStatus: billing?.status ?? (booking.stockTracked ? 'Full payment simulated' : 'Uninvoiced'),
     balance: billing && billing.balance > 0 ? money(billing.balance) : '',
     fulfillment,
-    upcoming: booking.status === 'Confirmed' && !['delivered', 'collected', 'returned'].includes(fulfillment) && (booking.schedule?.delivery.slice(0, 10) ?? booking.date) >= now,
+    upcoming: booking.status === 'Confirmed' && !['delivered', 'collected', 'returned'].includes(fulfillment) && (booking.schedule?.delivery ? qatarDateOf(booking.schedule.delivery) : booking.date) >= now,
     id: booking.id,
     date: booking.date,
     amount: booking.quote ?? 0,
     dateLabel: staffDate(booking.date),
-    timeLabel: booking.eventTime ?? '',
+    timeLabel: booking.eventTime ? formatQatarTime(booking.eventTime) : '',
+    submittedAt: booking.createdAt ?? '',
+    submittedLabel: staffSubmitted(booking.createdAt),
     packageLabel: pkg?.id === 'custom' || !pkg?.no ? 'Custom' : `No. ${Number(pkg.no)}`,
     packageName: booking.packageName ?? pkg?.id ?? '',
     status: booking.status,
@@ -76,4 +83,15 @@ export function bookingRow(packages: { id: string; no?: string }[], booking: Clu
     email: booking.email ?? '',
     quote: staffMoney(typeof booking.quote === 'number' ? booking.quote : 0),
   };
+}
+
+/** Calendar day the request arrived, Qatar local. */
+export function staffSubmitted(createdAt?: string): string {
+  if (!createdAt) return '—';
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Qatar',
+  }).format(new Date(createdAt));
 }

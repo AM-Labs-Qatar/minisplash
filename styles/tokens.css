@@ -68,25 +68,25 @@
   --font-sans: "Avenir Next", Avenir, "Trebuchet MS", sans-serif;
   --font-arabic: "Noto Sans Arabic", var(--font-sans);
 
-  /* —— Weight scale —— */
+  /* —— Weight scale (kept soft — Avenir Next reads heavy at 700+) —— */
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-semibold: 600;
-  --weight-bold: 700;
-  --weight-extrabold: 800;
-  --weight-black: 900;
+  --weight-semibold: 550;
+  --weight-bold: 600;
+  --weight-extrabold: 650;
+  --weight-black: 700;
 
   /* —— Type roles (what UI uses) —— */
-  --text-display-weight: var(--weight-black);
-  --text-title-weight: var(--weight-bold);
-  --text-section-weight: var(--weight-semibold);
+  --text-display-weight: var(--weight-bold);
+  --text-title-weight: var(--weight-semibold);
+  --text-section-weight: var(--weight-medium);
   --text-label-weight: var(--weight-medium);
   --text-body-weight: var(--weight-regular);
   --text-input-weight: var(--weight-regular);
-  --text-nav-weight: var(--weight-bold);
-  --text-button-weight: var(--weight-extrabold);
-  --text-eyebrow-weight: var(--weight-extrabold);
-  --text-strong-weight: var(--weight-bold);
+  --text-nav-weight: var(--weight-semibold);
+  --text-button-weight: var(--weight-bold);
+  --text-eyebrow-weight: var(--weight-bold);
+  --text-strong-weight: var(--weight-semibold);
 
   /* —— Size scale —— */
   --text-xs: 0.72rem;
@@ -95,4 +95,12 @@
   --text-base: 1rem;
   --text-lg: 1.02rem;
   --text-xl: 1.28rem;
+
+  /* —— Staff CMS density (desk + login) —— */
+  --cms-text: var(--text-sm);
+  --cms-label: var(--text-xs);
+  --cms-title: 0.95rem;
+  --cms-page: 1.15rem;
+  --cms-metric: 1.35rem;
+  --cms-control: 36px;
 }

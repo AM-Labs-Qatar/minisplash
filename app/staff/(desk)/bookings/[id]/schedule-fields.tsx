@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { qatarLocalToUtcIso, utcToQatarLocal } from '../../../../../lib/domain/qatar-time';
 import type { Schedule } from '../../../../../lib/operations/model';
 
 const fields = [
@@ -9,41 +10,61 @@ const fields = [
   { name: 'collection', label: 'Collection' },
 ] as const;
 
+function partsFor(value: string | undefined, fallbackDate: string, fallbackTime = '') {
+  if (!value) return { date: fallbackDate, time: fallbackTime };
+  const local = utcToQatarLocal(value);
+  return {
+    date: local.date || fallbackDate,
+    time: local.time || fallbackTime,
+  };
+}
+
 export function ScheduleFields({ date, eventTime, schedule }: { date: string; eventTime?: string; schedule?: Schedule }) {
   const [dates, setDates] = useState({
-    delivery: schedule?.delivery.slice(0, 10) ?? date,
-    eventTime: schedule?.eventTime.slice(0, 10) ?? date,
-    collection: schedule?.collection.slice(0, 10) ?? date,
+    delivery: partsFor(schedule?.delivery, date).date,
+    eventTime: partsFor(schedule?.eventTime, date).date,
+    collection: partsFor(schedule?.collection, date).date,
   });
   const [times, setTimes] = useState({
-    delivery: schedule?.delivery.slice(11) ?? '',
-    eventTime: schedule?.eventTime.slice(11) ?? eventTime ?? '',
-    collection: schedule?.collection.slice(11) ?? '',
+    delivery: partsFor(schedule?.delivery, date).time,
+    eventTime: partsFor(schedule?.eventTime, date, eventTime ?? '').time,
+    collection: partsFor(schedule?.collection, date).time,
   });
 
+  function hiddenValue(name: (typeof fields)[number]['name']) {
+    const day = dates[name];
+    const clock = times[name];
+    if (!day || !clock) return '';
+    try {
+      return qatarLocalToUtcIso(day, clock);
+    } catch {
+      return '';
+    }
+  }
+
   return (
-    <>
-      <p className="muted">Times are in Qatar. Set collection to the following date if it happens after midnight.</p>
+    <div className="schedule-edit">
+      <p className="muted">Enter Qatar local time.</p>
       {fields.map(({ name, label }) => (
-        <fieldset className="ops-inspection" key={name}>
-          <legend>{label}</legend>
+        <div className="schedule-edit-row" key={name}>
+          <strong className="schedule-edit-label">{label}</strong>
           <div className="field-grid">
-            <label className="field">{label} date
-              <input type="date" required value={dates[name]} onChange={event => {
-                const date = event.target.value;
-                setDates(current => ({ ...current, [name]: date }));
+            <label className="field">Date
+              <input type="date" required value={dates[name]} onChange={(event) => {
+                const next = event.target.value;
+                setDates((current) => ({ ...current, [name]: next }));
               }} />
             </label>
-            <label className="field">{label} time
-              <input type="time" required value={times[name]} onChange={event => {
-                const time = event.target.value;
-                setTimes(current => ({ ...current, [name]: time }));
+            <label className="field">Time
+              <input type="time" required value={times[name]} onChange={(event) => {
+                const next = event.target.value;
+                setTimes((current) => ({ ...current, [name]: next }));
               }} />
             </label>
           </div>
-          <input type="hidden" name={name} value={dates[name] && times[name] ? `${dates[name]}T${times[name]}` : ''} />
-        </fieldset>
+          <input type="hidden" name={name} value={hiddenValue(name)} />
+        </div>
       ))}
-    </>
+    </div>
   );
 }

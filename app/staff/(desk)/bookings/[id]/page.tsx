@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { isInsuranceLine, today } from '../../../../../lib/domain/booking';
+import { formatQatarDateTime, formatQatarTime } from '../../../../../lib/domain/qatar-time';
 import { emptyOperations, invoiceBalance, money } from '../../../../../lib/operations/model';
 import { staffDate } from '../../../../../lib/staff/desk';
 import { loadStaffDesk } from '../../actions';
@@ -13,6 +14,7 @@ import { BookingPhotoGallery } from './photo-gallery';
 import { ScheduleFields } from './schedule-fields';
 import { PackingProgress } from './packing-progress';
 import { PackingChecklist } from './packing-checklist';
+import { BookingSections } from './booking-sections';
 import { bookingNextAction } from '../next-action';
 import { StatusChip } from '../status-chip';
 
@@ -36,7 +38,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const next = hold?.phase === 'reserved' && schedule ? 'packed'
     : hold?.phase === 'packed' ? 'delivered' : hold?.phase === 'delivered' && !onsite ? 'collected' : null;
   const photoUrl = (photoId: string) => `/staff/bookings/${id}/photos/${photoId}`;
-  const timestamp = (at: string) => new Date(at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' });
+  const timestamp = (at: string) => formatQatarDateTime(at);
   const visit = booking.visit ?? {};
   const gallery = (evidence: BookingEvidence, label: string) => evidence.photo && (
     <BookingPhotoGallery
@@ -75,14 +77,12 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       </div>
     </nav>
     <header className="booking-detail-head">
-      <div>
+      <div className="booking-detail-identity">
         <p className="booking-ref">{booking.id}</p>
-        <h1>{booking.name || 'Customer'}</h1>
-        <p className="booking-meta">{booking.packageName || booking.packageId}</p>
-        <p className="booking-meta">
-          {staffDate(booking.date)}
-          {booking.eventTime ? ` at ${booking.eventTime}` : ''}
-        </p>
+        <div className="booking-customer">
+          <small>Customer</small>
+          <h1>{booking.name || 'Customer'}</h1>
+        </div>
       </div>
       <div className="booking-status-row" aria-label="Booking and payment status">
         <div><small>Booking</small><StatusChip kind="booking" value={booking.status} /></div>
@@ -94,12 +94,21 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       <div><small className="booking-next-label">Next action</small><strong>{nextAction[0]}</strong><span>{nextAction[1]}</span></div>
       <a className="button small dark" href={nextAction[2]}>Open next step</a>
     </section>}
-    <nav className="inventory-jump" aria-label="Booking sections">
-      <a href="#booking-schedule">Schedule</a><a href="#booking-payment">Invoice &amp; payments</a><a href="#delivery-progress">Delivery &amp; return</a><a href="#booking-remarks">Remarks</a><a href="#booking-activity">Activity</a>
-    </nav>
-    <div className="ops-grid">
+    <BookingSections
+      summary={
       <section className="panel booking-summary"><h2>Booking details</h2>
         <dl className="booking-facts">
+          <div>
+            <dt>Package</dt>
+            <dd>{booking.packageName || booking.packageId || '—'}</dd>
+          </div>
+          <div>
+            <dt>Event</dt>
+            <dd>
+              {staffDate(booking.date)}
+              {booking.eventTime ? ` at ${formatQatarTime(booking.eventTime)}` : ''}
+            </dd>
+          </div>
           <div>
             <dt>Contact</dt>
             <dd className="booking-contact">
@@ -124,8 +133,10 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           <SearchableItems rows={booking.chosen.map((line, index) => ({ id: String(index), text: line, content: <p>{line}</p> }))} />
         </div>}
       </section>
-      <section className="panel" id="booking-schedule"><h2>Schedule</h2>
-        {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time?.replace('T', ' ')}</dd></div>)}</dl>}
+      }
+      schedule={
+      <section className="panel"><h2>Schedule</h2>
+        {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time ? formatQatarDateTime(time) : '—'}</dd></div>)}</dl>}
         {canEdit && <>
           <OperationForm key={version} id={randomUUID()} version={version} bookingId={id} operation="schedule" label="Save schedule">
             <ScheduleFields date={booking.date} eventTime={booking.eventTime} schedule={schedule} />
@@ -139,7 +150,9 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details><summary>Cancel booking</summary><OperationForm id={randomUUID()} version={version} bookingId={id} operation="cancel" label="Cancel and release stock" /></details>}
 
       </section>
-      <section className="panel" id="delivery-progress"><h2>Delivery &amp; return</h2>
+      }
+      delivery={
+      <section className="panel"><h2>Delivery &amp; return</h2>
         {!hold && <p className="muted">Confirm the booking to reserve stock here.</p>}
         {hold && <ol className="booking-visit">
           {Object.entries(onsiteLabels).map(([key, label]) => {
@@ -199,10 +212,11 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           </OperationForm>
         </section>}
         {booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="complete" label="Complete booking" />}
-        {hold?.phase === 'returned' && <p>Equipment available after {new Date(hold.until).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} Qatar</p>}
+        {hold?.phase === 'returned' && <p>Equipment available after {formatQatarDateTime(hold.until)} Qatar</p>}
       </section>
-      <section className="panel" id="booking-payment"><h2>Invoice &amp; payments</h2>
-        
+      }
+      payment={
+      <section className="panel"><h2>Invoice &amp; payments</h2>
         {booking.payment === 'Simulated' && <p className="muted">Demo payment · Record funds when received.</p>}
         {(booking.payment === 'Pending' || booking.payment === 'Awaiting payment') && !(billing && billing.paid > 0) && (
           <p className="muted">Awaiting card payment.</p>
@@ -229,7 +243,9 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         </>}
         {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
       </section>
-      <section className="panel" id="booking-remarks"><h2>Staff remarks</h2>
+      }
+      remarks={
+      <section className="panel"><h2>Staff remarks</h2>
         <OperationForm id={randomUUID()} version={version} bookingId={id} operation="remark" label="Add remark">
           <label className="field">Note<textarea name="remark" rows={3} maxLength={1500} placeholder="Describe what happened or which item was damaged" /></label>
           <PhotoField multiple label="Attach photos (optional)" />
@@ -240,10 +256,13 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           {gallery(remark, 'Remark photos')}
         </li>)}</ul>
       </section>
-      <section className="panel" id="booking-activity"><h2>Activity</h2>
-        {booking.createdAt && <p>Website booking received · {new Date(booking.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</p>}
-        <ul className="ops-list">{ops.activity.filter(row => row.bookingId === id).slice().reverse().map(row => <li key={row.id}>{row.text}<br /><small>{row.actor} · {new Date(row.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}</small></li>)}</ul>
+      }
+      activity={
+      <section className="panel"><h2>Activity</h2>
+        {booking.createdAt && <p>Website booking received · {formatQatarDateTime(booking.createdAt)}</p>}
+        <ul className="ops-list">{ops.activity.filter(row => row.bookingId === id).slice().reverse().map(row => <li key={row.id}>{row.text}<br /><small>{row.actor} · {formatQatarDateTime(row.at)}</small></li>)}</ul>
       </section>
-    </div>
+      }
+    />
   </div>;
 }

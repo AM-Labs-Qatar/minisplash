@@ -1,17 +1,20 @@
-import { itemKey, parseIsoDate, today } from '../domain/booking';
+import { itemKey, today } from '../domain/booking';
+import { parseScheduleInstant, qatarDateOf } from '../domain/qatar-time';
 import type { ClubBooking, ClubState } from '../infrastructure/store/types';
 import { requireCondition } from './guard';
 import type { Operations, Quantity, Reservation, Schedule } from './model';
 import { availableStock, getStock, isQuantity } from './stock';
 
 export function validateSchedule(schedule: Schedule): number[] {
-  const format = /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d$/;
   const values = [schedule.eventTime, schedule.delivery, schedule.collection];
-  requireCondition(values.every(value => format.test(value) && parseIsoDate(value.slice(0, 10))), 'Enter valid Qatar event, delivery and collection times.');
-  const times = values.map(value => Date.parse(value + ':00+03:00'));
+  const times = values.map((value) => parseScheduleInstant(value));
+  requireCondition(
+    times.every((ms) => ms != null && qatarDateOf(ms)),
+    'Enter valid Qatar event, delivery and collection times.',
+  );
   requireCondition(times[1]! <= times[0]! && times[0]! < times[2]!, 'Delivery must be at or before the event, and collection must follow it.');
   requireCondition(times[2]! - times[1]! <= 31 * 86400000, 'A reservation can span at most 31 days.');
-  return times;
+  return times as number[];
 }
 
 export function assertDayAvailability(

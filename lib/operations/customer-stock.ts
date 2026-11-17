@@ -1,4 +1,5 @@
 import { today, type AppState } from '../domain/booking';
+import { qatarLocalToUtcIso } from '../domain/qatar-time';
 import type { ClubState } from '../infrastructure/store/types';
 import type { Operations, Quantity, Schedule } from './model';
 import { availableStock } from './stock';
@@ -6,8 +7,12 @@ import { availableStock } from './stock';
 const dayMs = 86_400_000;
 
 export function bookingDaySchedule(date: string, time = '12:00'): Schedule {
-  const tomorrow = new Date(Date.parse(date) + dayMs).toISOString().slice(0, 10);
-  return { eventTime: date + 'T' + time, delivery: date + 'T00:00', collection: tomorrow + 'T00:00' };
+  const tomorrow = new Date(Date.parse(`${date}T00:00:00Z`) + dayMs).toISOString().slice(0, 10);
+  return {
+    eventTime: qatarLocalToUtcIso(date, time),
+    delivery: qatarLocalToUtcIso(date, '00:00'),
+    collection: qatarLocalToUtcIso(tomorrow, '00:00'),
+  };
 }
 
 export type StockShortfalls = Record<string, (Quantity & { available: number })[]>;

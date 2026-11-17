@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { today } from '../domain/booking';
 import { contactIconPaths, miniSplashContacts } from '../domain/brand-contact';
+import { formatQatarTime } from '../domain/qatar-time';
 import type { AppLocale } from '../i18n/config';
 import { displayPayment } from '../i18n/wizard-display';
 import { invoicePresentation } from './invoice-presentation';
@@ -225,7 +226,7 @@ export function invoicePdf(
     const detailRows: Array<[Pair, string]> = [
       [labels.invoiceDate, displayDate(invoice.issued)],
       [labels.eventDate, displayDate(invoice.date)],
-      [labels.eventTime, invoice.time],
+      [labels.eventTime, invoice.time ? formatQatarTime(invoice.time) : ''],
       [labels.contact, invoice.customer.tel],
       [labels.location, invoice.customer.address],
       [labels.dueDate, displayDate(invoice.due)],

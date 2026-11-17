@@ -5,10 +5,27 @@ import { useActionToast } from '../../../../components/ui/toast';
 import { ADDONS, PACKAGE_BENEFITS, packageBenefits, packageRecommendations, customChoiceGroups, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
 import { saveCustomAction, savePackageAction, type DeskFormState } from '../actions';
 import { ItemSearch, ItemSelect, matchesItem } from '../item-search';
+import { CoverPicker, type CoverOption } from './cover-picker';
 import { LineList } from './line-list';
 
-export function PackageForm({ pkg, version, stockOptions, coverOptions, archivedNames, creating = false }: {
-  pkg: PartyPackage; version: number; stockOptions: string[]; coverOptions: string[]; archivedNames: string[]; creating?: boolean;
+export type PackageCatalogSection = 'listing' | 'contents' | 'addons';
+
+export function PackageForm({
+  pkg,
+  version,
+  stockOptions,
+  coverOptions,
+  archivedNames,
+  creating = false,
+  section,
+}: {
+  pkg: PartyPackage;
+  version: number;
+  stockOptions: string[];
+  coverOptions: CoverOption[];
+  archivedNames: string[];
+  creating?: boolean;
+  section: PackageCatalogSection;
 }) {
   const [state, action, pending] = useActionState(savePackageAction, null satisfies DeskFormState);
   useActionToast(state);
@@ -39,137 +56,150 @@ export function PackageForm({ pkg, version, stockOptions, coverOptions, archived
         <input key={name} type="hidden" name="recommendedAddons" value={name} />
       ))}
       <input type="hidden" name="hidden" value={hidden ? 'on' : ''} />
-
-      <section className="pkg-section">
-        <div className="pkg-section-head">
-          <h2>{creating ? 'New package' : pkg.id === 'custom' ? 'Make your own' : `Package ${Number(pkg.no)}`}</h2>
-          <label className="pkg-toggle">
-            <input type="checkbox" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
-            Hidden on site
-          </label>
-        </div>
-        <label className="field">
-          Name
-          <input name="name" defaultValue={pkg.name} maxLength={45} required />
-        </label>
-        <label className="field">
-          Short description
-          <textarea name="description" rows={2} defaultValue={pkg.description} maxLength={160} required />
-        </label>
-        <label className="field">Age range (optional)
-          <input name="age" defaultValue={pkg.age} maxLength={28} placeholder="1½–7" />
-        </label>
-        <label className="field">Highlight (optional)
-          <input name="highlight" defaultValue={pkg.highlight} maxLength={65} />
-        </label>
-        <ItemSelect name="coverItem" value={cover} onChange={setCover} label="Default cover image"
-          options={[...new Set([...coverOptions, ...(pkg.coverItem ? [pkg.coverItem] : [])])].map(name => ({ value: name, label: name }))} />
-      </section>
-
-      {pkg.id === 'custom' ? (
-        <section className="pkg-section">
-          <h3>Insurance</h3>
-          <div className="pkg-money-row">
-            <label className="field">
-              Insurance (QAR)
-              <input name="insurance" type="number" min={0} max={100000} step={1} required defaultValue={pkg.insurance} />
-            </label>
-          </div>
-          <p className="muted pkg-hint">Item prices live under Custom pricing.</p>
-        </section>
-      ) : (
-        <section className="pkg-section">
-          <h3>Price</h3>
-          <div className="pkg-money-row">
-            <label className="field">
-              Regular
-              <input name="price" type="number" min={0} max={100000} step={1} required defaultValue={pkg.price ?? 0} />
-            </label>
-            <label className="field">
-              Offer
-              <input name="offerPrice" type="number" min={0} max={100000} step={1} defaultValue={pkg.offerPrice} />
-            </label>
-            <label className="field">
-              Insurance
-              <input name="insurance" type="number" min={0} max={100000} step={1} required defaultValue={pkg.insurance} />
-            </label>
-          </div>
-          <p className="muted pkg-hint">Leave offer blank to charge the regular price.</p>
-        </section>
-      )}
-
       <input type="hidden" name="choiceGroups" value="yes" />
-      <section className="pkg-section">
-        <h3>Always included</h3>
-        <p className="muted pkg-hint"><a href="/staff/inventory">Add new items in Inventory</a> before adding them to a package.</p>
-        <LineList name="fixed" label="Included items" initial={pkg.fixed} options={menuOptions} />
-        <input type="hidden" name="benefitsEditor" value="yes" />
-        <fieldset>
-          <legend>Setup and staffing</legend>
-          {PACKAGE_BENEFITS.map(benefit => <label key={benefit} className="pkg-toggle">
-            <input type="checkbox" name="benefits" value={benefit} defaultChecked={packageBenefits(pkg).includes(benefit)} />{benefit}
-          </label>)}
-        </fieldset>
-      </section>
+      <input type="hidden" name="benefitsEditor" value="yes" />
 
-      {groups.map(group => (
-        <section className="pkg-section" key={group.id}>
+      {/* Keep every catalog field mounted so one Save covers all tabs. */}
+      <div hidden={section !== 'listing'}>
+        <section className="pkg-section">
           <div className="pkg-section-head">
-            <h3>Customer choice group</h3>
-            <button type="button" className="button small light" onClick={() => setGroups(current => current.filter(item => item.id !== group.id))}>Remove group</button>
+            <h2>{creating ? 'New package' : pkg.id === 'custom' ? 'Make your own' : `Package ${Number(pkg.no)}`}</h2>
+            <label className="pkg-toggle">
+              <input type="checkbox" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
+              Hidden on site
+            </label>
           </div>
-          <input type="hidden" name="choiceGroupId" value={group.id} />
           <label className="field">
-            Group name
-            <input name={`choiceName-${group.id}`} defaultValue={group.name} maxLength={60} required />
+            Name
+            <input name="name" defaultValue={pkg.name} maxLength={45} required={section === 'listing'} />
           </label>
-          <div className="pkg-money-row">
-            <label className="field">
-              Minimum picks
-              <input type="number" name={`choiceMin-${group.id}`} defaultValue={group.min} min={0} max={20} required />
-            </label>
-            <label className="field">
-              Maximum picks
-              <input type="number" name={`choiceMax-${group.id}`} defaultValue={group.max} min={1} max={20} required />
-            </label>
-          </div>
-          <p className="muted pkg-hint">Set the minimum to 0 to make this group optional.</p>
-          <LineList name={`group-${group.id}`} label="Choice items" initial={group.options} options={menuOptions} />
+          <label className="field">
+            Short description
+            <textarea name="description" rows={2} defaultValue={pkg.description} maxLength={160} required={section === 'listing'} />
+          </label>
+          <label className="field">Age range (optional)
+            <input name="age" defaultValue={pkg.age} maxLength={28} placeholder="1½–7" />
+          </label>
+          <label className="field">Highlight (optional)
+            <input name="highlight" defaultValue={pkg.highlight} maxLength={65} />
+          </label>
+          <CoverPicker value={cover} onChange={setCover} options={coverOptions} />
         </section>
-      ))}
-      <div className="pkg-actions">
-        <button type="button" className="button small light" disabled={groups.length >= 30} onClick={() => setGroups(current => [
-          ...current, { id: `choice-${crypto.randomUUID()}`, item: '', name: '', min: 0, max: 1, options: [] },
-        ])}>Add choice group</button>
+
+        {pkg.id === 'custom' ? (
+          <section className="pkg-section">
+            <h3>Insurance</h3>
+            <div className="pkg-money-row">
+              <label className="field">
+                Insurance (QAR)
+                <input name="insurance" type="number" min={0} max={100000} step={1} required={section === 'listing'} defaultValue={pkg.insurance} />
+              </label>
+            </div>
+            <p className="muted pkg-hint">Item prices live under Custom pricing.</p>
+          </section>
+        ) : (
+          <section className="pkg-section">
+            <h3>Price</h3>
+            <div className="pkg-money-row">
+              <label className="field">
+                Regular
+                <input name="price" type="number" min={0} max={100000} step={1} required={section === 'listing'} defaultValue={pkg.price ?? 0} />
+              </label>
+              <label className="field">
+                Offer
+                <input name="offerPrice" type="number" min={0} max={100000} step={1} defaultValue={pkg.offerPrice} />
+              </label>
+              <label className="field">
+                Insurance
+                <input name="insurance" type="number" min={0} max={100000} step={1} required={section === 'listing'} defaultValue={pkg.insurance} />
+              </label>
+            </div>
+            <p className="muted pkg-hint">Leave offer blank to charge the regular price.</p>
+          </section>
+        )}
       </div>
 
-      <section className="pkg-section">
-        <div className="pkg-section-head">
-          <h3>Recommended add-ons</h3>
-          <small>{recommended.length}/4</small>
-        </div>
-        <ItemSearch value={addonQuery} onChange={setAddonQuery} label="Search add-ons" />
-        <div className="pkg-recommend">
-          {ADDONS.filter((item) => !/^\d+ kids$/i.test(item.name) && (!archivedNames.includes(item.name) || recommended.includes(item.name)) && matchesItem(item.label || item.name, addonQuery)).map((item) => {
-            const on = recommended.includes(item.name);
-            const locked = !on && recommended.length >= 4;
-            return (
-              <button
-                key={item.name}
-                type="button"
-                className={on ? 'pkg-pick on' : 'pkg-pick'}
-                disabled={locked}
-                aria-pressed={on}
-                onClick={() => toggleRecommended(item.name)}
-              >
-                {item.label || item.name}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <div hidden={section !== 'contents'} className="pkg-contents">
+        <section className="pkg-section">
+          <div className="pkg-section-head">
+            <h3>Always included</h3>
+            <small><a href="/staff/inventory">Inventory</a></small>
+          </div>
+          <LineList name="fixed" label="Items" initial={pkg.fixed} options={menuOptions} />
+          <div>
+            <h4 className="pkg-subhead">Setup and staffing</h4>
+            <div className="pkg-benefit-list">
+              {PACKAGE_BENEFITS.map((benefit) => (
+                <label key={benefit} className="pkg-toggle">
+                  <input type="checkbox" name="benefits" value={benefit} defaultChecked={packageBenefits(pkg).includes(benefit)} />
+                  {benefit}
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {groups.map(group => (
+          <section className="pkg-section" key={group.id}>
+            <div className="pkg-section-head">
+              <h3>Choice group</h3>
+              <button type="button" className="button small light" onClick={() => setGroups(current => current.filter(item => item.id !== group.id))}>Remove</button>
+            </div>
+            <input type="hidden" name="choiceGroupId" value={group.id} />
+            <div className="pkg-money-row pkg-choice-meta">
+              <label className="field">
+                Name
+                <input name={`choiceName-${group.id}`} defaultValue={group.name} maxLength={60} required={section === 'contents'} />
+              </label>
+              <label className="field">
+                Min
+                <input type="number" name={`choiceMin-${group.id}`} defaultValue={group.min} min={0} max={20} required={section === 'contents'} />
+              </label>
+              <label className="field">
+                Max
+                <input type="number" name={`choiceMax-${group.id}`} defaultValue={group.max} min={1} max={20} required={section === 'contents'} />
+              </label>
+            </div>
+            <LineList name={`group-${group.id}`} label="Options" initial={group.options} options={menuOptions} />
+          </section>
+        ))}
+      </div>
+
+      <div hidden={section !== 'addons'}>
+        <section className="pkg-section">
+          <div className="pkg-section-head">
+            <h3>Recommended add-ons</h3>
+            <small>{recommended.length}/4</small>
+          </div>
+          <p className="muted pkg-hint">Shown on the booking site as optional extras — not part of the package itself.</p>
+          <ItemSearch value={addonQuery} onChange={setAddonQuery} label="Search add-ons" />
+          <div className="pkg-recommend">
+            {ADDONS.filter((item) => !/^\d+ kids$/i.test(item.name) && (!archivedNames.includes(item.name) || recommended.includes(item.name)) && matchesItem(item.label || item.name, addonQuery)).map((item) => {
+              const on = recommended.includes(item.name);
+              const locked = !on && recommended.length >= 4;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  className={on ? 'pkg-pick on' : 'pkg-pick'}
+                  disabled={locked}
+                  aria-pressed={on}
+                  onClick={() => toggleRecommended(item.name)}
+                >
+                  {item.label || item.name}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
 
       <div className="pkg-actions">
+        {section === 'contents' ? (
+          <button type="button" className="button small light" disabled={groups.length >= 30} onClick={() => setGroups(current => [
+            ...current, { id: `choice-${crypto.randomUUID()}`, item: '', name: '', min: 0, max: 1, options: [] },
+          ])}>Add choice group</button>
+        ) : null}
         <button className="button small dark" type="submit" disabled={pending}>
           {creating ? 'Create package' : 'Save package'}
         </button>
@@ -243,7 +273,7 @@ function CustomChoiceEditor({ group, stockOptions }: {
         </div>)}
       </div>
       <div className="pkg-line-add">
-        <ItemSelect value={draft} onChange={setDraft} label="Choose an inventory item"
+        <ItemSelect value={draft} onChange={setDraft} label="Add item"
           options={choices.map(name => ({ value: name, label: name }))} />
         <button type="button" className="button small light" disabled={!choices.includes(draft)} onClick={() => {
           setItems(current => [...current, { name: draft, price: 0 }]);
