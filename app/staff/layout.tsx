@@ -8,11 +8,11 @@ export const metadata: Metadata = {
   manifest: '/staff/manifest.webmanifest',
   appleWebApp: {
     capable: true,
-    title: 'Mini Splash',
+    title: 'Splash Staff',
     statusBarStyle: 'default',
   },
   icons: {
-    apple: { url: '/staff/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    apple: { url: '/staff/staff-apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
   },
 };
 

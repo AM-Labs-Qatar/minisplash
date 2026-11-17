@@ -1,7 +1,7 @@
 {
   "id": "/staff/",
   "name": "Mini Splash Staff",
-  "short_name": "Mini Splash",
+  "short_name": "Splash Staff",
   "description": "Manage Mini Splash bookings, inventory, packages and availability.",
   "lang": "en",
   "start_url": "/staff/overview",
@@ -11,19 +11,19 @@
   "theme_color": "#fffdf6",
   "icons": [
     {
-      "src": "/staff/app-icon-192.png",
+      "src": "/staff/staff-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/staff/app-icon-512.png",
+      "src": "/staff/staff-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/staff/app-icon-maskable.png",
+      "src": "/staff/staff-icon-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
