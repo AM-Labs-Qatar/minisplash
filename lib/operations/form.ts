@@ -46,6 +46,11 @@ export function readOperation(form: FormData): Operation {
     }
     case 'remark': return { id, type: 'remark', bookingId, text: get('remark') };
     case 'return': return { id, type: 'return', bookingId, items: form.getAll('sku').map(value => String(value)).map(sku => ({ sku, quantity: number(`good-${sku}`), damaged: number(`damaged-${sku}`), missing: number(`missing-${sku}`) })) };
+    case 'insurance-refund': {
+      const status = get('insuranceStatus');
+      requireCondition(status === 'refunded' || status === 'not-refunded', 'Choose an insurance refund status.');
+      return { id, type: 'insurance-refund', bookingId, status };
+    }
     case 'invoice': return { id, type: 'invoice', bookingId, due: get('due') };
     case 'entry': {
       const type = get('entryType');

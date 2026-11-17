@@ -211,7 +211,7 @@ export function invoicePdf(
     font(12, true, '#947428');
     doc.text('Big Fun For Little SPLASHERS!', margin, 188, { width: 226, align: 'center' });
 
-    for (const [index, { icon, label, href }] of miniSplashContacts.entries()) {
+    for (const [index, { icon, label, href }] of miniSplashContacts.filter(contact => contact.icon !== 'whatsapp').entries()) {
       const contactY = 209 + index * 13;
       doc.save().translate(margin + 65, contactY).scale(0.4);
       const shape = doc.path(contactIconPaths[icon]);

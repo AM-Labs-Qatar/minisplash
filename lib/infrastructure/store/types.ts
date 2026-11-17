@@ -27,6 +27,7 @@ export type ClubBooking = StoredBooking & {
   schedule?: Schedule;
   visit?: BookingVisit;
   remarks?: BookingRemark[];
+  insuranceRefund?: { status: 'refunded' | 'not-refunded'; actor: string; at: string };
   inventorySources?: Source[];
   inventoryOverride?: Quantity[];
 };

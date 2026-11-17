@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { notFound } from 'next/navigation';
-import { today } from '../../../../../lib/domain/booking';
+import { isInsuranceLine, today } from '../../../../../lib/domain/booking';
 import { emptyOperations, invoiceBalance, money } from '../../../../../lib/operations/model';
 import { staffDate } from '../../../../../lib/staff/desk';
 import { loadStaffDesk } from '../../actions';
@@ -26,6 +26,8 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const invoice = invoices.at(-1);
   const billing = invoice && invoiceBalance(invoice, today());
   const schedule = booking.schedule;
+  const insuranceAmount = (invoice?.lines ?? booking.lines)?.filter(isInsuranceLine).reduce((sum, line) => sum + line.amount, 0) ?? 0;
+  const insuranceRefund = booking.insuranceRefund;
   const awaitingPayment = Boolean(ops.workbookUsage && booking.status === 'Requested' && (!billing || billing.voided || billing.balance > 0));
   const canEdit = ['Requested', 'Confirmed'].includes(booking.status) && (!hold || hold.phase === 'reserved');
   const onsite = hold?.phase === 'delivered' && booking.visit?.arrival
@@ -185,6 +187,20 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           </fieldset> }))} />
         </OperationForm>}
         {hold?.inspection && <ul className="ops-list">{hold.inspection.map(row => <li key={row.sku}>{stockName(row.sku)} · {row.quantity} ready, {row.damaged} damaged, {row.missing} missing</li>)}</ul>}
+          {(hold?.phase === 'returned' || booking.status === 'Completed') && <section id="booking-insurance">
+          <h3>Refundable insurance{insuranceAmount > 0 && ` · ${money(insuranceAmount)}`}</h3>
+          {insuranceRefund && <p className="muted">Recorded by {insuranceRefund.actor} · {timestamp(insuranceRefund.at)} Qatar</p>}
+          <OperationForm id={randomUUID()} version={version} bookingId={id} operation="insurance-refund" label="Save refund status">
+            <label className="field">Insurance refund status
+              <select name="insuranceStatus" defaultValue={insuranceRefund?.status ?? ''} required>
+                <option value="" disabled>Not recorded</option>
+                <option value="refunded">Refunded</option>
+                <option value="not-refunded">Not refunded</option>
+              </select>
+            </label>
+            <small className="muted">Record whether the insurance was returned to the customer. Use the payment workflow to issue any refund.</small>
+          </OperationForm>
+        </section>}
         {booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="complete" label="Complete booking" />}
         {hold?.phase === 'returned' && <p>Equipment available after {new Date(hold.until).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} Qatar</p>}
       </section>

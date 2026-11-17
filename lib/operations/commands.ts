@@ -10,6 +10,7 @@ import { emptyOperations, invoiceBalance } from './model';
 
 export type Operation = { id: string } & (
   | { type: 'import-workbook' }
+  | { type: 'insurance-refund'; bookingId: string; status: 'refunded' | 'not-refunded' }
   | InventoryCommand
   | CatalogCommand
   | FulfillmentCommand
@@ -67,6 +68,13 @@ export function applyOperation(state: ClubState, command: Operation, actor: stri
           'Record the full invoice payment before confirming this booking.', 409);
       }
       activity = applyFulfillmentCommand(next, ops, command, booking, hold, actor, at, now, bookingId);
+      break;
+    case 'insurance-refund':
+      requireCondition(booking, 'Booking was not found.', 404);
+      requireCondition(hold?.phase === 'returned' || booking.status === 'Completed', 'Save the equipment inspection before recording the insurance refund status.', 409);
+      if (booking.insuranceRefund?.status === command.status) return state;
+      booking.insuranceRefund = { status: command.status, at, actor };
+      activity = command.status === 'refunded' ? 'Marked insurance as refunded' : 'Marked insurance as not refunded';
       break;
     case 'invoice':
     case 'entry':
