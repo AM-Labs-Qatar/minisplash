@@ -196,7 +196,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           <div className="invoice-toolbar">
             <div><strong>{invoice.number}</strong><br /><small>Issued {invoice.issued} · Due {invoice.due}</small></div>
             <StatusChip kind="payment" value={billing.status} />
-            <a className="button small light" href={`/staff/invoices/${invoice.number}?from=booking`}>View invoice</a>
+            <a className="button small light" href={`/staff/invoices/${invoice.number}/pdf?view=inline`}>View invoice</a>
           </div>
           <dl className="ops-totals"><dt>Invoiced</dt><dd>{money(invoice.total)}</dd><dt>Paid after refunds</dt><dd>{money(billing.paid)}</dd><dt>Credits</dt><dd>{money(billing.credited)}</dd><dt className="invoice-balance">Balance due</dt><dd className="invoice-balance">{money(billing.balance)}</dd>{billing.refundDue > 0 && <><dt>Refund due</dt><dd>{money(billing.refundDue)}</dd></>}</dl>
           {billing.voided && <p className="muted">This invoice is closed and no payment is due on it. The booking status is shown separately above.</p>}

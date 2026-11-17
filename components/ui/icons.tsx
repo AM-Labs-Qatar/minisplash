@@ -27,7 +27,6 @@ const SHAPES = {
   phone: `<path d="${contactIconPaths.phone}"/>`,
   whatsapp: `<path d="${contactIconPaths.whatsapp}"/>`,
   instagram: `<path d="${contactIconPaths.instagram}"/>`,
-  share: '<path d="M12 16V3m-4 4 4-4 4 4M7 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/>',
 } as const;
 
 const FILLED = new Set<keyof typeof SHAPES>(['whatsapp', 'instagram']);

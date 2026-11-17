@@ -69,7 +69,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                       <a className="cell-ref" href={`/staff/bookings/${invoice.bookingId}`}>
                         {invoice.number}
                       </a>
-                      <a className="cell-secondary" href={`/staff/invoices/${invoice.number}${view === 'unpaid' || view === 'overdue' ? `?view=${view}` : ''}`}>
+                      <a className="cell-secondary" href={`/staff/invoices/${invoice.number}/pdf?view=inline`}>
                         View invoice
                       </a>
                     </div>
@@ -111,7 +111,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                 <div><dt>Paid</dt><dd>{money(billing.paid)}</dd></div>
                 <div><dt>Balance</dt><dd><strong>{money(billing.balance)}</strong></dd></div>
               </dl>
-              <a className="button small light invoice-card-pdf" href={`/staff/invoices/${invoice.number}${view === 'unpaid' || view === 'overdue' ? `?view=${view}` : ''}`}>View invoice</a>
+              <a className="button small light invoice-card-pdf" href={`/staff/invoices/${invoice.number}/pdf?view=inline`}>View invoice</a>
             </li>
           ))}
         </ul>}
