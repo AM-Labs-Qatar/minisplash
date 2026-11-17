@@ -118,7 +118,11 @@ describe('catalog and inventory', () => {
     await run(store, {type:'movement', sku:slide.sku, quantity:1, reason:'Second slide'});
     await run(store, {type:'schedule', bookingId:bookingA, schedule:schedule(10), items:[{sku:slide.sku,quantity:2}]});
     await run(store, {type:'confirm', bookingId:bookingA});
-    for (const phase of ['packed','delivered','collected'] as const) await run(store, {type:'fulfil',bookingId:bookingA,phase});
+    const pack = { type: 'fulfil', bookingId: bookingA, phase: 'packed' } as const;
+    await expect(run(store, { ...pack, packedSkus: ['OTHER-SKU'] })).rejects.toThrow('Check off every reserved item');
+    expect((await store.load()).state.operations!.reservations[0]?.phase).toBe('reserved');
+    await run(store, { ...pack, packedSkus: [slide.sku] });
+    for (const phase of ['delivered', 'collected'] as const) await run(store, { type: 'fulfil', bookingId: bookingA, phase });
     const result = await run(store, {type:'return',bookingId:bookingA,items:[{sku:slide.sku,quantity:0,damaged:1,missing:1}]});
     const ops = result.state.operations!;
     expect(availableStock(ops,ops.stock[0]!,now + 1,now + 2,now)).toBe(0);

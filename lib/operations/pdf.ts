@@ -2,6 +2,8 @@ import PDFDocument from 'pdfkit';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { today } from '../domain/booking';
+import { contactIconPaths, miniSplashContacts } from '../domain/brand-contact';
+import { invoicePresentation } from './invoice-presentation';
 import { invoiceBalance, money, type Invoice, type Source } from './model';
 
 const margin = 46;
@@ -15,27 +17,6 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sh
 function displayDate(value: string) {
   const date = new Date(value);
   return value && !Number.isNaN(date.getTime()) ? dateFormat.format(date) : value;
-}
-
-function itemNames(invoice: Invoice, sources: Source[]) {
-  const counts = new Map<string, number>();
-  for (const { key, quantity } of sources) {
-    if (!key.startsWith('item:')) continue;
-    const name = key.slice(5);
-    counts.set(name, (counts.get(name) ?? 0) + quantity);
-  }
-  if (counts.size) return [...counts].map(([name, qty]) => qty > 1 ? `${name} × ${qty}` : name);
-
-  const names = new Set(invoice.selections.flatMap(selection => {
-    if (selection.startsWith('Add-on: ')) return [selection.slice(8)];
-    const colon = selection.indexOf(': ');
-    if (colon < 0 || selection.startsWith('Extra chairs: ')) return [selection];
-    return selection.slice(colon + 2).split(', ');
-  }));
-  for (const { name } of invoice.lines) {
-    if (name !== invoice.packageName && !/^(?:refundable insurance|insurance|package discount|service and staff|delivery to .+)$/i.test(name)) names.add(name);
-  }
-  return [...names];
 }
 
 export function invoicePdf(invoice: Invoice, sources: Source[] = [], deliveryZone?: 'inside' | 'outside'): Promise<Buffer> {
@@ -137,6 +118,17 @@ export function invoicePdf(invoice: Invoice, sources: Source[] = [], deliveryZon
     font(12, true, '#947428');
     doc.text('Big Fun For Little SPLASHERS!', margin, 188, { width: 226, align: 'center' });
 
+    for (const [index, { icon, label, href }] of miniSplashContacts.entries()) {
+      const contactY = 209 + index * 13;
+      doc.save().translate(margin + 65, contactY).scale(0.4);
+      const shape = doc.path(contactIconPaths[icon]);
+      if (icon === 'phone') shape.lineWidth(2).stroke(muted);
+      else shape.fill(muted);
+      doc.restore();
+      font(9, false, muted);
+      doc.text(label, margin + 80, contactY, { lineBreak: false, link: href });
+    }
+
     const details = [
       ['Invoice Date', displayDate(invoice.issued)],
       ['Event Date', displayDate(invoice.date)],
@@ -169,17 +161,8 @@ export function invoicePdf(invoice: Invoice, sources: Source[] = [], deliveryZon
     y = Math.max(detailsY, doc.y) + 10;
     ensureSpace(54);
     tableHeader();
-    const extras = new Set(invoice.selections.filter(value => value.startsWith('Add-on: ')).map(value => value.slice(8)));
-    const accountRows = invoice.lines.filter(({ name }) =>
-      /^(?:refundable insurance|insurance|package discount|service and staff|delivery to .+)$/i.test(name));
-    const activityRows = invoice.lines.filter(row => !accountRows.includes(row));
-    const packageLine = activityRows.find(row => row.name === invoice.packageName)
-      ?? activityRows.find(row => row.name === 'Booking');
-    const includedRows = packageLine ? [packageLine] : activityRows.filter(row => !extras.has(row.name));
-    const additionalRows = activityRows.filter(row => !includedRows.includes(row));
-    const sum = (rows: Invoice['lines']) => rows.reduce((total, row) => total + Math.round((row.amount ?? 0) * 100), 0) / 100;
-    chargeRow({ name: invoice.packageName, amount: sum(includedRows) }, 0);
-    const names = itemNames(invoice, sources);
+    const { packageCharge, items: names, charges } = invoicePresentation(invoice, sources, deliveryZone);
+    chargeRow(packageCharge, 0);
     if (names.length) {
       const items = names.join('  •  ');
       const options = { width: width - 28, lineGap: 2 };
@@ -190,15 +173,7 @@ export function invoicePdf(invoice: Invoice, sources: Source[] = [], deliveryZon
       doc.text(items, margin + 14, y + 4, options);
       y += height;
     }
-    const charges = additionalRows.length ? [{ name: 'Add-ons', amount: sum(additionalRows) }, ...accountRows] : accountRows;
-    charges.forEach((charge, index) => {
-      if (!/^delivery to /i.test(charge.name)) {
-        chargeRow(charge, index + 1);
-        return;
-      }
-      const zone = deliveryZone ?? (charge.amount === 100 ? 'inside' : charge.amount === 150 ? 'outside' : undefined);
-      chargeRow({ ...charge, name: zone ? `Delivery ${zone} Doha` : 'Delivery' }, index + 1);
-    });
+    charges.forEach((charge, index) => chargeRow(charge, index + 1));
     y += 5;
 
     const ledgerRows = [

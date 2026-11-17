@@ -34,6 +34,9 @@ export function readOperation(form: FormData): Operation {
     case 'fulfil': {
       const phase = get('phase');
       requireCondition(phase === 'packed' || phase === 'delivered' || phase === 'collected', 'Choose a fulfillment step.');
+      if (phase === 'packed') {
+        return { id, type: 'fulfil', bookingId, phase, packedSkus: form.getAll('packedSku').map(String) };
+      }
       return { id, type: 'fulfil', bookingId, phase };
     }
     case 'onsite': {

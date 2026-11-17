@@ -10,6 +10,7 @@ import { bookingPhotoId, onsiteLabels, onsiteSteps, type BookingEvidence } from 
 import { SearchableItems } from '../../item-search';
 import { PhotoField } from '../../photo-field';
 import { ScheduleFields } from './schedule-fields';
+import { PackingChecklist } from './packing-checklist';
 import { bookingNextAction } from '../next-action';
 import { StatusChip } from '../status-chip';
 
@@ -145,16 +146,34 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             </li>;
           })}
         </ol>}
-        {next && <OperationForm key={next} id={randomUUID()} version={version} bookingId={id} operation="fulfil"
-          label={{ packed: 'Mark packed', delivered: 'Mark delivered · record arrival', collected: 'Mark collected' }[next]}>
+        {next === 'packed' && hold && <PackingChecklist
+          key={JSON.stringify(hold.items)}
+          bookingId={id}
+          operationId={randomUUID()}
+          version={version}
+          items={hold.items.map(row => ({ ...row, name: stockName(row.sku) }))}
+        />}
+        {next && next !== 'packed' && <OperationForm key={next} id={randomUUID()} version={version} bookingId={id} operation="fulfil"
+          label={next === 'delivered' ? 'Mark delivered · record arrival' : 'Mark collected'}>
           <input type="hidden" name="phase" value={next} />
         </OperationForm>}
         {onsite && <OperationForm key={onsite} id={randomUUID()} version={version} bookingId={id} operation="onsite" label={`Record ${onsiteLabels[onsite].toLowerCase()}`}>
           <input type="hidden" name="step" value={onsite} />
           <PhotoField multiple label={`${onsiteLabels[onsite]} photos (optional)`} />
         </OperationForm>}
-        {!!hold?.items.length && <details open={next === 'packed'}><summary>Reserved items ({hold.items.length})</summary>
-          <SearchableItems rows={hold.items.map(row => ({ id: row.sku, text: `${stockName(row.sku)} ${row.sku}`, content: <p>{stockName(row.sku)} <b>× {row.quantity}</b></p> }))} />
+        {!!hold?.items.length && next !== 'packed' && <details>
+          <summary>{hold.phase === 'reserved' ? 'Reserved items' : 'Packing checklist'} ({hold.items.length})</summary>
+          <SearchableItems rows={hold.items.map(row => ({
+            id: row.sku,
+            text: `${stockName(row.sku)} ${row.sku}`,
+            content: hold.phase === 'reserved' ? <p>{stockName(row.sku)} <b>× {row.quantity}</b></p> : (
+              <label className="packing-item">
+                <input type="checkbox" checked disabled />
+                <span>{stockName(row.sku)}</span>
+                <strong>× {row.quantity}</strong>
+              </label>
+            ),
+          }))} />
         </details>}
         {hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
           <SearchableItems label="Search return items" rows={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => ({
@@ -177,7 +196,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           <div className="invoice-toolbar">
             <div><strong>{invoice.number}</strong><br /><small>Issued {invoice.issued} · Due {invoice.due}</small></div>
             <StatusChip kind="payment" value={billing.status} />
-            <a className="button small light" href={`/staff/invoices/${invoice.number}/pdf`}>Download PDF</a>
+            <a className="button small light" href={`/staff/invoices/${invoice.number}?from=booking`}>View invoice</a>
           </div>
           <dl className="ops-totals"><dt>Invoiced</dt><dd>{money(invoice.total)}</dd><dt>Paid after refunds</dt><dd>{money(billing.paid)}</dd><dt>Credits</dt><dd>{money(billing.credited)}</dd><dt className="invoice-balance">Balance due</dt><dd className="invoice-balance">{money(billing.balance)}</dd>{billing.refundDue > 0 && <><dt>Refund due</dt><dd>{money(billing.refundDue)}</dd></>}</dl>
           {billing.voided && <p className="muted">This invoice is closed and no payment is due on it. The booking status is shown separately above.</p>}

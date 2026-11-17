@@ -11,7 +11,8 @@ export type FulfillmentCommand =
   | { type: 'schedule'; bookingId: string; schedule: Schedule; items?: Quantity[]; recalculate?: boolean }
   | { type: 'confirm'; bookingId: string }
   | { type: 'cancel' | 'complete'; bookingId: string }
-  | { type: 'fulfil'; bookingId: string; phase: 'packed' | 'delivered' | 'collected' }
+  | { type: 'fulfil'; bookingId: string; phase: 'packed'; packedSkus: string[] }
+  | { type: 'fulfil'; bookingId: string; phase: 'delivered' | 'collected' }
   | { type: 'onsite'; bookingId: string; step: OnsiteStep; photoHash?: string; photoCount?: number }
   | { type: 'remark'; bookingId: string; text: string; photoHash?: string; photoCount?: number }
   | { type: 'return'; bookingId: string; items: Inspection[] };
@@ -84,6 +85,11 @@ export function applyFulfillmentCommand(
       }
       const previousPhase = { packed: 'reserved', delivered: 'packed', collected: 'delivered' } as const;
       requireCondition(hold && hold.phase === previousPhase[command.phase], 'Complete the preceding fulfillment step first.', 409);
+      if (command.phase === 'packed') {
+        const packed = new Set(command.packedSkus);
+        requireCondition(packed.size === hold.items.length && hold.items.every(row => packed.has(row.sku)),
+          'Check off every reserved item before marking this booking packed.', 409);
+      }
       if (command.phase === 'delivered') {
         for (const row of hold.items) {
           const stock = getStock(ops, row.sku);
