@@ -52,7 +52,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           <table className="table bookings-table invoices-table">
             <thead>
               <tr>
-                <th scope="col">Invoice</th>
+                <th scope="col">Booking</th>
                 <th scope="col">Customer</th>
                 <th scope="col">Due</th>
                 <th scope="col" className="num">Invoiced</th>
@@ -67,17 +67,16 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   <td>
                     <div className="cell-stack">
                       <a className="cell-ref" href={`/staff/bookings/${invoice.bookingId}`}>
-                        {invoice.number}
+                        {invoice.bookingId}
                       </a>
                       <a className="cell-secondary" href={`/staff/invoices/${invoice.number}${view === 'unpaid' || view === 'overdue' ? `?view=${view}` : ''}`}>
-                        View invoice
+                        {invoice.number}
                       </a>
                     </div>
                   </td>
                   <td>
-                    <a className="cell-stack" href={`/staff/bookings/${invoice.bookingId}`}>
-                      <span className="cell-primary">{invoice.customer.name || invoice.bookingId}</span>
-                      <span className="cell-secondary">{invoice.bookingId}</span>
+                    <a className="cell-primary" href={`/staff/bookings/${invoice.bookingId}`}>
+                      {invoice.customer.name || '—'}
                     </a>
                   </td>
                   <td>
@@ -100,12 +99,12 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           {invoices.map(({ invoice, billing }) => (
             <li key={invoice.number}>
               <div className="booking-mobile-head">
-                <a href={`/staff/bookings/${invoice.bookingId}`}><strong>{invoice.number}</strong></a>
+                <a href={`/staff/bookings/${invoice.bookingId}`}><strong>{invoice.bookingId}</strong></a>
                 <StatusChip kind="payment" value={billing.status} />
               </div>
               <dl className="booking-mobile-facts">
                 <div><dt>Customer</dt><dd>{invoice.customer.name || '—'}</dd></div>
-                <div><dt>Booking ID</dt><dd><a href={`/staff/bookings/${invoice.bookingId}`}>{invoice.bookingId}</a></dd></div>
+                <div><dt>Invoice</dt><dd><a href={`/staff/invoices/${invoice.number}${view === 'unpaid' || view === 'overdue' ? `?view=${view}` : ''}`}>{invoice.number}</a></dd></div>
                 <div><dt>Due date</dt><dd><time dateTime={invoice.due}>{staffDate(invoice.due)}</time></dd></div>
                 <div><dt>Total</dt><dd>{money(invoice.total)}</dd></div>
                 <div><dt>Paid</dt><dd>{money(billing.paid)}</dd></div>

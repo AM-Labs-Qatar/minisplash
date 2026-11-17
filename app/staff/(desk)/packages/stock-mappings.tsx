@@ -2,10 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { chairOptionLabel, chairOptionQuantity } from '../../../../lib/domain/catalog';
-import { expandSources } from '../../../../lib/operations/booking-stock';
 import type { Quantity, StockItem } from '../../../../lib/operations/model';
 import { OperationForm } from '../operation-form';
-import { ItemSearch, matchesItem } from '../item-search';
 import { MappingFields } from './mapping-fields';
 
 export function StockMappings({
@@ -15,7 +13,6 @@ export function StockMappings({
   version,
   initialSource,
   scopeKeys,
-  alwaysKeys,
 }: {
   stock: StockItem[];
   recipes: Record<string, Quantity[]>;
@@ -23,7 +20,6 @@ export function StockMappings({
   version: number;
   initialSource?: string;
   scopeKeys?: string[];
-  /** Package setup + fixed items — equipment every booking of this package reserves. */
   alwaysKeys?: string[];
 }) {
   const sources = useMemo(() => {
@@ -39,34 +35,17 @@ export function StockMappings({
     sources[0] ||
     '';
 
-  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(defaultSource);
   const active = sources.includes(selected) ? selected : defaultSource;
   const quantities = active ? recipes[active] ?? [] : [];
   const chairs = active === 'item:Chair Only' ? 1 : active.startsWith('item:') ? chairOptionQuantity(active.slice(5)) : 0;
   const unmapped = sources.filter((key) => !(recipes[key]?.length));
-  const bySku = useMemo(() => new Map(stock.map((item) => [item.sku, item])), [stock]);
-  const alwaysDemand = useMemo(() => {
-    if (!alwaysKeys?.length) return [];
-    return expandSources(
-      recipes,
-      alwaysKeys.map((key) => ({ key, quantity: 1 })),
-    )
-      .map((row) => ({
-        name: bySku.get(row.sku)?.name ?? row.sku,
-        quantity: row.quantity,
-        kind: bySku.get(row.sku)?.kind,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [alwaysKeys, recipes, bySku]);
+  const activeLabel = sourceLabel(active, labels);
 
   if (!sources.length) {
     return (
       <section id="stock-mappings" className="panel admin-form pkg-form stock-mappings">
-        <section className="pkg-section">
-          <h3>Stock</h3>
-          <p className="empty">No stock lines for this package yet.</p>
-        </section>
+        <p className="empty">Add items under Contents first, then map them to warehouse stock here.</p>
       </section>
     );
   }
@@ -74,61 +53,47 @@ export function StockMappings({
   return (
     <section id="stock-mappings" className="panel admin-form pkg-form stock-mappings">
       <section className="pkg-section">
-        <div className="pkg-section-head">
-          <h3>Stock</h3>
-          {unmapped.length > 0 ? <small className="pkg-warn">{unmapped.length} unmapped</small> : null}
-        </div>
-        <p className="muted pkg-hint">Equipment a booking uses, and how many units it needs.</p>
-        {alwaysDemand.length > 0 ? (
-          <div className="pkg-stock-summary" role="region" aria-label="Always reserved for this package">
-            <p className="pkg-stock-summary-title">Always reserved for this package</p>
-            <ul className="pkg-stock-summary-list">
-              {alwaysDemand.map((row) => (
-                <li key={row.name}>
-                  <span>{row.name}</span>
-                  <b>×{row.quantity}</b>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        <h3>Warehouse stock</h3>
+        <p className="muted pkg-hint">
+          For each package line, turn on the real equipment it uses when booked. Green = used.
+        </p>
+        <label className="field pkg-stock-select">
+          Package line
+          <select value={active} onChange={(event) => setSelected(event.target.value)}>
+            {sources.map((key) => (
+              <option key={key} value={key}>
+                {sourceLabel(key, labels)}
+                {recipes[key]?.length ? '' : ' (not mapped)'}
+              </option>
+            ))}
+          </select>
+        </label>
         {unmapped.length > 0 ? (
           <p className="notice warn" role="status">
-            {unmapped.slice(0, 5).map((key) => labels[key] ?? key).join(', ')}
-            {unmapped.length > 5 ? ', …' : ''} need stock components.
+            {unmapped.length} line{unmapped.length === 1 ? '' : 's'} still need stock.
           </p>
         ) : null}
-        <ItemSearch value={query} onChange={setQuery} />
-        <div className="pkg-stock-tabs" role="tablist" aria-label="Stock lines">
-          {sources.filter(key => matchesItem(labels[key] ?? key, query)).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              className={active === key ? 'pkg-pick on' : 'pkg-pick'}
-              aria-selected={active === key}
-              onClick={() => setSelected(key)}
-            >
-              {key.startsWith('package:')
-                ? 'Setup supplies'
-                : key.startsWith('item:') && chairOptionQuantity(key.slice(5))
-                  ? chairOptionLabel(key.slice(5))
-                  : shortLabel(labels[key] ?? key)}
-              {recipes[key]?.length ? '' : ' ·'}
-            </button>
-          ))}
-        </div>
       </section>
+
       {chairs ? (
-        <p className="muted pkg-hint">{chairs} × Chair Only. Update the chair count in Inventory.</p>
+        <p className="muted pkg-hint">{chairs} × Chair Only — change chair counts in Inventory.</p>
       ) : active ? (
-        <OperationForm key={active} id={crypto.randomUUID()} operation="recipe" version={version} label="Save stock mapping">
-          <input type="hidden" name="source" value={active} />
-          <MappingFields key={active} stock={stock} quantities={quantities} />
-        </OperationForm>
+        <section className="pkg-section">
+          <h3 className="pkg-stock-line-title">{activeLabel}</h3>
+          <OperationForm key={active} id={crypto.randomUUID()} operation="recipe" version={version} label="Save stock">
+            <input type="hidden" name="source" value={active} />
+            <MappingFields key={active} stock={stock} quantities={quantities} />
+          </OperationForm>
+        </section>
       ) : null}
     </section>
   );
+}
+
+function sourceLabel(key: string, labels: Record<string, string>): string {
+  if (key.startsWith('package:')) return 'Setup supplies';
+  if (key.startsWith('item:') && chairOptionQuantity(key.slice(5))) return chairOptionLabel(key.slice(5));
+  return shortLabel(labels[key] ?? key);
 }
 
 function compareStockSources(a: string, b: string): number {

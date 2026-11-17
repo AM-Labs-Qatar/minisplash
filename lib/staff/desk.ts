@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { availability, bookingQuote, today, type AppState } from '../domain/booking';
+import { qatarLocalToUtcIso } from '../domain/qatar-time';
 import { daySnapshot } from '../infrastructure/store/commands';
 import {
   StaleVersionError,
@@ -315,9 +316,9 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
   const scheduleFor = (daysAhead: number) => {
     const date = shiftDate(today(), daysAhead);
     return {
-      eventTime: `${date}T15:00`,
-      delivery: `${date}T14:00`,
-      collection: `${date}T19:00`,
+      eventTime: qatarLocalToUtcIso(date, '15:00'),
+      delivery: qatarLocalToUtcIso(date, '14:00'),
+      collection: qatarLocalToUtcIso(date, '19:00'),
     };
   };
 

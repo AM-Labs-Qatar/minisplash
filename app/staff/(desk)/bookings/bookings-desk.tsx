@@ -50,17 +50,17 @@ export function BookingsDesk({
       <section className="panel staff-bookings">
         <div className="booking-toolbar compact-filters">
           <label className="field search-field">
-            <span className="visually-hidden">Search</span>
+            <span>Search</span>
             <input
               type="search"
-              placeholder="Search name, phone, or reference"
+              placeholder="Name, phone, ID…"
               value={search}
               onChange={(e) => update({ q: e.target.value })}
             />
           </label>
           <label className="field">
-            <span className="visually-hidden">Status</span>
-            <select value={filter} onChange={(e) => update({ status: e.target.value })} aria-label="Status">
+            <span>Status</span>
+            <select value={filter} onChange={(e) => update({ status: e.target.value })}>
               <option value="all">All statuses</option>
               {BOOKING_STATUSES.map((status) => (
                 <option key={status} value={status}>
@@ -70,8 +70,8 @@ export function BookingsDesk({
             </select>
           </label>
           <label className="field">
-            <span className="visually-hidden">Package</span>
-            <select value={packageFilter} onChange={(e) => update({ package: e.target.value })} aria-label="Package">
+            <span>Package</span>
+            <select value={packageFilter} onChange={(e) => update({ package: e.target.value })}>
               <option value="all">All packages</option>
               {packages.map((name) => (
                 <option key={name} value={name}>
@@ -81,8 +81,8 @@ export function BookingsDesk({
             </select>
           </label>
           <label className="field">
-            <span className="visually-hidden">Payment</span>
-            <select value={payment} onChange={(e) => update({ payment: e.target.value })} aria-label="Payment">
+            <span>Payment</span>
+            <select value={payment} onChange={(e) => update({ payment: e.target.value })}>
               <option value="all">All payments</option>
               {['Uninvoiced', 'Full payment simulated', 'Unpaid', 'Part paid', 'Overdue', 'Settled', 'Refund due', 'Void'].map((status) => (
                 <option key={status} value={status}>
@@ -92,30 +92,30 @@ export function BookingsDesk({
             </select>
           </label>
           <label className="field">
-            <span className="visually-hidden">Fulfillment</span>
-            <select value={fulfillment} onChange={(e) => update({ view: e.target.value })} aria-label="Fulfillment">
+            <span>Fulfillment</span>
+            <select value={fulfillment} onChange={(e) => update({ view: e.target.value })}>
               <option value="all">All bookings</option>
               <option value="deliveries">Upcoming deliveries</option>
               <option value="returns">Awaiting return</option>
             </select>
           </label>
           <label className="field">
-            <span className="visually-hidden">Sort</span>
-            <select value={sort} onChange={(e) => update({ sort: e.target.value })} aria-label="Sort">
-              <option value="date-asc">Date ascending</option>
-              <option value="date-desc">Date descending</option>
-              <option value="name">Name A-Z</option>
-              <option value="amount-desc">Total high to low</option>
+            <span>Sort</span>
+            <select value={sort} onChange={(e) => update({ sort: e.target.value })}>
+              <option value="date-asc">Event date ↑</option>
+              <option value="date-desc">Event date ↓</option>
+              <option value="name">Name A–Z</option>
+              <option value="amount-desc">Total ↓</option>
             </select>
           </label>
           <div className="booking-date-filters">
             <label className="field date-field">
-              <span className="booking-date-label">From</span>
-              <input type="date" value={from} onChange={(e) => update({ from: e.target.value })} aria-label="From date" />
+              <span>From</span>
+              <input type="date" value={from} onChange={(e) => update({ from: e.target.value })} />
             </label>
             <label className="field date-field">
-              <span className="booking-date-label">To</span>
-              <input type="date" min={from} value={to} onChange={(e) => update({ to: e.target.value })} aria-label="To date" />
+              <span>To</span>
+              <input type="date" min={from} value={to} onChange={(e) => update({ to: e.target.value })} />
             </label>
             <button type="button" className="text-reset" onClick={() => update(bookingFilters({}))}>
               Reset
@@ -131,7 +131,8 @@ export function BookingsDesk({
             <table className="table bookings-table">
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
+                  <th scope="col">Submitted</th>
+                  <th scope="col">Event date</th>
                   <th scope="col">Booking</th>
                   <th scope="col">Customer</th>
                   <th scope="col">Package</th>
@@ -145,6 +146,11 @@ export function BookingsDesk({
               <tbody>
                 {visible.map((row) => (
                   <tr key={row.id} data-booking-id={row.id}>
+                    <td>
+                      <a className="cell-stack" href={`/staff/bookings/${row.id}${query}`}>
+                        <span className="cell-primary">{row.submittedLabel}</span>
+                      </a>
+                    </td>
                     <td>
                       <a className="cell-stack" href={`/staff/bookings/${row.id}${query}`}>
                         <span className="cell-primary">{row.dateLabel}</span>
@@ -201,6 +207,7 @@ export function BookingsDesk({
                   <StatusChip kind="booking" value={row.status} />
                 </div>
                 <dl className="booking-mobile-facts">
+                  <div><dt>Submitted</dt><dd>{row.submittedLabel}</dd></div>
                   <div><dt>Event date</dt><dd>{row.dateLabel}{row.timeLabel ? ' · ' + row.timeLabel : ''}</dd></div>
                   <div><dt>Booking ID</dt><dd><a href={`/staff/bookings/${row.id}${query}`}>{row.id}</a></dd></div>
                   <div><dt>Package</dt><dd>{row.packageName || row.packageLabel}</dd></div>

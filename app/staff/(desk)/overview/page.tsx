@@ -1,4 +1,5 @@
 import { today } from '../../../../lib/domain/booking';
+import { formatQatarDateTime } from '../../../../lib/domain/qatar-time';
 import { emptyOperations, hasLowStockAlert, invoiceBalance, money } from '../../../../lib/operations/model';
 import { availableStock } from '../../../../lib/operations/stock';
 import { staffDate, staffMoney } from '../../../../lib/staff/desk';
@@ -235,7 +236,7 @@ export default async function StaffOverview() {
               <table className="table bookings-table">
                 <thead>
                   <tr>
-                    <th scope="col">Invoice</th>
+                    <th scope="col">Booking</th>
                     <th scope="col">Due</th>
                     <th scope="col" className="num">
                       Balance
@@ -248,8 +249,8 @@ export default async function StaffOverview() {
                     <tr key={invoice.number}>
                       <td>
                         <a className="cell-stack" href={`/staff/bookings/${invoice.bookingId}`}>
-                          <span className="cell-ref">{invoice.number}</span>
-                          <span className="cell-secondary">{invoice.customer.name || invoice.bookingId}</span>
+                          <span className="cell-ref">{invoice.bookingId}</span>
+                          <span className="cell-secondary">{invoice.number} · {invoice.customer.name || '—'}</span>
                         </a>
                       </td>
                       <td>
@@ -305,7 +306,7 @@ export default async function StaffOverview() {
                     <small>
                       {row.actor}
                       {', '}
-                      {new Date(row.at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })}
+                      {formatQatarDateTime(row.at)}
                       {row.bookingId ? (
                         <>
                           {' '}

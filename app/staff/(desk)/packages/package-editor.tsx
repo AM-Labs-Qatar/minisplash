@@ -1,10 +1,23 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { blankPackage, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
 import type { Quantity, StockItem } from '../../../../lib/operations/model';
-import { CustomForm, PackageForm } from './package-forms';
+import { CustomForm, PackageForm, type PackageCatalogSection } from './package-forms';
 import { StockMappings } from './stock-mappings';
+
+export type PackageDomainSection = PackageCatalogSection | 'stock';
+
+const CATALOG_SECTIONS: Array<{ id: PackageCatalogSection; label: string; hint: string }> = [
+  { id: 'listing', label: 'Listing', hint: 'Name, story, price' },
+  { id: 'contents', label: 'Contents', hint: 'Included items & choices' },
+  { id: 'addons', label: 'Add-ons', hint: 'Recommended upsells' },
+];
+
+const DOMAIN_SECTIONS: Array<{ id: PackageDomainSection; label: string; hint: string }> = [
+  ...CATALOG_SECTIONS,
+  { id: 'stock', label: 'Stock', hint: 'Inventory recipes' },
+];
 
 export function PackageEditor({
   packages,
@@ -31,8 +44,21 @@ export function PackageEditor({
     ...Object.entries(recipes).filter(([source, parts]) => source.startsWith('item:') && parts.some(part => archivedSkus.has(part.sku)))
       .map(([source]) => source.slice(5)),
   ])];
-  const coverOptions = stock.filter(item => !item.archived && item.imageUrl).map(item => item.name).sort((a, b) => a.localeCompare(b));
+  const coverOptions = (() => {
+    const rows = stock
+      .filter((item) => !item.archived && item.imageUrl)
+      .map((item) => ({ name: item.name, imageUrl: item.imageUrl! }));
+    for (const pkg of packages) {
+      if (!pkg.coverItem || rows.some((row) => row.name === pkg.coverItem)) continue;
+      const fallback = stock.find((item) => item.name === pkg.coverItem && item.imageUrl);
+      if (fallback?.imageUrl) rows.push({ name: fallback.name, imageUrl: fallback.imageUrl });
+    }
+    return rows.sort((a, b) => a.name.localeCompare(b.name));
+  })();
   const [selected, setSelected] = useState(tabForSource(initialSource, packages, custom) ?? packages[0]?.id ?? 'pricing');
+  const [section, setSection] = useState<PackageDomainSection>(initialSource ? 'stock' : 'listing');
+  const [catalogSection, setCatalogSection] = useState<PackageCatalogSection>('listing');
+
   const tabs = useMemo(
     () => [
       ...packages.map((pkg) => ({
@@ -45,6 +71,14 @@ export function PackageEditor({
     ],
     [packages],
   );
+
+  useEffect(() => {
+    if (selected === 'create' && section === 'stock') setSection('listing');
+  }, [selected, section]);
+
+  useEffect(() => {
+    if (section !== 'stock') setCatalogSection(section);
+  }, [section]);
 
   const scopeKeys = useMemo(() => {
     if (selected === 'pricing') {
@@ -68,12 +102,22 @@ export function PackageEditor({
     return [`package:${pkg.id}`, ...pkg.fixed.map((name) => `item:${name}`)];
   }, [selected, packages]);
 
+  function selectPackage(id: string) {
+    setSelected(id);
+    if (id === 'create' && section === 'stock') setSection('listing');
+  }
+
+  function changeSection(next: PackageDomainSection) {
+    setSection(next);
+    if (next !== 'stock') setCatalogSection(next);
+  }
+
   return (
     <>
       <div className="staff-page-title bookings-head">
         <div>
           <h1>Packages</h1>
-          <p>Edit one package at a time: content, price, and the stock it uses.</p>
+          <p>Catalog listing, contents, add-ons, and stock — one domain at a time.</p>
         </div>
       </div>
       <div
@@ -104,7 +148,7 @@ export function PackageEditor({
             aria-selected={selected === tab.id}
             aria-controls={`editor-${tab.id}`}
             key={tab.id}
-            onClick={() => setSelected(tab.id)}
+            onClick={() => selectPackage(tab.id)}
           >
             {tab.title}
             <small>{tab.subtitle}</small>
@@ -113,27 +157,112 @@ export function PackageEditor({
       </div>
       {packages.map((pkg) => (
         <section role="tabpanel" id={`editor-${pkg.id}`} aria-labelledby={`tab-${pkg.id}`} hidden={selected !== pkg.id} key={pkg.id}>
-          <PackageForm key={`${pkg.id}:${version}`} pkg={pkg} version={version} stockOptions={stockOptions} coverOptions={coverOptions} archivedNames={archivedNames} />
           {selected === pkg.id ? (
-            <StockMappings
-              stock={stock}
-              recipes={recipes}
-              labels={labels}
-              version={version}
-              scopeKeys={scopeKeys}
-              alwaysKeys={alwaysKeys}
-              initialSource={initialSource}
-            />
+            <>
+              <DomainSectionTabs
+                packageId={pkg.id}
+                sections={DOMAIN_SECTIONS}
+                section={section}
+                onChange={changeSection}
+              />
+              <div hidden={section === 'stock'}>
+                <PackageForm
+                  key={`${pkg.id}:${version}`}
+                  pkg={pkg}
+                  version={version}
+                  stockOptions={stockOptions}
+                  coverOptions={coverOptions}
+                  archivedNames={archivedNames}
+                  section={catalogSection}
+                />
+              </div>
+              {section === 'stock' ? (
+                <StockMappings
+                  stock={stock}
+                  recipes={recipes}
+                  labels={labels}
+                  version={version}
+                  scopeKeys={scopeKeys}
+                  alwaysKeys={alwaysKeys}
+                  initialSource={initialSource}
+                />
+              ) : null}
+            </>
           ) : null}
         </section>
       ))}
-      {selected === 'create' && <section role="tabpanel" id="editor-create" aria-labelledby="tab-create">
-        <PackageForm pkg={blankPackage()} version={version} stockOptions={stockOptions} coverOptions={coverOptions} archivedNames={archivedNames} creating />
-      </section>}
+      {selected === 'create' && (
+        <section role="tabpanel" id="editor-create" aria-labelledby="tab-create">
+          <DomainSectionTabs
+            packageId="create"
+            sections={CATALOG_SECTIONS}
+            section={section === 'stock' ? 'listing' : section}
+            onChange={changeSection}
+          />
+          <PackageForm
+            pkg={blankPackage()}
+            version={version}
+            stockOptions={stockOptions}
+            coverOptions={coverOptions}
+            archivedNames={archivedNames}
+            creating
+            section={section === 'stock' ? 'listing' : section}
+          />
+        </section>
+      )}
       <section role="tabpanel" id="editor-pricing" aria-labelledby="tab-pricing" hidden={selected !== 'pricing'}>
         <CustomForm key={version} custom={custom} version={version} stockOptions={stockOptions} />
       </section>
     </>
+  );
+}
+
+function DomainSectionTabs({
+  packageId,
+  sections,
+  section,
+  onChange,
+}: {
+  packageId: string;
+  sections: Array<{ id: PackageDomainSection; label: string; hint: string }>;
+  section: PackageDomainSection;
+  onChange: (section: PackageDomainSection) => void;
+}) {
+  return (
+    <div
+      className="pkg-domain-tabs"
+      role="tablist"
+      aria-label="Package domain"
+      onKeyDown={(event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const current = buttons.indexOf(event.target as HTMLButtonElement);
+        if (current < 0) return;
+        event.preventDefault();
+        const next =
+          event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? buttons.length - 1
+              : (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+        buttons[next]?.focus();
+        buttons[next]?.click();
+      }}
+    >
+      {sections.map((tab) => (
+        <button
+          type="button"
+          role="tab"
+          id={`domain-${packageId}-${tab.id}`}
+          key={tab.id}
+          title={tab.hint}
+          aria-selected={section === tab.id}
+          onClick={() => onChange(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
