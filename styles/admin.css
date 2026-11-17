@@ -179,7 +179,23 @@ body:has(.staff-menu[open]){overflow:hidden}
   .staff-calendar-selected{display:block;width:fit-content;margin:10px auto 0;font-weight:700}
 }
 @media(max-width:520px){
-  .stock-editor-modal .stock-editor-fields{grid-template-columns:minmax(0,1fr)}
-  .staff-workspace .stock-editor-modal .ops-form>.button{width:100%}
   .staff-workspace .staff-calendar .calendar-grid .staff-day{min-height:48px}
 }
+
+.staff-workspace .stock-editor-modal{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px)}
+.stock-editor-modal .staff-modal-head{padding:6px 12px}
+.staff-workspace .stock-editor-modal .ops-form{padding:10px 12px 12px;gap:8px}
+.stock-editor-modal .stock-editor-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px}
+.stock-editor-modal .stock-editor-fields .field{margin:0;gap:3px;font-size:.78rem}
+.stock-editor-modal .stock-editor-fields :is(input:not([type=checkbox],[type=file]),select){min-height:0;height:36px;padding:4px 7px;border-radius:7px}
+.stock-editor-modal .stock-editor-fields .stock-editor-check{display:flex;align-items:center;gap:7px;min-height:36px;font-size:.82rem;font-weight:700}
+.stock-editor-modal .stock-editor-check input{margin:0;width:16px;height:16px;flex:none}
+.stock-editor-modal .stock-editor-alerts{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;align-items:end}
+.stock-editor-modal .stock-editor-image{min-height:0;display:flex;flex-flow:row wrap;gap:8px;border:0;background:transparent;border-radius:0;padding:7px 0 2px;border-top:1px solid var(--line)}
+.stock-editor-modal .stock-editor-image>img{width:52px;height:52px}
+.stock-editor-modal .photo-picker{margin:0}
+.stock-editor-modal .photo-picker legend{margin-bottom:4px}
+.stock-editor-modal .photo-picker-actions{margin-bottom:0}
+.stock-editor-modal .photo-picker [role=status]:empty{display:none}
+.stock-editor-modal .stock-editor-workbook{margin:0;padding:5px 0;border:0;font-size:.8rem}
+.staff-workspace .stock-editor-modal .ops-form>.button{width:auto;justify-self:end;margin-top:0}

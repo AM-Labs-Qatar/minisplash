@@ -58,18 +58,12 @@ export function StockEditor({
             ×
           </button>
         </form>
-        {open && item?.workbook && <details className="stock-editor-workbook">
-          <summary>Workbook details</summary>
-          <p>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</p>
-          {item.workbook.codes?.length ? <p>Item codes: {item.workbook.codes.join(', ')}</p> : null}
-          {item.workbook.notes && <p>{item.workbook.notes}</p>}
-        </details>}
         {open && (
           <OperationForm key={item?.sku ?? 'add'} operation="stock-details" version={version} label={item ? 'Save changes' : 'Add item'}>
             {item && <input type="hidden" name="originalSku" value={item.sku} />}
             <input type="hidden" name="inventorySettings" value="yes" />
             <div className="field-grid stock-editor-fields">
-              <label className="field">
+              <label className="field full">
                 Item name
                 <input name="name" required maxLength={100} defaultValue={item?.name} />
               </label>
@@ -91,25 +85,23 @@ export function StockEditor({
               <label className="field">
                 Type
                 <select name="kind" defaultValue={item?.kind ?? 'equipment'}>
-                  <option value="equipment">Reusable equipment</option>
+                  <option value="equipment">Equipment</option>
                   <option value="consumable">Supply</option>
                 </select>
               </label>
-              <label className="field">
-                Low stock alert at
-                <input type="number" name="low" min={0} max={1000000} required defaultValue={item?.low ?? 0} />
-              </label>
-              <label className="field">
-                <span><input type="checkbox" name="lowStockAlerts" defaultChecked={item?.lowStockAlerts ?? item?.kind === 'consumable'} /> Low-stock alerts</span>
-              </label>
-              {item && <label className="field full">
-                <span><input type="checkbox" name="archived" checked={archived} onChange={event => setArchived(event.target.checked)} /> Archive item</span>
-                <small>Hides it from active stock and new bookings. Find it under Archived items to restore it.</small>
-              </label>}
+              <div className="stock-editor-alerts full">
+                <label className="stock-editor-check">
+                  <input type="checkbox" name="lowStockAlerts" defaultChecked={item?.lowStockAlerts ?? item?.kind === 'consumable'} />
+                  Low-stock alert
+                </label>
+                <label className="field">Alert at
+                  <input type="number" name="low" min={0} max={1000000} required defaultValue={item?.low ?? 0} />
+                </label>
+              </div>
               <div className="stock-editor-image field full">
-                {item?.imageUrl && <img src={item.imageUrl} width={96} height={72} alt="Current customer image" />}
+                {item?.imageUrl && <img src={item.imageUrl} width={52} height={52} alt="Current customer image" />}
                 <PhotoField required={!item?.imageUrl && (!item || !archived)}
-                  label={item?.imageUrl ? 'Replace customer image' : archived ? 'Customer image' : 'Customer image (required)'} />
+                  label={!item?.imageUrl && !archived ? 'Customer image (required)' : 'Customer image'} />
               </div>
               {!item && (
                 <label className="field">
@@ -117,7 +109,17 @@ export function StockEditor({
                   <input type="number" name="openingCount" min={0} max={1000000} required defaultValue={0} />
                 </label>
               )}
+              {item && <label className="stock-editor-check full">
+                <input type="checkbox" name="archived" checked={archived} onChange={event => setArchived(event.target.checked)} />
+                Archive item
+              </label>}
             </div>
+            {item?.workbook && <details className="stock-editor-workbook">
+              <summary>Workbook details</summary>
+              <p>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</p>
+              {item.workbook.codes?.length ? <p>Item codes: {item.workbook.codes.join(', ')}</p> : null}
+              {item.workbook.notes && <p>{item.workbook.notes}</p>}
+            </details>}
           </OperationForm>
         )}
       </dialog>
