@@ -15,6 +15,7 @@ import {
   addonMenu,
   availability,
   bookingQuote,
+  bookingStartingTotal,
   dataView,
   detailFieldErrors,
   hourlyQuote,
@@ -81,6 +82,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
   const [lockedTotal, setLockedTotal] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const quoted = date ? bookingQuote(pkg, state, draft, date) : null;
+  const runningTotal = quoted?.total ?? bookingStartingTotal(pkg, state.custom);
 
   function patchDraft(next: WizardDraft, cleared?: DetailField | DetailField[]) {
     setDraft(next);
@@ -271,7 +273,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
             );
           })}
         </ol>
-        <form id="booking-form" className={`booking-grid${step==='addons'?' browsing-addons':''}`} noValidate onSubmit={continueWizard}>
+        <form id="booking-form" className="booking-grid" noValidate onSubmit={continueWizard}>
           <section className="panel wizard-panel">
             {step === 'date' ? (
               <MonthCalendar
@@ -294,16 +296,28 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
               <CheckoutStep pkg={pkg} state={state} date={date} draft={draft} lines={quoted.lines} total={quoted.total} onDraft={setDraft} />
             ) : null}
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
-            <div className="wizard-actions">
-              {step !== 'date' ? (
-                <button className="button light" type="button" onClick={back}><Icon name="back" /> Back</button>
-              ) : null}
-              <button className="button dark" type="submit" disabled={step === 'date' && !date}>
-                {STEP_ACTION[step]} <Icon name="arrow" />
-              </button>
-            </div>
           </section>
-
+          <div className="booking-dock">
+            <div className="booking-dock-inner">
+              <div className="booking-running-total" role="status" aria-live="polite" aria-atomic="true">
+                <span>Estimated total</span>
+                <strong>{formatQar(runningTotal)}</strong>
+                {!quoted?.delivery && <small>Before delivery</small>}
+              </div>
+              <div className="booking-dock-actions">
+                {step !== 'date' && (
+                  <button className="button light booking-dock-back" type="button" aria-label="Back" onClick={back}>
+                    <Icon name="back" /><span>Back</span>
+                  </button>
+                )}
+                <button className="button dark booking-dock-next" type="submit" aria-label={STEP_ACTION[step]} disabled={step === 'date' && !date}>
+                  <span className="booking-action-full">{STEP_ACTION[step]}</span>
+                  <span className="booking-action-compact">{step === 'checkout' ? 'Pay now' : step === 'details' ? 'Review' : 'Continue'}</span>
+                  <Icon name="arrow" />
+                </button>
+              </div>
+            </div>
+          </div>
         </form>
       </div>
     </main>

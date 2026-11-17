@@ -213,6 +213,10 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
   return { errors, lines, chosen, delivery, total: lineTotal(lines) };
 }
 
+export function bookingStartingTotal(pkg: PartyPackage, settings: CustomMenu): number {
+  return quote(pkg, settings, dataView({})).total;
+}
+
 function dailyStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily' | 'stockBlocks'>, date: string, except?: string): Stock {
   const day = state.daily?.[date] || {};
   const bookings = state.bookings.filter(
