@@ -21,6 +21,7 @@ const SHAPES = {
   back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   externalLink: '<path d="M14 4h6v6m0-6-9 9m8 0v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/>',
+  share: '<path d="M12 16V3m-4 4 4-4 4 4M7 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/>',
