@@ -9,6 +9,7 @@ import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type Booking
 import { bookingPhotoId, onsiteLabels, onsiteSteps, type BookingEvidence } from '../../../../../lib/operations/evidence';
 import { SearchableItems } from '../../item-search';
 import { PhotoField } from '../../photo-field';
+import { BookingPhotoGallery } from './photo-gallery';
 import { ScheduleFields } from './schedule-fields';
 import { PackingChecklist } from './packing-checklist';
 import { bookingNextAction } from '../next-action';
@@ -34,12 +35,13 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const photoUrl = (photoId: string) => `/staff/bookings/${id}/photos/${photoId}`;
   const timestamp = (at: string) => new Date(at).toLocaleString('en-GB', { timeZone: 'Asia/Qatar' });
   const visit = booking.visit ?? {};
-  const gallery = (evidence: BookingEvidence) => evidence.photo && <div className="photo-gallery booking-photo-gallery">
-    {Array.from({ length: evidence.photoCount ?? 1 }, (_, index) => {
-      const url = photoUrl(bookingPhotoId(evidence.id, index));
-      return <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Booking photo ${index + 1}`} loading="lazy" /></a>;
-    })}
-  </div>;
+  const gallery = (evidence: BookingEvidence, label: string) => evidence.photo && (
+    <BookingPhotoGallery
+      label={label}
+      filename={`Mini-Splash-${id}-${evidence.id.slice(0, 8)}`}
+      sources={Array.from({ length: evidence.photoCount ?? 1 }, (_, index) => photoUrl(bookingPhotoId(evidence.id, index)))}
+    />
+  );
   const stockName = (sku: string) => ops.stock.find(item => item.sku === sku)?.name ?? sku;
   const currentItems = hold?.items ?? booking.inventoryOverride;
   const filters = bookingFilters(await searchParams);
@@ -142,7 +144,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             return <li key={key} data-done={Boolean(evidence)}>
               <strong>{label}</strong>
               <span>{evidence ? <time dateTime={evidence.at}>{timestamp(evidence.at)} Qatar</time> : 'Pending'}</span>
-              {evidence && gallery(evidence)}
+              {evidence && gallery(evidence, `${label} photos`)}
             </li>;
           })}
         </ol>}
@@ -222,7 +224,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         <ul className="ops-list">{booking.remarks?.slice().reverse().map(remark => <li key={remark.id}>
           {remark.text && <p className="booking-remark-text">{remark.text}</p>}
           <small>{remark.actor} · {timestamp(remark.at)} Qatar</small>
-          {gallery(remark)}
+          {gallery(remark, 'Remark photos')}
         </li>)}</ul>
       </section>
       <section className="panel" id="booking-activity"><h2>Activity</h2>
