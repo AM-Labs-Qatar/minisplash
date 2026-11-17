@@ -18,23 +18,10 @@ export function HeroStage({ locale }: { locale: AppLocale }) {
   const hero = messages(locale).hero;
   const [index, setIndex] = useState(0);
   const count = SLIDES.length;
-  const [playingOverride, setPlayingOverride] = useState<boolean | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const playing = playingOverride ?? !reducedMotion;
-
   useEffect(() => {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReducedMotion(preference.matches);
-    update();
-    preference.addEventListener('change', update);
-    return () => preference.removeEventListener('change', update);
-  }, []);
-
-  useEffect(() => {
-    if (!playing) return;
     const timer = window.setTimeout(() => setIndex(current => (current + 1) % count), 3000);
     return () => window.clearTimeout(timer);
-  }, [index, count, playing]);
+  }, [index, count]);
 
   const touch=useRef<{x:number;y:number}|null>(null);
   const [burst,setBurst]=useState(0);
@@ -52,7 +39,7 @@ export function HeroStage({ locale }: { locale: AppLocale }) {
       </svg>
       <span className="stage-star"><Icon name="sparkle" /></span>
       <span className="stage-drop"><Icon name="drop" /></span>
-      <div className="product-stage" aria-live={playing ? "off" : "polite"}>
+      <div className="product-stage" aria-live="off">
         {SLIDES.map((slide, slideIndex) => (
           <figure className="hero-product" hidden={slideIndex !== index} key={slide.name}>
             <img src={slide.image} alt="" />
@@ -64,9 +51,6 @@ export function HeroStage({ locale }: { locale: AppLocale }) {
         <button type="button" onClick={() => step(-1)} aria-label={hero.previous}><Icon name="previous" /></button>
         <span>{String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
         <button type="button" onClick={() => step(1)} aria-label={hero.next}><Icon name="next" /></button>
-        <button type="button" onClick={() => setPlayingOverride(!playing)} aria-label={playing ? hero.pause : hero.play}>
-          <Icon name={playing ? 'pause' : 'play'} />
-        </button>
       </div>
       <button type="button" className="splash-button" aria-label={hero.makeSplash} onClick={()=>{if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){setNotice(hero.splashNotice);window.setTimeout(()=>setNotice(''),2000);}else setBurst(current=>current+1);}}><Icon name="sparkle" /></button>
       {burst?<span key={burst} className="splash-burst" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{'--angle':`${i*30}deg`} as import('react').CSSProperties}/>)}</span>:null}
