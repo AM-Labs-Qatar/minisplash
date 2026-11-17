@@ -1,5 +1,5 @@
 :root{background:#fffaf0;--sun:#ffc514;--pink:#ff688e;--blue:#08b9d4;--green:#04bd65;--red:#ff6869;--rounded:"Arial Rounded MT Bold","Avenir Next",Avenir,sans-serif}
-.club{--paper:#fffaf0;--white:#fffefa;--ink:#192e35;--deep:#192e35;--muted:#506269;--line:#e8dfcd;--accent:var(--sun);background:var(--paper);color:var(--ink);font-family:"Avenir Next",Avenir,sans-serif}
+.club{--paper:#fffaf0;--white:#fffefa;--ink:#192e35;--deep:#192e35;--muted:#506269;--line:#e8dfcd;--accent:var(--sun);background:var(--paper);color:var(--ink);font-family:var(--font-sans)}
 .club .wrap{max-width:1160px}
 .club .top{background:#fffefa;border-bottom:1px solid #f0e6d5}
 .club .top-inner{height:90px}
@@ -175,7 +175,7 @@
 .review-details{display:grid;justify-items:stretch;gap:10px;text-align:left;font-size:.85rem}
 .review-package{display:flex;align-items:center;gap:12px;min-width:0}
 .review-package div{min-width:0;text-align:left}
-.review-package small{display:block;font-size:.72rem;font-weight:800;color:#23483f}
+.review-package small{display:block;font-size:.72rem;font-weight:var(--text-label-weight);color:#23483f}
 .review-package b{display:block;font-size:1.05rem;line-height:1.2}
 .quick-extras{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:9px}
 .summary h2+.muted{margin-bottom:9px}
@@ -312,7 +312,7 @@
   .club .party-card .card-content{padding:7px}
 }
 .pin-fields{min-width:0;margin:0;padding:10px;border:1px solid var(--line,#e7d9e1);border-radius:14px;text-align:left}
-.pin-fields legend{padding:0 5px;font-weight:800}
+.pin-fields legend{padding:0 5px;font-weight:var(--text-section-weight);color:var(--text-section)}
 .pin-actions{display:flex;flex-wrap:wrap;gap:6px}
 .pin-actions .button{min-height:44px}
 .pin-map{position:relative;z-index:0;height:clamp(190px,48vw,300px);margin-top:8px;border-radius:10px;background:#f2eee7}

@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { BOOKING_CONFIRM_COOKIE, readBookingConfirmation } from '../../../../lib/booking/checkout';
+import { isLocale, type AppLocale } from '../../../../lib/i18n/config';
 import { sharedClubStore } from '../../../../lib/infrastructure/store/load-public';
 import { invoicePdf } from '../../../../lib/operations/pdf';
 
@@ -15,7 +16,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!confirmation?.invoice) return new Response('Invoice unavailable.', { status: 404, headers });
 
   const { booking, invoice } = confirmation;
-  const pdf = await invoicePdf(invoice, booking.inventorySources, booking.delivery?.zone);
+  const requested = new URL(request.url).searchParams.get('locale');
+  const locale: AppLocale = requested && isLocale(requested) ? requested : 'en';
+  const pdf = await invoicePdf(invoice, booking.inventorySources, booking.delivery?.zone, locale);
   return new Response(new Uint8Array(pdf), {
     headers: {
       ...headers,

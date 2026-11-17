@@ -213,8 +213,17 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
   return { errors, lines, chosen, delivery, total: lineTotal(lines) };
 }
 
+export function isInsuranceLine(line: Pick<QuoteLine, 'name'>): boolean {
+  return /^refundable insurance$/i.test(line.name);
+}
+
+/** Package + add-ons + delivery, without refundable insurance (shown only at checkout). */
+export function bookingProgressTotal(lines: QuoteLine[]): number {
+  return lineTotal(lines.filter((line) => !isInsuranceLine(line)));
+}
+
 export function bookingStartingTotal(pkg: PartyPackage, settings: CustomMenu): number {
-  return quote(pkg, settings, dataView({})).total;
+  return bookingProgressTotal(quote(pkg, settings, dataView({})).lines);
 }
 
 function dailyStock(state: Pick<AppState, 'bookings' | 'blocks' | 'daily' | 'stockBlocks'>, date: string, except?: string): Stock {

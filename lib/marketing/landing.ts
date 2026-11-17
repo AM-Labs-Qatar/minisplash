@@ -1,5 +1,8 @@
 import { customChoiceGroups, packageOffer, type CustomMenu } from '../domain/catalog';
 import { formatQar } from '../booking/wizard';
+import type { AppLocale } from '../i18n/config';
+import { messages, t } from '../i18n/messages';
+import { withLocale } from '../i18n/path';
 import type { PublicClubState } from '../infrastructure/store/types';
 
 export const CLOSED_FIXTURE_DATE = '2026-12-24';
@@ -36,23 +39,24 @@ export function clubForLanding(state: PublicClubState, showFixture: boolean): Pu
   return { ...state, blocks: [...state.blocks, { date: CLOSED_FIXTURE_DATE }] };
 }
 
-export function landingModel(state: PublicClubState): LandingModel {
+export function landingModel(state: PublicClubState, locale: AppLocale = 'en'): LandingModel {
+  const landing = messages(locale).landing;
   return {
     packages: state.packages.filter((pkg) => !pkg.hidden).map((pkg) => {
       const offer = packageOffer(pkg);
       return {
         id: pkg.id,
-        label: pkg.id === 'custom' || !pkg.no ? 'Custom package' : `Package ${Number(pkg.no)}`,
+        label: pkg.id === 'custom' || !pkg.no ? landing.customPackage : t(landing.packageN, { n: Number(pkg.no) }),
         name: pkg.name,
         description: pkg.description,
         highlight: pkg.highlight,
-        price: pkg.price == null ? `From ${formatQar(customFrom(state.custom))}` : formatQar(offer ?? pkg.price),
+        price: pkg.price == null ? t(landing.fromPrice, { amount: formatQar(customFrom(state.custom)) }) : formatQar(offer ?? pkg.price),
         regularPrice: offer !== undefined ? formatQar(pkg.price!) : undefined,
         insurance: formatQar(pkg.insurance),
         art: pkg.art,
         image: packageCover(pkg.art, pkg.coverItem ? state.itemImages?.[pkg.coverItem] : undefined),
-        href: `/book/${pkg.id}`,
-        action: pkg.id === 'custom' ? 'Build my party' : 'View & book',
+        href: withLocale(`/book/${pkg.id}`, locale),
+        action: pkg.id === 'custom' ? landing.buildParty : landing.viewBook,
       };
     }),
   };

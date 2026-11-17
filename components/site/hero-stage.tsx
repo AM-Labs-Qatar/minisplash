@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { AppLocale } from '../../lib/i18n/config';
+import { catalogLabel } from '../../lib/i18n/catalog';
+import { messages } from '../../lib/i18n/messages';
 import { Icon } from '../ui/icons';
 
 const SLIDES = [
@@ -11,7 +14,8 @@ const SLIDES = [
   { name: 'Big MiniSplash', image: '/assets/big-minisplash.png' },
 ];
 
-export function HeroStage() {
+export function HeroStage({ locale }: { locale: AppLocale }) {
+  const hero = messages(locale).hero;
   const [index, setIndex] = useState(0);
   const count = SLIDES.length;
   const [playingOverride, setPlayingOverride] = useState<boolean | null>(null);
@@ -52,19 +56,19 @@ export function HeroStage() {
         {SLIDES.map((slide, slideIndex) => (
           <figure className="hero-product" hidden={slideIndex !== index} key={slide.name}>
             <img src={slide.image} alt="" />
-            <figcaption>{slide.name}</figcaption>
+            <figcaption>{catalogLabel(locale, slide.name)}</figcaption>
           </figure>
         ))}
       </div>
       <div className="stage-nav">
-        <button type="button" onClick={() => step(-1)} aria-label="Previous product"><Icon name="previous" /></button>
+        <button type="button" onClick={() => step(-1)} aria-label={hero.previous}><Icon name="previous" /></button>
         <span>{String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
-        <button type="button" onClick={() => step(1)} aria-label="Next product"><Icon name="next" /></button>
-        <button type="button" onClick={() => setPlayingOverride(!playing)} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}>
+        <button type="button" onClick={() => step(1)} aria-label={hero.next}><Icon name="next" /></button>
+        <button type="button" onClick={() => setPlayingOverride(!playing)} aria-label={playing ? hero.pause : hero.play}>
           <Icon name={playing ? 'pause' : 'play'} />
         </button>
       </div>
-      <button type="button" className="splash-button" aria-label="Make a splash" onClick={()=>{if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){setNotice('Make a splash!');window.setTimeout(()=>setNotice(''),2000);}else setBurst(current=>current+1);}}><Icon name="sparkle" /></button>
+      <button type="button" className="splash-button" aria-label={hero.makeSplash} onClick={()=>{if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){setNotice(hero.splashNotice);window.setTimeout(()=>setNotice(''),2000);}else setBurst(current=>current+1);}}><Icon name="sparkle" /></button>
       {burst?<span key={burst} className="splash-burst" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{'--angle':`${i*30}deg`} as import('react').CSSProperties}/>)}</span>:null}
       <span className={notice?'stage-toast':''} role="status">{notice}</span>
     </div>

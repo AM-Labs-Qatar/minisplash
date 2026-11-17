@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { BookingWizard } from '../../components/booking/wizard';
+import { DateEntry } from '../../app/[locale]/book/date-entry';
+import { BookingWizard, DetailsStep } from '../../components/booking/wizard';
 import { freshState, today } from '../domain/booking';
-import { advanceWizard, newBookingId } from './wizard';
+import { advanceWizard, formatPartyDate, newBookingId } from './wizard';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => undefined }),
@@ -52,6 +53,44 @@ describe('booking wizard', () => {
     expect(html).toContain('Date');
     expect(html).not.toContain('Staff preview');
     expect(html).not.toContain('+974');
+  });
+
+  it('renders Arabic wizard chrome and keeps the English validation key', () => {
+    const state = freshState();
+    const pkg = state.packages.find((item) => item.id === 'mini');
+    if (!pkg) throw new Error('missing Mini Play');
+    const html = renderToStaticMarkup(<BookingWizard pkg={pkg} state={state} locale="ar" />);
+    expect(html).toContain('اختر التاريخ');
+    expect(html).toContain('المجموع التقديري');
+    expect(html).toContain('الأحد');
+    expect(html).not.toContain('Choose a date');
+    expect(html).not.toContain('>Sun<');
+    const details = renderToStaticMarkup(
+      <DetailsStep
+        locale="ar"
+        draft={{}}
+        settings={state.custom}
+        errors={{ name: 'Enter your full name.' }}
+        onDraft={() => undefined}
+      />,
+    );
+    expect(details).toContain('الاسم الكامل');
+    expect(details).toContain('أدخل اسمك الكامل.');
+    expect(details).toContain('Building No.');
+    expect(details).toContain('رقم المبنى');
+    expect(details).not.toContain('Full name');
+    expect(details).not.toContain('Enter your full name.');
+    expect(details).toContain('Outside Doha');
+    const entry = renderToStaticMarkup(<DateEntry state={state} locale="ar" />);
+    expect(entry).toContain('شاهد الباقات المتاحة');
+    expect(entry).not.toContain('See available packages');
+  });
+
+  it('formats party dates in en-GB and Arabic with western digits', () => {
+    expect(formatPartyDate('2026-11-17')).toBe('Tue, 17 Nov 2026');
+    expect(formatPartyDate('2026-11-17', 'ar')).toContain('17');
+    expect(formatPartyDate('2026-11-17', 'ar')).toContain('نوفمبر');
+    expect(formatPartyDate('2026-11-17', 'ar')).not.toMatch(/[٠-٩]/);
   });
 
   it('builds an MS booking id from 5 bytes', () => {

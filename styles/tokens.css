@@ -1,0 +1,98 @@
+/*
+  Design tokens — single source for color + typography.
+  Components should use semantic roles (--text-*, --surface, --weight-*) or
+  legacy aliases (--ink, --muted). Change values here; do not scatter literals.
+*/
+
+:root {
+  /* —— Color primitives —— */
+  --color-ink: #102c39;
+  --color-ink-soft: #1f3d32;
+  --color-label: #355648;
+  --color-muted: #4b6469;
+  --color-paper: #f8f6ed;
+  --color-white: #fffdf6;
+  --color-cream: #fffdf7;
+  --color-line: #d8dfd6;
+  --color-accent: #cafa61;
+  --color-deep: #123743;
+  --color-teal: #167c70;
+  --color-teal-strong: #1d7364;
+  --color-mint: #d9eee9;
+  --color-mint-soft: #e2f7e9;
+  --color-mint-deep: #def8e6;
+  --color-focus: #2976cc;
+  --color-danger: #b54a4a;
+  --color-danger-strong: #e10600;
+  --color-danger-bg: #ffe8e6;
+  --color-danger-border: #c98989;
+  --color-success-ink: #2a6b49;
+  --color-success-mid: #2f6b4c;
+  --color-success-border: #2f6f52;
+  --color-stamp: #f8db6d;
+  --color-shadow: #1638420e;
+
+  /* —— Semantic color roles —— */
+  --bg: var(--color-paper);
+  --surface: var(--color-white);
+  --surface-input: var(--color-cream);
+  --text: var(--color-ink);
+  --text-muted: var(--color-muted);
+  --text-label: var(--color-label);
+  --text-section: var(--color-ink-soft);
+  --border: var(--color-line);
+  --brand: var(--color-accent);
+  --brand-deep: var(--color-deep);
+  --brand-teal: var(--color-teal);
+  --focus-ring: var(--color-focus);
+  --danger: var(--color-danger);
+  --danger-strong: var(--color-danger-strong);
+  --danger-bg: var(--color-danger-bg);
+  --success-ink: var(--color-success-ink);
+  --success-bg: var(--color-mint-soft);
+  --success-border: var(--color-success-border);
+  --danger-border: var(--color-danger-border);
+
+  /* Legacy aliases (existing CSS) */
+  --paper: var(--color-paper);
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --line: var(--color-line);
+  --accent: var(--color-accent);
+  --deep: var(--color-deep);
+  --white: var(--color-white);
+  --shadow: 0 12px 45px var(--color-shadow);
+  --width: 1240px;
+
+  /* —— Font families —— */
+  --font-sans: "Avenir Next", Avenir, "Trebuchet MS", sans-serif;
+  --font-arabic: "Noto Sans Arabic", var(--font-sans);
+
+  /* —— Weight scale —— */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+  --weight-black: 900;
+
+  /* —— Type roles (what UI uses) —— */
+  --text-display-weight: var(--weight-black);
+  --text-title-weight: var(--weight-bold);
+  --text-section-weight: var(--weight-semibold);
+  --text-label-weight: var(--weight-medium);
+  --text-body-weight: var(--weight-regular);
+  --text-input-weight: var(--weight-regular);
+  --text-nav-weight: var(--weight-bold);
+  --text-button-weight: var(--weight-extrabold);
+  --text-eyebrow-weight: var(--weight-extrabold);
+  --text-strong-weight: var(--weight-bold);
+
+  /* —— Size scale —— */
+  --text-xs: 0.72rem;
+  --text-sm: 0.84rem;
+  --text-md: 0.92rem;
+  --text-base: 1rem;
+  --text-lg: 1.02rem;
+  --text-xl: 1.28rem;
+}

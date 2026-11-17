@@ -14,6 +14,7 @@ import {
   addonField,
   addonMenu,
   availability,
+  bookingProgressTotal,
   bookingQuote,
   bookingStartingTotal,
   dataView,
@@ -21,27 +22,32 @@ import {
   hourlyQuote,
   deliveryChoices,
   GAMES_BUNDLE,
+  isInsuranceLine,
   itemOpenOn,
   openGameCount,
   type AppState,
   type DetailField,
   type QuoteLine,
 } from '../../lib/domain/booking';
+import type { AppLocale } from '../../lib/i18n/config';
+import { messages, t } from '../../lib/i18n/messages';
+import { withLocale } from '../../lib/i18n/path';
+import { catalogLabel } from '../../lib/i18n/catalog';
+import { displayAvailability, displayQuoteLine, displayWizardMessage, formatHours, packageKindLabel } from '../../lib/i18n/wizard-display';
 import { packageCover } from '../../lib/marketing/landing';
 import {
   advanceWizard,
-  DEMO_GATEWAY_NOTE,
+  formatMonthTitle,
   formatPartyDate,
   formatQar,
   monthOf,
   newBookingId,
-  STEP_ACTION,
-  STEP_HEADING,
-  STEP_LABEL,
+  weekdayLabels,
   WIZARD_STEPS,
   type WizardDraft,
   type WizardStep,
 } from '../../lib/booking/wizard';
+import { clearWizardSession, loadWizardSession, saveWizardSession } from '../../lib/booking/wizard-session';
 import { Icon } from '../ui/icons';
 import { DeliveryPin } from './pin-map';
 
@@ -66,15 +72,16 @@ type ItemGroup = {
   options: readonly Choice[];
 };
 
-export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg: PartyPackage; state: AppState; initialDate?:string|null }) {
+export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale='en' }: { pkg: PartyPackage; state: AppState; initialDate?:string|null; locale?: AppLocale }) {
   const [pkg,setPkg]=useState(initialPkg);
   const packageDrafts=useRef<Record<string,WizardDraft>>({});
   const router = useRouter();
   const idRef = useRef<string | null>(null);
   const busy = useRef(false);
+  const [ready, setReady] = useState(false);
   const [step, setStep] = useState<WizardStep>(initialDate?'items':'date');
   const [date, setDate] = useState<string | null>(initialDate);
-  const [month, setMonth] = useState(() => monthOf());
+  const [month, setMonth] = useState(() => monthOf(initialDate ?? undefined));
   const [draft, setDraft] = useState<WizardDraft>({});
   const [message, setMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<DetailField, string>>>({});
@@ -82,7 +89,28 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
   const [lockedTotal, setLockedTotal] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const quoted = date ? bookingQuote(pkg, state, draft, date) : null;
-  const runningTotal = quoted?.total ?? bookingStartingTotal(pkg, state.custom);
+  const progressTotal = quoted ? bookingProgressTotal(quoted.lines) : bookingStartingTotal(pkg, state.custom);
+  const runningTotal = step === 'checkout' && quoted ? quoted.total : progressTotal;
+  const wizard = messages(locale).wizard;
+
+  useEffect(() => {
+    const saved = loadWizardSession(initialPkg.id);
+    if (saved) {
+      const matched = state.packages.find((item) => item.id === saved.packageId && !item.hidden) ?? initialPkg;
+      setPkg(matched);
+      setStep(saved.step);
+      setDate(saved.date);
+      if (saved.date) setMonth(monthOf(saved.date));
+      setDraft(saved.draft);
+      setGateway(saved.gateway);
+    }
+    setReady(true);
+  }, [initialPkg, state.packages]);
+
+  useEffect(() => {
+    if (!ready) return;
+    saveWizardSession({ packageId: pkg.id, step, date, draft, gateway });
+  }, [ready, pkg.id, step, date, draft, gateway]);
 
   function patchDraft(next: WizardDraft, cleared?: DetailField | DetailField[]) {
     setDraft(next);
@@ -122,7 +150,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
   function switchPackage(next:PartyPackage){
     packageDrafts.current[pkg.id]=draft;
     setDraft({...packageDrafts.current[next.id],termsAccepted:[]});setPkg(next);setMessage('');setFieldErrors({});idRef.current=null;
-    window.history.replaceState(null,'',`/book/${next.id}${date?'?date='+date:''}`);
+    window.history.replaceState(null,'',`${withLocale(`/book/${next.id}`, locale)}${date?'?date='+date:''}`);
   }
   function goToStep(next:WizardStep){
     const currentIndex=WIZARD_STEPS.indexOf(step),nextIndex=WIZARD_STEPS.indexOf(next);
@@ -134,7 +162,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
           const fields=detailFieldErrors(dataView(draft));
           setFieldErrors(fields);
           const first=(['name','tel','email','area','house','zone','location','pin'] as const).find((key)=>fields[key]);
-          setMessage(first?'Please fix the highlighted fields.':result.message);
+          setMessage(first ? messages('en').wizard.errors.fixHighlighted : result.message);
           if(first)focusDetailField(first);
         }else{setFieldErrors({});setMessage(result.message);}
         return;
@@ -161,7 +189,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
         const fields = detailFieldErrors(dataView(draft));
         setFieldErrors(fields);
         const first = (['name', 'tel', 'email', 'area', 'house', 'zone', 'location', 'pin'] as const).find((key) => fields[key]);
-        setMessage(first ? 'Please fix the highlighted fields.' : result.message);
+        setMessage(first ? messages('en').wizard.errors.fixHighlighted : result.message);
         if (first) focusDetailField(first);
         return;
       }
@@ -183,7 +211,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
       });
     }
     if (step === 'checkout') {
-      if(single(draft,'termsAccepted')!=='yes'){setMessage('Check the following box to accept the customer policy.');return;}
+      if(single(draft,'termsAccepted')!=='yes'){setMessage(messages('en').wizard.errors.acceptPolicy);return;}
       if (!date) return;
       setLockedTotal(bookingQuote(pkg, state, draft, date).total);
       setGateway(true);
@@ -209,9 +237,10 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
         return;
       }
       const secret = encodeURIComponent(result.confirm);
-      router.push(`/book/${pkg.id}/done/${result.receipt.id}?c=${secret}`);
+      clearWizardSession();
+      router.push(`${withLocale(`/book/${pkg.id}/done/${result.receipt.id}`, locale)}?c=${secret}`);
     } catch {
-      setMessage('Payment could not be completed. Try again.');
+      setMessage(messages('en').wizard.errors.paymentFailed);
     } finally {
       busy.current = false;
       setPending(false);
@@ -226,27 +255,27 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
             <div className="gateway-top">
               <div>
                 <b className="gateway-wordmark">Mini Splash</b>
-                <span>SECURE CHECKOUT</span>
+                <span>{wizard.gatewaySecure}</span>
               </div>
-              <span className="badge">CARD</span>
+              <span className="badge">{wizard.gatewayCard}</span>
             </div>
-            <h1 id="wizard-heading" tabIndex={-1}>Pay Mini Splash</h1>
-            <p>{pkg.name}, {formatPartyDate(date)}</p>
+            <h1 id="wizard-heading" tabIndex={-1}>{wizard.payTitle}</h1>
+            <p>{catalogLabel(locale, pkg.name)}, {formatPartyDate(date, locale)}</p>
             <div className="gateway-amount">
-              <span>Amount due now</span>
+              <span>{wizard.amountDue}</span>
               <strong>{formatQar(lockedTotal)}</strong>
             </div>
             <div className="gateway-method">
               <Icon name="card" />
-              <div><strong>Card payment</strong><br /><small>Invoice issued on success</small></div>
+              <div><strong>{wizard.cardPayment}</strong><br /><small>{wizard.invoiceOnSuccess}</small></div>
             </div>
-            <p className="muted">{DEMO_GATEWAY_NOTE}</p>
-            {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
+            <p className="muted">{wizard.gatewayNote}</p>
+            {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{displayWizardMessage(locale, message)}</p> : null}
             <button className="button dark wide" type="button" onClick={approve} disabled={pending}>
-              Pay {formatQar(lockedTotal)}
+              {t(wizard.payAmount, { amount: formatQar(lockedTotal) })}
             </button>
             <div className="gateway-actions">
-              <button className="link-button" type="button" onClick={back}>Back to checkout</button>
+              <button className="link-button" type="button" onClick={back}>{wizard.backToCheckout}</button>
             </div>
           </div>
         </div>
@@ -257,18 +286,19 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
   return (
     <main id="main-content" tabIndex={-1} className="booking">
       <div className="wrap">
-        <a className="crumb" href="/#packages"><Icon name="back" /> All packages</a>
+        <a className="crumb" href={`${withLocale('/', locale)}#packages`}><Icon name="back" /> {wizard.allPackages}</a>
         <div className="booking-title">
-          <h1 id="wizard-heading" tabIndex={-1}>{STEP_HEADING[step]}</h1>
-          {date && step !== 'date' ? <p>{formatPartyDate(date)}</p> : null}
+          <h1 id="wizard-heading" tabIndex={-1}>{wizard.headings[step]}</h1>
+          {date && step !== 'date' ? <p>{formatPartyDate(date, locale)}</p> : null}
         </div>
-        <ol className="wizard-progress" aria-label="Booking steps">
-          {STEP_LABEL.map((label, index) => {
-            const current = WIZARD_STEPS[index] === step;
+        <ol className="wizard-progress" aria-label={wizard.bookingSteps}>
+          {WIZARD_STEPS.map((id, index) => {
+            const label = wizard.steps[id];
+            const current = id === step;
             const complete = index < WIZARD_STEPS.indexOf(step);
             return (
-              <li key={label} aria-current={current ? 'step' : undefined} className={complete ? 'complete' : undefined}>
-                <button type="button" onClick={()=>goToStep(WIZARD_STEPS[index]!)}><span>{index + 1}</span>{label}</button>
+              <li key={id} aria-current={current ? 'step' : undefined} className={complete ? 'complete' : undefined}>
+                <button type="button" onClick={()=>goToStep(id)}><span>{index + 1}</span>{label}</button>
               </li>
             );
           })}
@@ -280,6 +310,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
                 state={state}
                 month={month}
                 selected={date}
+                locale={locale}
                 onMonth={setMonth}
                 onSelect={(next) => {
                   setDate(next);
@@ -287,32 +318,31 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null }: { pkg
                 }}
               />
             ) : null}
-            {step==='items'&&date?<><div className="package-picker" aria-label="Choose a package">{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art, item.coverItem ? state.itemImages?.[item.coverItem] : undefined)} alt=""/><small>{item.id==='custom'?'Custom package':`Package ${Number(item.no)}`}</small><b>{item.name}</b><PackagePrice packageInfo={item} />{bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date')) && <span className="booking-stock-badge">Unavailable on this date</span>}</button>)}</div><h2>{pkg.name}</h2>{pkg.age?<p className="package-age">Ages {pkg.age}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft}/></>:null}
-            {step === 'addons' && date ? <AddonsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} /> : null}
+            {step==='items'&&date?<><div className="package-picker" aria-label={wizard.choosePackage}>{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art, item.coverItem ? state.itemImages?.[item.coverItem] : undefined)} alt=""/><small>{packageKindLabel(locale, item)}</small><b>{catalogLabel(locale, item.name)}</b><PackagePrice packageInfo={item} locale={locale} />{bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date')) && <span className="booking-stock-badge">{wizard.unavailableDate}</span>}</button>)}</div><h2>{catalogLabel(locale, pkg.name)}</h2>{pkg.age?<p className="package-age">{t(wizard.ages, { age: pkg.age })}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} locale={locale}/></>:null}
+            {step === 'addons' && date ? <AddonsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} locale={locale} /> : null}
             {step === 'details' ? (
-              <DetailsStep draft={draft} settings={state.custom} errors={fieldErrors} onDraft={patchDraft} />
+              <DetailsStep draft={draft} settings={state.custom} errors={fieldErrors} onDraft={patchDraft} locale={locale} />
             ) : null}
             {step === 'checkout' && quoted && date ? (
-              <CheckoutStep pkg={pkg} state={state} date={date} draft={draft} lines={quoted.lines} total={quoted.total} onDraft={setDraft} />
+              <CheckoutStep pkg={pkg} state={state} date={date} draft={draft} lines={quoted.lines} total={quoted.total} onDraft={setDraft} locale={locale} />
             ) : null}
-            {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{message}</p> : null}
+            {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{displayWizardMessage(locale, message)}</p> : null}
           </section>
           <div className="booking-dock">
             <div className="booking-dock-inner">
               <div className="booking-running-total" role="status" aria-live="polite" aria-atomic="true">
-                <span>Estimated total</span>
+                <span>{wizard.estimatedTotal}</span>
                 <strong>{formatQar(runningTotal)}</strong>
-                {!quoted?.delivery && <small>Before delivery</small>}
               </div>
               <div className="booking-dock-actions">
                 {step !== 'date' && (
-                  <button className="button light booking-dock-back" type="button" aria-label="Back" onClick={back}>
-                    <Icon name="back" /><span>Back</span>
+                  <button className="button light booking-dock-back" type="button" aria-label={wizard.back} onClick={back}>
+                    <Icon name="back" /><span>{wizard.back}</span>
                   </button>
                 )}
-                <button className="button dark booking-dock-next" type="submit" aria-label={STEP_ACTION[step]} disabled={step === 'date' && !date}>
-                  <span className="booking-action-full">{STEP_ACTION[step]}</span>
-                  <span className="booking-action-compact">{step === 'checkout' ? 'Pay now' : step === 'details' ? 'Review' : 'Continue'}</span>
+                <button className="button dark booking-dock-next" type="submit" aria-label={wizard.actions[step]} disabled={step === 'date' && !date}>
+                  <span className="booking-action-full">{wizard.actions[step]}</span>
+                  <span className="booking-action-compact">{step === 'checkout' ? wizard.compactPay : step === 'details' ? wizard.compactReview : wizard.compactContinue}</span>
                   <Icon name="arrow" />
                 </button>
               </div>
@@ -330,31 +360,34 @@ export function MonthCalendar({
   selected,
   onMonth,
   onSelect,
+  locale = 'en',
 }: {
   state: AppState;
   month: { year: number; month: number };
   selected: string | null;
   onMonth: (next: { year: number; month: number }) => void;
   onSelect: (date: string) => void;
+  locale?: AppLocale;
 }) {
+  const wizard = messages(locale).wizard;
   const start = new Date(Date.UTC(month.year, month.month, 1));
   const days = new Date(Date.UTC(month.year, month.month + 1, 0)).getUTCDate();
   const currentKey = monthOf().year * 12 + monthOf().month;
   const visibleKey = month.year * 12 + month.month;
-  const title = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start);
+  const title = formatMonthTitle(month.year, month.month, locale);
   return (
     <div className="calendar">
       <div className="calendar-head">
-        <button type="button" aria-label="Previous month" disabled={visibleKey <= currentKey} onClick={() => onMonth(shiftMonth(month, -1))}>
+        <button type="button" aria-label={wizard.previousMonth} disabled={visibleKey <= currentKey} onClick={() => onMonth(shiftMonth(month, -1))}>
           <Icon name="previous" />
         </button>
         <strong>{title}</strong>
-        <button type="button" aria-label="Next month" onClick={() => onMonth(shiftMonth(month, 1))}>
+        <button type="button" aria-label={wizard.nextMonth} onClick={() => onMonth(shiftMonth(month, 1))}>
           <Icon name="next" />
         </button>
       </div>
       <div className="calendar-grid">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <span className="day-name" key={day}>{day}</span>)}
+        {weekdayLabels(locale).map((day, index) => <span className="day-name" key={index}>{day}</span>)}
         {Array.from({ length: start.getUTCDay() }, (_, index) => <span key={`pad-${index}`} />)}
         {Array.from({ length: days }, (_, index) => {
           const day = index + 1;
@@ -367,7 +400,7 @@ export function MonthCalendar({
               key={value}
               className="day"
               data-date={value}
-              aria-label={`${formatPartyDate(value)}, ${status}`}
+              aria-label={`${formatPartyDate(value, locale)}, ${displayAvailability(locale, status)}`}
               aria-pressed={value === selected}
               disabled={!open}
               onClick={() => onSelect(value)}
@@ -389,36 +422,39 @@ function ItemsStep({
   date,
   draft,
   onDraft,
+  locale,
 }: {
   pkg: PartyPackage;
   state: AppState;
   date: string;
   draft: WizardDraft;
   onDraft: (draft: WizardDraft) => void;
+  locale: AppLocale;
 }) {
+  const wizard = messages(locale).wizard;
   return (
     <>
       {packageBenefits(pkg).length > 0 ? (
         <section className="included">
-          <h3>Included with your package</h3>
+          <h3>{wizard.included}</h3>
           <ul>
             {packageBenefits(pkg).map((feature) => (
-              <li key={feature}><Icon name="check" />{feature}</li>
+              <li key={feature}><Icon name="check" />{catalogLabel(locale, feature)}</li>
             ))}
           </ul>
         </section>
       ) : null}
       {pkg.fixed.length ? (
         <section className="package-lineup" aria-labelledby="package-lineup-heading">
-          <h3 id="package-lineup-heading">In this package</h3>
+          <h3 id="package-lineup-heading">{wizard.inPackage}</h3>
           <div className="line-items product-list">
             {pkg.fixed.map((item) => {
               const src = productSrc(item, state.itemImages);
-              if (!src) return <span className="pill" key={item}>{item}</span>;
+              if (!src) return <span className="pill" key={item}>{catalogLabel(locale, item)}</span>;
               return (
                 <figure key={item}>
                   <img src={src} alt="" />
-                  <figcaption>{item}</figcaption>
+                  <figcaption>{catalogLabel(locale, item)}</figcaption>
                 </figure>
               );
             })}
@@ -426,7 +462,7 @@ function ItemsStep({
         </section>
       ) : null}
       {itemGroups(pkg, state.custom).map((group) => (
-        <ChoiceGroup key={group.id} group={group} state={state} date={date} draft={draft} onDraft={onDraft} />
+        <ChoiceGroup key={group.id} group={group} state={state} date={date} draft={draft} onDraft={onDraft} locale={locale} />
       ))}
     </>
   );
@@ -438,12 +474,14 @@ export function AddonsStep({
   date,
   draft,
   onDraft,
+  locale = 'en',
 }: {
   pkg: PartyPackage;
   state: AppState;
   date: string;
   draft: WizardDraft;
   onDraft: (draft: WizardDraft) => void;
+  locale?: AppLocale;
 }) {
   const menu = addonMenu(pkg, state, draft, date);
   const gamesReady = openGameCount(state, date) >= GAMES_BUNDLE.min;
@@ -453,22 +491,23 @@ export function AddonsStep({
   const remaining = all.filter(unselected);
   const recommended = remaining.slice(0, 4);
   const other = remaining.slice(4);
+  const wizard = messages(locale).wizard;
   return (
     <>
       {recommended.length > 0 && (
         <>
-          <h3 className="wizard-subtitle">Recommended add-ons</h3>
+          <h3 className="wizard-subtitle">{wizard.recommendedAddons}</h3>
           <div className="addon-grid">
-            {recommended.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} />)}
+            {recommended.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} locale={locale} />)}
           </div>
         </>
       )}
-      {!all.length && <p className="notice">No additional items are available for this date.</p>}
-      {selected.length ? <section className="selected-addons" aria-label="Added to your party"><h3 className="wizard-subtitle">Added to your party</h3><div className="selected-addon-list">{selected.map(item=><AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft}/>)}</div></section> : null}
+      {!all.length && <p className="notice">{wizard.noneAvailable}</p>}
+      {selected.length ? <section className="selected-addons" aria-label={wizard.addedToParty}><h3 className="wizard-subtitle">{wizard.addedToParty}</h3><div className="selected-addon-list">{selected.map(item=><AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} locale={locale}/>)}</div></section> : null}
       {pkg.id === 'custom' ? (
         <>
           <fieldset className="choices">
-            <legend>Games bundle, {formatQar(state.custom.games)}</legend>
+            <legend>{t(wizard.gamesBundle, { price: formatQar(state.custom.games) })}</legend>
             <label className="choice">
               <input
                 type="checkbox"
@@ -477,16 +516,17 @@ export function AddonsStep({
                 disabled={!gamesReady}
                 onChange={(event) => onDraft(event.target.checked ? { ...draft, games: ['yes'] } : omit(draft, 'games'))}
               />
-              {gamesReady ? 'Add the games bundle' : 'Fewer than five games available on this date'}
+              {gamesReady ? wizard.addGames : wizard.gamesShort}
             </label>
           </fieldset>
           {Object.hasOwn(draft, 'games') && gamesReady ? (
             <ChoiceGroup
-              group={{ id: 'games', name: 'Games', min: GAMES_BUNDLE.min, max: GAMES_BUNDLE.max, options: GAMES }}
+              group={{ id: 'games', name: wizard.gamesName, min: GAMES_BUNDLE.min, max: GAMES_BUNDLE.max, options: GAMES }}
               state={state}
               date={date}
               draft={draft}
               onDraft={onDraft}
+              locale={locale}
             />
           ) : null}
           {state.custom.seating.length ? <ChoiceGroup
@@ -495,9 +535,10 @@ export function AddonsStep({
             date={date}
             draft={draft}
             onDraft={onDraft}
+            locale={locale}
           /> : null}
           <label className="field addon-field">
-            Extra chairs, {formatQar(state.custom.chair)} each
+            {t(wizard.extraChairs, { price: formatQar(state.custom.chair) })}
             <input
               type="number"
               name="chairs"
@@ -513,18 +554,19 @@ export function AddonsStep({
       ) : null}
       {pkg.id !== 'custom' && menu.seating.length ? (
         <label className="field addon-field">
-          Chairs
+          {wizard.chairs}
           <ThemedSelect
             name={addonField(menu.seating[0]?.name ?? '10 kids')}
-            label="Chairs"
-            placeholder="Select a quantity"
+            label={wizard.chairs}
+            placeholder={wizard.selectQuantity}
+            locale={locale}
             value={single(draft, addonField(menu.seating[0]?.name ?? '10 kids'))}
             onChange={(event) => onDraft(withSingle(draft, addonField(menu.seating[0]?.name ?? '10 kids'), event.target.value))}
           >
-            <option value="">None</option>
+            <option value="">{wizard.none}</option>
             {menu.seating.map((item) => (
               <option key={item.name} value={item.name}>
-                <span>{chairOptionLabel(item.name)}</span>
+                <span>{catalogLabel(locale, chairOptionLabel(item.name))}</span>
                 <span className="option-side">{formatQar(item.price)}</span>
               </option>
             ))}
@@ -533,9 +575,9 @@ export function AddonsStep({
       ) : null}
       {other.length ? (
         <details className="all-addons">
-          <summary>More add-ons ({other.length})</summary>
+          <summary>{t(wizard.moreAddons, { count: other.length })}</summary>
           <div className="addon-grid">
-            {other.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} />)}
+            {other.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} locale={locale} />)}
           </div>
         </details>
       ) : null}
@@ -548,19 +590,23 @@ export function DetailsStep({
   settings,
   errors = {},
   onDraft,
+  locale = 'en',
 }: {
   draft: WizardDraft;
   settings: CustomMenu;
   errors?: Partial<Record<DetailField, string>>;
   onDraft: (draft: WizardDraft, cleared?: DetailField | DetailField[]) => void;
+  locale?: AppLocale;
 }) {
+  const wizard = messages(locale).wizard;
+  const show = (message: string) => displayWizardMessage(locale, message);
   return (
     <div className="details-sections">
       <section className="detail-block" aria-labelledby="customer-details-heading">
-        <h3 id="customer-details-heading">Customer details</h3>
+        <h3 id="customer-details-heading">{wizard.customerDetails}</h3>
         <div className="field-grid detail-fields">
           <label className={`field full${errors.name ? ' is-invalid' : ''}`}>
-            Full name
+            {wizard.fullName}
             <input
               name="name"
               data-field="name"
@@ -571,10 +617,10 @@ export function DetailsStep({
               value={single(draft, 'name')}
               onChange={(event) => onDraft(withSingle(draft, 'name', event.target.value), 'name')}
             />
-            {errors.name ? <span id="error-name" className="field-error" role="alert">{errors.name}</span> : null}
+            {errors.name ? <span id="error-name" className="field-error" role="alert">{show(errors.name)}</span> : null}
           </label>
           <label className={`field full${errors.tel ? ' is-invalid' : ''}`}>
-            Phone number
+            {wizard.phone}
             <span className={`phone-field${errors.tel ? ' is-invalid' : ''}`}>
               <span className="dial-code" aria-hidden="true">
                 <svg className="dial-flag" viewBox="0 0 30 20" focusable="false"><rect width="30" height="20" fill="#8A1538"/><path fill="#fff" d="M0 0h10l2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2 2.4 2-2.4 2H0z"/></svg>
@@ -587,17 +633,17 @@ export function DetailsStep({
                 inputMode="numeric"
                 maxLength={8}
                 autoComplete="tel-national"
-                placeholder="8-digit mobile number"
+                placeholder={wizard.phonePlaceholder}
                 aria-invalid={errors.tel ? true : undefined}
                 aria-describedby={errors.tel ? 'error-tel' : undefined}
                 value={single(draft, 'tel')}
                 onChange={(event) => onDraft(withSingle(draft, 'tel', qatarPhone(event.target.value).replace(/\D/g, '').slice(0, 8)), 'tel')}
               />
             </span>
-            {errors.tel ? <span id="error-tel" className="field-error" role="alert">{errors.tel}</span> : null}
+            {errors.tel ? <span id="error-tel" className="field-error" role="alert">{show(errors.tel)}</span> : null}
           </label>
           <label className={`field full${errors.email ? ' is-invalid' : ''}`}>
-            Email (optional)
+            {wizard.emailOptional}
             <input
               name="email"
               data-field="email"
@@ -609,22 +655,23 @@ export function DetailsStep({
               value={single(draft, 'email')}
               onChange={(event) => onDraft(withSingle(draft, 'email', event.target.value), 'email')}
             />
-            {errors.email ? <span id="error-email" className="field-error" role="alert">{errors.email}</span> : null}
+            {errors.email ? <span id="error-email" className="field-error" role="alert">{show(errors.email)}</span> : null}
           </label>
         </div>
       </section>
       <section className="detail-block" aria-labelledby="delivery-details-heading">
-        <h3 id="delivery-details-heading">Delivery details</h3>
-        <p className="muted delivery-fee-note">Delivery is {formatQar(settings.inside)}{settings.outside !== settings.inside ? `. Outside Doha is ${formatQar(settings.outside)}` : ''}.</p>
+        <h3 id="delivery-details-heading">{wizard.deliveryDetails}</h3>
+        <p className="muted delivery-fee-note">{settings.outside !== settings.inside ? t(wizard.deliveryFeeOutside, { inside: formatQar(settings.inside), outside: formatQar(settings.outside) }) : t(wizard.deliveryFee, { amount: formatQar(settings.inside) })}</p>
         <div className="field-grid detail-fields">
           <div className={`field full${errors.area ? ' is-invalid' : ''}`}>
-            <span className="field-label" id="delivery-area-label">Delivery area</span>
+            <span className="field-label" id="delivery-area-label">{wizard.deliveryArea}</span>
             <ThemedSelect
               name="area"
-              label="Delivery area"
-              placeholder="Search or choose an area"
+              label={wizard.deliveryArea}
+              placeholder={wizard.searchOrChoose}
+              locale={locale}
               searchable
-              emptyFallback={{ value: 'Outside Doha', label: 'Outside Doha' }}
+              emptyFallback={{ value: 'Outside Doha', label: catalogLabel(locale, 'Outside Doha') }}
               invalid={Boolean(errors.area)}
               describedBy={errors.area ? 'error-area' : undefined}
               value={single(draft, 'area')}
@@ -632,16 +679,16 @@ export function DetailsStep({
             >
               <option value=""></option>
               {deliveryChoices(settings).map(({ zone, label, fee, areas }) => (
-                <optgroup key={zone} label={`${label} · ${formatQar(fee)} delivery`}>
-                  {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+                <optgroup key={zone} label={t(wizard.zoneDelivery, { label: catalogLabel(locale, label), fee: formatQar(fee) })}>
+                  {areas.map((area) => <option key={area} value={area}>{catalogLabel(locale, area)}</option>)}
                 </optgroup>
               ))}
             </ThemedSelect>
-            {errors.area ? <span id="error-area" className="field-error" role="alert">{errors.area}</span> : null}
+            {errors.area ? <span id="error-area" className="field-error" role="alert">{show(errors.area)}</span> : null}
           </div>
           <fieldset className="address-plate full">
-            <legend>Delivery address</legend>
-            <p>Use the numbers on your blue address plate.</p>
+            <legend>{wizard.deliveryAddress}</legend>
+            <p>{wizard.addressPlateHint}</p>
             <div className="plate-grid">
               {([['house', 'Building No.', 'رقم المبنى'], ['zone', 'Zone', 'منطقة'], ['location', 'Street', 'شارع']] as const).map(([key, label, arabic]) => (
                 <label className={`plate-field${errors[key] ? ' is-invalid' : ''}`} key={key}>
@@ -658,17 +705,17 @@ export function DetailsStep({
                     value={single(draft, key)}
                     onChange={(event) => onDraft(withSingle(draft, key, englishDigits(event.target.value).replace(/[^0-9]/g, '')), key)}
                   />
-                  {errors[key] ? <span id={`error-${key}`} className="field-error" role="alert">{errors[key]}</span> : null}
+                  {errors[key] ? <span id={`error-${key}`} className="field-error" role="alert">{show(errors[key])}</span> : null}
                 </label>
               ))}
             </div>
           </fieldset>
           <div className={errors.pin ? 'is-invalid' : undefined}>
-            <DeliveryPin value={single(draft, 'pin')} onChange={(value) => onDraft(withSingle(draft, 'pin', value), 'pin')} />
-            {errors.pin ? <span id="error-pin" className="field-error" role="alert">{errors.pin}</span> : null}
+            <DeliveryPin locale={locale} value={single(draft, 'pin')} onChange={(value) => onDraft(withSingle(draft, 'pin', value), 'pin')} />
+            {errors.pin ? <span id="error-pin" className="field-error" role="alert">{show(errors.pin)}</span> : null}
           </div>
           <label className="field full">
-            Party notes (optional)
+            {wizard.partyNotes}
             <textarea name="notes" maxLength={600} value={single(draft, 'notes')} onChange={(event) => onDraft(withSingle(draft, 'notes', event.target.value))} />
           </label>
         </div>
@@ -683,20 +730,23 @@ function ChoiceGroup({
   date,
   draft,
   onDraft,
+  locale,
 }: {
   group: ItemGroup;
   state: AppState;
   date: string;
   draft: WizardDraft;
   onDraft: (draft: WizardDraft) => void;
+  locale: AppLocale;
 }) {
+  const wizard = messages(locale).wizard;
   const key = `opt-${group.id}`;
   const selected = draft[key] ?? [];
   const full = Number.isFinite(group.max) && selected.length >= group.max;
-  const hint = group.min === group.max ? `Pick ${group.min}` : group.min === 0 ? `Optional, pick up to ${group.max}` : Number.isFinite(group.max) ? `Pick ${group.min}–${group.max}` : `Pick at least ${group.min}`;
+  const hint = choiceHint(wizard, group);
   return (
     <fieldset className="choices">
-      <legend>{group.item ? `${group.item}: ` : ''}{group.name} <small>{hint}</small></legend>
+      <legend>{group.item ? `${group.item}: ` : ''}{catalogLabel(locale, group.name)} <small>{hint}</small></legend>
       <div className="choice-grid">
         {group.min === 0 && group.max === 1 ? (
           <label className="choice">
@@ -706,7 +756,7 @@ function ChoiceGroup({
               checked={selected.filter(Boolean).length === 0}
               onChange={() => onDraft(omit(draft, key))}
             />
-            <span>None</span>
+            <span>{wizard.none}</span>
           </label>
         ) : null}
         {group.options.map((option) => {
@@ -717,7 +767,7 @@ function ChoiceGroup({
           const radio = group.max === 1;
           const src = productSrc(choice.name, state.itemImages);
           return (
-            <label className={src ? 'choice photo-choice' : 'choice'} key={choice.name}>
+            <label className="choice photo-choice" key={choice.name}>
               {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop"/></span>}
               <span className="choice-caption">
                 <input
@@ -729,9 +779,9 @@ function ChoiceGroup({
                   onChange={() => onDraft(toggleChoice(draft, group, choice.name))}
                 />
                 <span>
-                  {chairOptionLabel(choice.name)}
+                  {catalogLabel(locale, chairOptionLabel(choice.name))}
                   {choice.price === null ? '' : `, ${formatQar(choice.price)}`}
-                  {unavailable && <span className="booking-stock-badge">Unavailable on this date</span>}
+                  {unavailable && <span className="booking-stock-badge">{wizard.unavailableDate}</span>}
                 </span>
               </span>
             </label>
@@ -742,10 +792,17 @@ function ChoiceGroup({
   );
 }
 
-function offerDetail(item: Addon): string {
+function offerDetail(item: Addon, locale: AppLocale): string {
   const base = item.hourly ? hourlyQuote(item, 1) : null;
-  if (base) return 'from ' + base.hoursLabel;
-  return item.unit ?? '';
+  if (base) return formatHours(locale, base.hours, true);
+  return item.unit ? catalogLabel(locale, item.unit) : '';
+}
+
+function choiceHint(wizard: ReturnType<typeof messages>['wizard'], group: ItemGroup): string {
+  if (group.min === group.max) return t(wizard.pickExact, { count: group.min });
+  if (group.min === 0) return t(wizard.pickOptional, { count: group.max });
+  if (Number.isFinite(group.max)) return t(wizard.pickRange, { min: group.min, max: group.max });
+  return t(wizard.pickAtLeast, { count: group.min });
 }
 
 export function addAddon(draft: WizardDraft, item: Addon): WizardDraft {
@@ -756,36 +813,38 @@ export function addAddon(draft: WizardDraft, item: Addon): WizardDraft {
   return { ...withSingle(draft, field, next), termsAccepted: [] };
 }
 
-function AddonCard({ item, draft, onDraft, images }: { item: Addon; draft: WizardDraft; onDraft: (draft: WizardDraft) => void; images?: AppState["itemImages"] }) {
+function AddonCard({ item, draft, onDraft, images, locale }: { item: Addon; draft: WizardDraft; onDraft: (draft: WizardDraft) => void; images?: AppState["itemImages"]; locale: AppLocale }) {
+  const wizard = messages(locale).wizard;
   const field = addonField(item.name);
   const value = Number(single(draft, field));
   const selected = Number.isInteger(value) && value >= 1;
   const src = productSrc(item.name, images);
-  const detail = offerDetail(item);
+  const detail = offerDetail(item, locale);
+  const label = shownAddon(locale, item);
   const picture = src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop" /></span>;
   if (!selected) return (
     <button type="button" className="quick-addon addon-offer" onClick={() => onDraft(addAddon(draft, item))}>
       {picture}
-      <b>{item.label || item.name}</b>
+      <b>{label}</b>
       <span className="addon-price">{formatQar(item.price)}</span>
       {detail ? <span className="addon-meta">{detail}</span> : null}
-      <small className="addon-cta"><Icon name="plus" /> Add to party</small>
+      <small className="addon-cta"><Icon name="plus" /> {wizard.addToParty}</small>
     </button>
   );
   const quoted = item.hourly ? hourlyQuote(item, value) : null;
   const cap = item.max ?? 1;
   const stepped = Boolean(item.hourly) || cap > 1;
-  const lessLabel = item.hourly ? 'Fewer hours' : 'Fewer';
-  const moreLabel = item.hourly ? 'More hours' : 'More';
+  const lessLabel = item.hourly ? wizard.fewerHours : wizard.fewer;
+  const moreLabel = item.hourly ? wizard.moreHours : wizard.more;
   const amount = quoted ? quoted.amount : item.price * value;
-  const countLabel = quoted ? quoted.hoursLabel : String(value);
+  const countLabel = quoted ? formatHours(locale, quoted.hours) : String(value);
   return (
     <div className={`added-addon-row${stepped ? ' is-stepped' : ''}`}>
       {src ? <img className="addon-thumb" src={src} alt="" /> : <span className="addon-fallback addon-thumb"><Icon name="drop" /></span>}
       <div className="addon-row-main">
         <div className="addon-row-top">
-          <b>{item.label || item.name}</b>
-          <button type="button" className="remove-addon" aria-label={`Remove ${item.label || item.name}`} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>Remove</button>
+          <b>{label}</b>
+          <button type="button" className="remove-addon" aria-label={t(wizard.removeNamed, { name: label })} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>{wizard.remove}</button>
         </div>
         {stepped ? (
           <div className="face-hours">
@@ -794,13 +853,13 @@ function AddonCard({ item, draft, onDraft, images }: { item: Addon; draft: Wizar
             <button type="button" disabled={value >= cap} aria-label={moreLabel} onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
             <span className="addon-row-price-line">
               <span className="addon-row-price">{formatQar(amount)}</span>
-              {!quoted && item.unit ? <small>{item.unit}</small> : null}
+              {!quoted && item.unit ? <small>{catalogLabel(locale, item.unit)}</small> : null}
             </span>
           </div>
         ) : (
           <div className="addon-row-price-line">
             <span className="addon-row-price">{formatQar(item.price)}</span>
-            {item.unit ? <small>{item.unit}</small> : null}
+            {item.unit ? <small>{catalogLabel(locale, item.unit)}</small> : null}
           </div>
         )}
       </div>
@@ -816,6 +875,7 @@ export function CheckoutStep({
   lines,
   total,
   onDraft,
+  locale = 'en',
 }: {
   pkg: PartyPackage;
   state: AppState;
@@ -824,14 +884,21 @@ export function CheckoutStep({
   lines: QuoteLine[];
   total: number;
   onDraft: (draft: WizardDraft) => void;
+  locale?: AppLocale;
 }) {
   const menu = addonMenu(pkg, state, draft, date);
   const extras = [...menu.featured, ...menu.rest];
   const chosen = extras.filter((item) => Number(single(draft, addonField(item.name))) > 0);
   const offers = extras.filter((item) => !Number(single(draft, addonField(item.name)))).slice(0, 4);
-  const packageLabel = pkg.id === 'custom' || !pkg.no ? 'Custom package' : `Package ${Number(pkg.no)}`;
+  const wizard = messages(locale).wizard;
+  const packageLabel = packageKindLabel(locale, pkg);
   const phone = single(draft, 'tel');
-  const address = `Building ${single(draft, 'house')}, Zone ${single(draft, 'zone')}, Street ${single(draft, 'location')}, ${single(draft, 'area')}`;
+  const address = t(wizard.reviewAddress, {
+    house: single(draft, 'house'),
+    zone: single(draft, 'zone'),
+    street: single(draft, 'location'),
+    area: catalogLabel(locale, single(draft, 'area')),
+  });
   return (
     <>
       <div className="review-details">
@@ -839,59 +906,66 @@ export function CheckoutStep({
           <img className="review-cover" src={packageCover(pkg.art, pkg.coverItem ? state.itemImages?.[pkg.coverItem] : undefined)} alt="" />
           <div>
             <small>{packageLabel}</small>
-            <b>{pkg.name}</b>
+            <b>{catalogLabel(locale, pkg.name)}</b>
           </div>
         </div>
         <div className="review-date">
-          <span className="review-date-label">Delivery date</span>
-          <strong>{formatPartyDate(date)}</strong>
+          <span className="review-date-label">{wizard.deliveryDate}</span>
+          <strong>{formatPartyDate(date, locale)}</strong>
         </div>
       </div>
-      <QuoteLines lines={lines} total={total} />
-      {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} />)}</div> : null}
+      <QuoteLines lines={lines} total={total} locale={locale} />
+      {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} locale={locale} />)}</div> : null}
       <div className="last-extras">
-        <h3>Optional add-ons</h3>
+        <h3>{wizard.optionalAddons}</h3>
         <div className="quick-extras">
           {offers.map((item) => {
             const src = productSrc(item.name, state.itemImages);
-            const detail = offerDetail(item);
+            const detail = offerDetail(item, locale);
             return (
               <button type="button" className="quick-addon" key={item.name} onClick={() => onDraft(addAddon(draft, item))}>
                 {src ? <img src={src} alt="" /> : <span className="addon-fallback"><Icon name="drop" /></span>}
-                <b>{item.label || item.name}</b>
+                <b>{shownAddon(locale, item)}</b>
                 <span className="addon-price">{formatQar(item.price)}</span>
                 {detail ? <span className="addon-meta">{detail}</span> : null}
-                <small className="addon-cta"><Icon name="plus" /> Add to booking</small>
+                <small className="addon-cta"><Icon name="plus" /> {wizard.addToBooking}</small>
               </button>
             );
           })}
         </div>
       </div>
       <details className="review-customer">
-        <summary>Customer and delivery details</summary>
+        <summary>{wizard.customerDelivery}</summary>
         <dl className="review-customer-list">
-          <div><dt>Name</dt><dd>{single(draft, 'name')}</dd></div>
-          <div><dt>Phone</dt><dd>+974 {phone}</dd></div>
-          <div><dt>Address</dt><dd>{address}</dd></div>
-          <div><dt>Delivery date</dt><dd>{formatPartyDate(date)}</dd></div>
+          <div><dt>{wizard.reviewName}</dt><dd>{single(draft, 'name')}</dd></div>
+          <div><dt>{wizard.reviewPhone}</dt><dd>+974 {phone}</dd></div>
+          <div><dt>{wizard.reviewAddressLabel}</dt><dd>{address}</dd></div>
+          <div><dt>{wizard.deliveryDate}</dt><dd>{formatPartyDate(date, locale)}</dd></div>
         </dl>
       </details>
-      <div className="booking-terms"><label><input type="checkbox" checked={single(draft, 'termsAccepted') === 'yes'} onChange={(event) => onDraft({ ...draft, termsAccepted: [event.target.checked ? 'yes' : ''], policyVersion: [POLICY_VERSION] })} /><span>Check the following box to confirm you have read, understood and agree to the <a href="/policy" target="_blank" rel="noopener noreferrer">customer policy</a>.</span></label></div>
+      <div className="booking-terms"><label><input type="checkbox" checked={single(draft, 'termsAccepted') === 'yes'} onChange={(event) => onDraft({ ...draft, termsAccepted: [event.target.checked ? 'yes' : ''], policyVersion: [POLICY_VERSION] })} /><span>{wizard.termsBefore}<a href={withLocale('/policy', locale)} target="_blank" rel="noopener noreferrer">{wizard.termsLink}</a>{wizard.termsAfter}</span></label></div>
     </>
   );
 }
 
-function QuoteLines({ lines, total }: { lines: QuoteLine[]; total: number }) {
+function QuoteLines({ lines, total, locale }: { lines: QuoteLine[]; total: number; locale: AppLocale }) {
+  const wizard = messages(locale).wizard;
   return (
     <div aria-live="polite">
-      {lines.map((line, index) => (
-        <div className="summary-row" key={`${line.name}-${index}`}>
-          <span>{line.name}</span>
-          <b>{formatQar(line.amount ?? 0)}</b>
-        </div>
-      ))}
+      {lines.map((line, index) => {
+        const insurance = isInsuranceLine(line);
+        return (
+          <div className="summary-row" key={`${line.name}-${index}`}>
+            <span>
+              {displayQuoteLine(locale, line.name)}
+              {insurance ? <small className="quote-note">{wizard.insuranceReturned}</small> : null}
+            </span>
+            <b>{formatQar(line.amount ?? 0)}</b>
+          </div>
+        );
+      })}
       <div className="summary-row total">
-        <span>Estimated total</span>
+        <span>{wizard.estimatedTotal}</span>
         <span>{formatQar(total)}</span>
       </div>
     </div>
@@ -906,6 +980,10 @@ function itemGroups(pkg: PartyPackage, custom: CustomMenu): ItemGroup[] {
     ];
   }
   return pkg.groups;
+}
+
+function shownAddon(locale: AppLocale, item: Pick<Addon, 'name' | 'label'>): string {
+  return catalogLabel(locale, item.label || item.name);
 }
 
 function choiceOf(option: Choice): { name: string; price: number | null } {
@@ -940,6 +1018,7 @@ export function productSrc(name: string, images?: AppState["itemImages"]): strin
   if (images && Object.hasOwn(images, name)) return images[name];
   if (name === 'Bubble Liquid' || name === 'Foam Liquid') return '/assets/bubble-foam-liquid.png';
   if(name==='Water Filter') return '/assets/water-filter.svg';
+  if (name === 'Music Pool') return '/assets/garden-pool.png';
   if (/^\d+ kids$/i.test(name) || name === 'Chair Only' || name === 'Table Only') return '/assets/table-6-chairs.png';
   const slug = name.toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return PHOTOS.has(slug) ? `/assets/${slug}.png` : null;

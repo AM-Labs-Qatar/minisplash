@@ -1,6 +1,8 @@
 'use client';
 
 import { Children, isValidElement, useEffect, useId, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
+import type { AppLocale } from '../../lib/i18n/config';
+import { messages, t } from '../../lib/i18n/messages';
 import { Icon } from './icons';
 
 type Props = {
@@ -8,8 +10,9 @@ type Props = {
   value: string;
   onChange: (event: ChangeEvent<HTMLSelectElement>) => void;
   children: ReactNode;
-  /** Dialog title and aria-label. Defaults to "Choose an option". */
+  /** Dialog title and aria-label. Defaults to the locale’s “Choose an option”. */
   label?: string;
+  locale?: AppLocale;
   /** Trigger text when value is empty. Defaults to label. */
   placeholder?: string;
   invalid?: boolean;
@@ -50,7 +53,8 @@ export function ThemedSelect({
   value,
   onChange,
   children,
-  label = 'Choose an option',
+  label,
+  locale = 'en',
   placeholder,
   invalid = false,
   describedBy,
@@ -62,6 +66,9 @@ export function ThemedSelect({
   const searchRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const [query, setQuery] = useState('');
+  const selectCopy = messages(locale).select;
+  const title = label ?? selectCopy.choose;
+  const searchLabel = t(selectCopy.searchLabel, { label: locale === 'ar' ? title : title.toLowerCase() });
 
   useEffect(() => {
     const node = dialog.current;
@@ -107,7 +114,7 @@ export function ThemedSelect({
   const choices = items.filter((item) => item.value !== '' || labeled(item.label));
   const selected = items.find((item) => item.value === value);
   const empty = !value;
-  const trigger = empty ? (placeholder ?? label) : selected?.label ?? placeholder ?? label;
+  const trigger = empty ? (placeholder ?? title) : selected?.label ?? placeholder ?? title;
   const needle = query.trim().toLowerCase();
   const filtered = searchable && needle
     ? choices.filter((item) => `${labelText(item.label)} ${item.group}`.toLowerCase().includes(needle))
@@ -157,7 +164,7 @@ export function ThemedSelect({
         id={id}
         ref={dialog}
         className={searchable ? 'themed-options is-searchable' : 'themed-options'}
-        aria-label={label}
+        aria-label={title}
         onClose={() => setQuery('')}
         onClick={(event) => {
           event.stopPropagation();
@@ -165,11 +172,11 @@ export function ThemedSelect({
         }}
       >
         <div className="select-heading">
-          <p className="select-title">{label}</p>
+          <p className="select-title">{title}</p>
           <button
             type="button"
             className="select-close"
-            aria-label="Close options"
+            aria-label={selectCopy.close}
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
@@ -188,8 +195,8 @@ export function ThemedSelect({
               enterKeyHint="search"
               role="searchbox"
               value={query}
-              placeholder="Search areas"
-              aria-label={`Search ${label.toLowerCase()}`}
+              placeholder={selectCopy.searchAreas}
+              aria-label={searchLabel}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
@@ -224,7 +231,7 @@ export function ThemedSelect({
             </span>
           ))}
           {searchable && needle && !showFallback && visible.length === 0 ? (
-            <p className="select-empty">No matching areas.</p>
+            <p className="select-empty">{selectCopy.noMatch}</p>
           ) : null}
         </div>
       </dialog>

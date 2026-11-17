@@ -37,6 +37,24 @@ const catalogNames = new Set([
   ...included, 'Small towels', ...services,
 ]);
 
+/** Local memory demo only: give seeded SKUs enough on-hand stock for the customer calendar. */
+export function applyDemoStockHeadroom(state: ClubState): boolean {
+  const stock = state.operations?.stock;
+  if (!stock?.length) return false;
+  let changed = false;
+  for (const item of stock) {
+    if (item.kind === 'equipment' && item.quantity < 10) {
+      item.quantity = 10;
+      changed = true;
+    }
+    if (item.kind === 'consumable' && item.quantity < 40) {
+      item.quantity = 40;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 /** Bootstrap or refresh recipe keys. Does not invent SKUs for novel package option names after the first seed. */
 export function seedCatalogStock(state: ClubState): boolean {
   const ops = state.operations ??= emptyOperations();
