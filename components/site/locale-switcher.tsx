@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { AppLocale } from '../../lib/i18n/config';
 import { messages } from '../../lib/i18n/messages';
@@ -14,24 +15,28 @@ export function LocaleSwitcher({ locale, pathname }: { locale: AppLocale; pathna
   const copy = messages(locale).languageSwitcher;
   return (
     <nav className="locale-switcher" aria-label={copy.label}>
-      <a
+      <Link
+        scroll={false}
         className="locale-option"
         href={`${switchLocalePath(bare, 'en')}${suffix}`}
+        prefetch={locale !== 'en'}
         hrefLang="en"
         lang="en"
         aria-current={locale === 'en' ? 'true' : undefined}
       >
         {copy.en}
-      </a>
-      <a
+      </Link>
+      <Link
+        scroll={false}
         className="locale-option"
         href={`${switchLocalePath(bare, 'ar')}${suffix}`}
+        prefetch={locale !== 'ar'}
         hrefLang="ar"
         lang="ar"
         aria-current={locale === 'ar' ? 'true' : undefined}
       >
         {copy.ar}
-      </a>
+      </Link>
     </nav>
   );
 }

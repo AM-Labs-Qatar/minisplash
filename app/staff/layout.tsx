@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '../../styles/admin.css';
+import { DocumentLocale } from '../../components/site/document-locale';
 
 export const metadata: Metadata = {
   title: 'Mini Splash Staff',
@@ -24,5 +25,5 @@ export const viewport: Viewport = {
 };
 
 export default function StaffLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <><DocumentLocale locale="en" />{children}</>;
 }

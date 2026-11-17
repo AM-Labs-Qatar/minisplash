@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DocumentLocale } from '../../components/site/document-locale';
 import { LOCALES } from '../../lib/i18n/config';
 import { requireLocale } from './locale';
 
@@ -13,6 +14,6 @@ export default async function LocaleLayout({
   children: ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  requireLocale((await params).locale);
-  return children;
+  const locale = requireLocale((await params).locale);
+  return <><DocumentLocale locale={locale} />{children}</>;
 }
