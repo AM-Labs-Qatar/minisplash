@@ -10,6 +10,7 @@ import {
   type DaySnapshot,
 } from '../infrastructure/store/types';
 import { ADDONS, blankPackage, CUSTOM_GROUPS, PACKAGE_BENEFITS, type CustomMenu, type PartyPackage } from '../domain/catalog';
+import { applyDemoStockHeadroom } from '../operations/catalog-stock';
 import type { Operation } from '../operations/commands';
 
 import { BOOKING_STATUSES } from '../domain/booking';
@@ -271,12 +272,7 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
 
   // Give warehouse stock enough headroom for confirms in the in-memory desk.
   const stocked = structuredClone(snapshot.state);
-  const ops = stocked.operations;
-  if (ops?.stock.length) {
-    for (const item of ops.stock) {
-      if (item.kind === 'equipment' && item.quantity < 10) item.quantity = 10;
-      if (item.kind === 'consumable' && item.quantity < 40) item.quantity = 40;
-    }
+  if (applyDemoStockHeadroom(stocked)) {
     snapshot = await store.save(snapshot.version, stocked);
   }
 

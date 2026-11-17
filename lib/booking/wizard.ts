@@ -7,33 +7,12 @@ import {
   validDetails,
   type AppState,
 } from '../domain/booking';
+import type { AppLocale } from '../i18n/config';
 import type { PublicClubState } from '../infrastructure/store/types';
 
 export const WIZARD_STEPS = ['date', 'items', 'addons', 'details', 'checkout'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 export type WizardDraft = Record<string, string[]>;
-
-export const STEP_HEADING: Record<WizardStep, string> = {
-  date: 'Choose a date',
-  items: 'Choose your items',
-  addons: 'Add-ons',
-  details: 'Party details',
-  checkout: 'Review booking',
-};
-
-export const STEP_LABEL = ['Date', 'Items', 'Add-ons', 'Details', 'Checkout'] as const;
-
-export const STEP_ACTION: Record<WizardStep, string> = {
-  date: 'Continue to items',
-  items: 'Continue to add-ons',
-  addons: 'Continue to details',
-  details: 'Review booking',
-  checkout: 'Pay now',
-};
-
-export const DEMO_GATEWAY_NOTE =
-  'Card payment creates your invoice automatically. Without Stripe keys, test mode posts the same ledger entry the webhook would.';
-export const NO_MONEY_COPY = 'Your booking and invoice are confirmed.';
 
 export type AdvanceResult = { ok: true; step: WizardStep } | { ok: false; message: string };
 
@@ -83,14 +62,31 @@ export function formatQar(amount: number): string {
   return `${new Intl.NumberFormat('en-QA').format(amount)} QAR`;
 }
 
-export function formatPartyDate(value: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
+function dateLocale(locale: AppLocale): string {
+  return locale === 'ar' ? 'ar-QA-u-nu-latn' : 'en-GB';
+}
+
+export function formatPartyDate(value: string, locale: AppLocale = 'en'): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
     timeZone: 'UTC',
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   }).format(new Date(`${value}T12:00:00Z`));
+}
+
+export function formatMonthTitle(year: number, month: number, locale: AppLocale = 'en'): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
+    timeZone: 'UTC',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(Date.UTC(year, month, 1)));
+}
+
+export function weekdayLabels(locale: AppLocale = 'en'): string[] {
+  const format = new Intl.DateTimeFormat(dateLocale(locale), { timeZone: 'UTC', weekday: 'short' });
+  return Array.from({ length: 7 }, (_, index) => format.format(new Date(Date.UTC(2023, 0, 1 + index))));
 }
 
 export function newBookingId(bytes: Uint8Array): string {

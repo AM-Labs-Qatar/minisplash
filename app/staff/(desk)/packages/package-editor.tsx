@@ -62,6 +62,12 @@ export function PackageEditor({
     return [`package:${pkg.id}`, ...[...names].map((name) => `item:${name}`)];
   }, [selected, packages, custom, recipes]);
 
+  const alwaysKeys = useMemo(() => {
+    const pkg = packages.find((item) => item.id === selected);
+    if (!pkg || selected === 'pricing' || selected === 'create') return undefined;
+    return [`package:${pkg.id}`, ...pkg.fixed.map((name) => `item:${name}`)];
+  }, [selected, packages]);
+
   return (
     <>
       <div className="staff-page-title bookings-head">
@@ -115,6 +121,7 @@ export function PackageEditor({
               labels={labels}
               version={version}
               scopeKeys={scopeKeys}
+              alwaysKeys={alwaysKeys}
               initialSource={initialSource}
             />
           ) : null}

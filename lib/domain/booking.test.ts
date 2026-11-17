@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ADDONS, CUSTOM } from './catalog';
 import {
   availability,
+  bookingProgressTotal,
   bookingQuote,
+  bookingStartingTotal,
   hourlyQuote,
   dataView,
   freshState,
@@ -42,6 +44,8 @@ describe('booking domain', () => {
       { name: 'Refundable insurance', amount: 250 },
     ]);
     expect(quoted.total).toBe(1150);
+    expect(bookingProgressTotal(quoted.lines)).toBe(900);
+    expect(bookingStartingTotal(mini, state.custom)).toBe(900);
   });
 
   it('returns Closed for a closed day', () => {

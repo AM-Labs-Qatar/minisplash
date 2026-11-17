@@ -1,13 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Icon } from '../../components/ui/icons';
+import { Icon } from '../../../components/ui/icons';
+import type { AppLocale } from '../../../lib/i18n/config';
+import { messages, t } from '../../../lib/i18n/messages';
 
-export function ConfirmationInvoice({ bookingId, number, token }: {
+export function ConfirmationInvoice({ bookingId, number, token, locale = 'en' }: {
   bookingId: string;
   number: string;
   token?: string;
+  locale?: AppLocale;
 }) {
+  const invoice = messages(locale).done.invoice;
   const [pdf, setPdf] = useState<{ file: File; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -19,7 +23,7 @@ export function ConfirmationInvoice({ bookingId, number, token }: {
 
     async function prepareInvoice() {
       try {
-        const response = await fetch(`/book/invoice/${encodeURIComponent(bookingId)}`, {
+        const response = await fetch(`/book/invoice/${encodeURIComponent(bookingId)}?locale=${locale}`, {
           signal: controller.signal,
           headers: token ? { 'x-booking-confirmation': token } : undefined,
           cache: 'no-store',
@@ -43,7 +47,7 @@ export function ConfirmationInvoice({ bookingId, number, token }: {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [bookingId, number, token, attempt]);
+  }, [bookingId, locale, number, token, attempt]);
 
   async function shareInvoice() {
     if (!pdf) return;
@@ -51,31 +55,31 @@ export function ConfirmationInvoice({ bookingId, number, token }: {
     try {
       const files = [pdf.file];
       if (navigator.share && navigator.canShare?.({ files })) {
-        await navigator.share({ files, title: `Mini Splash invoice ${number}` });
+        await navigator.share({ files, title: t(invoice.shareTitle, { number }) });
       } else {
-        setMessage('Save the PDF to share it from your device.');
+        setMessage(invoice.shareFallback);
       }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        setMessage('Sharing could not open. Save the PDF to share it from your device.');
+        setMessage(invoice.shareFailed);
       }
     }
   }
 
   return (
     <section className="confirmation-invoice" aria-labelledby="confirmation-invoice-title">
-      <h2 id="confirmation-invoice-title">Your invoice</h2>
+      <h2 id="confirmation-invoice-title">{invoice.title}</h2>
       <p>{number}</p>
       {pdf ? <div className="confirmation-invoice-actions">
-        <a className="button small light" href={pdf.url} download={pdf.file.name}><Icon name="down" /> Save PDF</a>
-        <button className="button small dark" type="button" onClick={shareInvoice}><Icon name="share" /> Share PDF</button>
+        <a className="button small light" href={pdf.url} download={pdf.file.name}><Icon name="down" /> {invoice.save}</a>
+        <button className="button small dark" type="button" onClick={shareInvoice}><Icon name="share" /> {invoice.share}</button>
       </div> : failed ? <>
-        <p role="status">The invoice could not be loaded.</p>
+        <p role="status">{invoice.loadFailed}</p>
         <button type="button" className="button small light" onClick={() => {
           setFailed(false);
           setAttempt(previous => previous + 1);
-        }}>Try again</button>
-      </> : <p role="status">Preparing your PDF…</p>}
+        }}>{invoice.tryAgain}</button>
+      </> : <p role="status">{invoice.preparing}</p>}
       {message && <p className="muted" role="status">{message}</p>}
     </section>
   );

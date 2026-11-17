@@ -48,6 +48,10 @@ describe('restored customer experience',()=>{
  it('has an image asset for every recommended add-on',()=>{
   const state=freshState();for(const pkg of state.packages)for(const item of addonMenu(pkg,state,{},date()).featured){const src=productSrc(item.name);expect(src).not.toBeNull();expect(existsSync(join(process.cwd(),'public',src!))).toBe(true);}
  });
+ it('keeps Music Pool on the garden-pool photo after the summer rename',()=>{
+  expect(productSrc('Music Pool')).toBe('/assets/garden-pool.png');
+  expect(existsSync(join(process.cwd(),'public/assets/garden-pool.png'))).toBe(true);
+ });
  it('preserves package switching and shows benefits as a checklist',()=>{
   const state=freshState();const html=renderToStaticMarkup(<BookingWizard pkg={state.packages[0]!} state={state} initialDate={date()}/>);
   expect(html).toContain('Choose a package');for(const pkg of state.packages)expect(html).toContain(pkg.name);
@@ -55,6 +59,15 @@ describe('restored customer experience',()=>{
   expect(html).toContain('Included with your package');
   expect(html).toContain('In this package');
   expect(html).not.toContain('Qatar time');
+ });
+ it('keeps refundable insurance out of the dock total until checkout',()=>{
+  const state=freshState();
+  const pkg=state.packages.find(item=>item.id==='lets')??state.packages[1]!;
+  const html=renderToStaticMarkup(<BookingWizard pkg={pkg} state={state} initialDate={date()}/>);
+  expect(html).toMatch(/booking-running-total[\s\S]*1,400 QAR/);
+  expect(html).not.toMatch(/booking-running-total[\s\S]*1,650 QAR/);
+  expect(html).not.toContain('insurance at checkout');
+  expect(html).not.toContain('Before delivery');
  });
  it('offers Face Painting from 2 hours and steps the hours after it is added',()=>{
   const state=freshState(),pkg=state.packages[0]!;
@@ -112,7 +125,7 @@ describe('restored customer experience',()=>{
   expect(html).not.toContain('Demo checkout · No charge');
  });
  it('includes the date-first entry and the policy and contact footer',()=>{
-  const html=renderToStaticMarkup(<HomeView model={landingModel(publicState(freshState()))}/>);
+  const html=renderToStaticMarkup(<HomeView model={landingModel(publicState(freshState()))} locale="en"/>);
   expect(html).toContain('href="/book"');expect(html).toContain('href="/policy"');expect(html).toContain('https://wa.me/97470070313');expect(html).toContain('minisplash.qa');expect(html).toContain('booking-guide');
   expect(html).toContain('Pick a package');
   expect(html).not.toContain('Pick a package and extras');
@@ -176,7 +189,7 @@ it('shows a package offer and applies it to the stored quote without changing de
   const quote = bookingQuote(pkg, state, details(), date());
   expect(quote.lines).toContainEqual({name:'Package discount', amount:-200});
   expect(quote.total).toBe(1050);
-  const html = renderToStaticMarkup(<HomeView model={landingModel(publicState(state))} />);
+  const html = renderToStaticMarkup(<HomeView model={landingModel(publicState(state))} locale="en" />);
   expect(html).toMatch(/<del[^>]*>900 QAR<\/del>700 QAR/);
   const cleared = patchPackage(state.packages, {...original, hidden:false, groups:{}, offerPrice:null});
   expect(cleared[0]?.offerPrice).toBeUndefined();

@@ -31,6 +31,7 @@ const SHAPES = {
 } as const;
 
 const FILLED = new Set<keyof typeof SHAPES>(['whatsapp', 'instagram']);
+const MIRROR_RTL = new Set<keyof typeof SHAPES>(['arrow', 'previous', 'next', 'back']);
 
 type IconName = keyof typeof SHAPES;
 
@@ -39,6 +40,7 @@ export function Icon({ name }: { name: IconName }) {
   return (
     <svg
       className="ui-icon"
+      data-mirror={MIRROR_RTL.has(name) ? 'rtl' : undefined}
       viewBox="0 0 24 24"
       fill={filled ? 'currentColor' : 'none'}
       stroke={filled ? 'none' : 'currentColor'}
