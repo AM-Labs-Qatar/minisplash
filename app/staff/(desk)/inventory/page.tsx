@@ -97,7 +97,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     </section>}
     {active === 'mappings' && <section id="stock-mappings" className="panel inventory-section">
       <div className="inventory-stock-heading"><h2>What bookings use</h2><a className="button small light" href="/staff/packages#stock-mappings">Edit mappings</a></div>
-      <div className="table-wrap inventory-report"><table className="table"><thead><tr><th>Package item or add-on</th><th>Items needed</th></tr></thead><tbody>
+      <div className="table-wrap inventory-report"><table className="table inventory-mapping-table"><thead><tr><th>Package item or add-on</th><th>Items needed</th></tr></thead><tbody>
         {Object.entries(ops.recipes).sort(([a], [b]) => mappingName(a).localeCompare(mappingName(b))).map(([key, parts]) => <tr key={key}>
           <th scope="row">{mappingName(key)}</th>
           <td>{parts.length ? parts.map(({ sku, quantity }) => <div key={sku}>{quantity} × {stockBySku.get(sku) ?? sku} <small>({sku})</small></div>) : 'No stock required'}</td>

@@ -4,7 +4,7 @@ import { DoneView } from '../../app/book/done-view';
 import { today } from '../domain/booking';
 import { createMemoryStore } from '../infrastructure/store/memory-store';
 import { publicState, type BookingRequest } from '../infrastructure/store/types';
-import { BOOKING_CONFIRM_MAX_AGE, bookingConfirmCookie, checkoutBooking, readReceipt } from './checkout';
+import { BOOKING_CONFIRM_MAX_AGE, bookingConfirmCookie, checkoutBooking, readBookingConfirmation, readReceipt } from './checkout';
 
 function futureDate(days = 40): string {
   const [year, month, day] = today().split('-').map(Number) as [number, number, number];
@@ -129,6 +129,10 @@ describe('checkout payment automation', () => {
       expect(stored).toContain('+974 '+otherPhone.replace(/\D/g,'').replace(/^974/,''));
       expect(stored).toContain('nora@example.com');
       expect(await readReceipt(store, 'MS-AAAAAAAAAA', other.confirm)).toBeNull();
+      expect(await readBookingConfirmation(store, 'MS-AAAAAAAAAA', [undefined, other.confirm])).toBeNull();
+      const confirmed = await readBookingConfirmation(store, 'MS-AAAAAAAAAA', [other.confirm, booked.confirm]);
+      expect(confirmed?.invoice?.bookingId).toBe('MS-AAAAAAAAAA');
+      expect(confirmed?.token).toBe(booked.confirm);
       const receipt = await readReceipt(store, 'MS-AAAAAAAAAA', booked.confirm);
       expect(receipt).toEqual({
         id: 'MS-AAAAAAAAAA',

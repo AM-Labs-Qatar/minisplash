@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { BOOKING_CONFIRM_COOKIE, readReceipt } from '../../../../../lib/booking/checkout';
+import { BOOKING_CONFIRM_COOKIE, readBookingConfirmation } from '../../../../../lib/booking/checkout';
 import { sharedClubStore } from '../../../../../lib/infrastructure/store/load-public';
 import { DoneView } from '../../../done-view';
 import { BookFrame } from '../../../shell';
@@ -19,10 +19,14 @@ export default async function DonePage({
   const fromLink = typeof query.c === 'string' ? query.c : undefined;
   const fromCookie = (await cookies()).get(BOOKING_CONFIRM_COOKIE)?.value;
   const store = sharedClubStore();
-  const receipt = (await readReceipt(store, id, fromLink)) ?? (await readReceipt(store, id, fromCookie));
+  const confirmation = await readBookingConfirmation(store, id, [fromCookie, fromLink]);
+  const invoice = confirmation?.invoice ? {
+    number: confirmation.invoice.number,
+    token: confirmation.token === fromCookie ? undefined : confirmation.token,
+  } : undefined;
   return (
     <BookFrame>
-      <DoneView receipt={receipt} />
+      <DoneView receipt={confirmation?.receipt ?? null} invoice={invoice} />
     </BookFrame>
   );
 }

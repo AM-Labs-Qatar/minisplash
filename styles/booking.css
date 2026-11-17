@@ -1067,3 +1067,10 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
 .availability-reason { padding: .5rem 0; border-top: 1px solid var(--line); }
 .availability-reason > small { display: block; color: var(--muted); }
 .availability-component { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-block: .3rem; }
+
+.confirmation-invoice{max-width:420px;margin:16px auto;padding:14px;border:1px solid #cfe4d5;border-radius:12px;background:#f5faf6}
+.confirmation-invoice h2{margin:0;font-size:1.1rem}
+.confirmation-invoice p{margin:5px 0;font-size:.85rem}
+.confirmation-invoice-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+.confirmation-invoice-actions .button{min-height:44px}
+.confirmation-invoice-actions .ui-icon{width:17px;height:17px;flex:none;margin:0}

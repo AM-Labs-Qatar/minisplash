@@ -40,11 +40,17 @@ export async function checkoutBooking(
 }
 
 export async function readReceipt(store: ClubStore, id: string, confirm: string | undefined): Promise<BookingReceipt | null> {
-  if (!/^MS-[A-F0-9]{10}$/.test(id) || !CONFIRM_TOKEN.test(confirm ?? '')) return null;
-  const snapshot = await store.load();
-  const booking = snapshot.state.bookings.find((item) => item.id === id);
-  if (!booking || !confirmMatches(booking.confirmToken, confirm)) return null;
-  const invoice = snapshot.state.operations?.invoices.filter((row) => row.bookingId === id).at(-1);
+  return (await readBookingConfirmation(store, id, [confirm]))?.receipt ?? null;
+}
+
+export async function readBookingConfirmation(store: ClubStore, id: string, tokens: Array<string | undefined>) {
+  if (!/^MS-[A-F0-9]{10}$/.test(id) || !tokens.some(token => CONFIRM_TOKEN.test(token ?? ''))) return null;
+  const { state } = await store.load();
+  const booking = state.bookings.find(item => item.id === id);
+  if (!booking) return null;
+  const token = tokens.find(candidate => confirmMatches(booking.confirmToken, candidate));
+  if (!token) return null;
+  const invoice = state.operations?.invoices.filter((row) => row.bookingId === id).at(-1);
   const payment = invoice
     ? invoiceBalance(invoice, invoice.issued).status === 'Settled'
       ? 'Card online'
@@ -52,7 +58,7 @@ export async function readReceipt(store: ClubStore, id: string, confirm: string 
     : typeof booking.payment === 'string'
       ? booking.payment
       : 'Pending';
-  return {
+  const receipt: BookingReceipt = {
     id: booking.id,
     packageName: booking.packageName ?? '',
     date: booking.date,
@@ -60,6 +66,7 @@ export async function readReceipt(store: ClubStore, id: string, confirm: string 
     payment,
     ...(booking.stockTracked ? { confirmed: true } : {}),
   };
+  return { booking, receipt, invoice, token };
 }
 
 export function bookingConfirmCookie(token: string, production: boolean): BookingConfirmCookie {

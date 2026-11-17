@@ -34,9 +34,9 @@ export function InventoryUsage({ ops, bookings, filters }: {
     </tbody></table></div>
     <details className="ops-ledger"><summary>View usage log ({shownLog.length})</summary>
       <div className="table-wrap inventory-report"><table className="table inventory-usage-log"><thead><tr><th>Event date</th><th>Booking or workbook event</th><th>Item</th><th>Units</th><th>Status</th></tr></thead><tbody>
-        {shownLog.map((row, index) => <tr key={index}><td>{row.date}</td><td>{row.historical ? row.ref : <a href={`/staff/bookings/${row.ref}`}>{row.ref}</a>}</td>
-          <td>{summaries.get(row.sku)?.name ?? row.sku}</td><td>{row.quantity}</td>
-          <td className="ops-phase">{row.phase}{row.inspection && <small> · {row.inspection.quantity} ready, {row.inspection.damaged} damaged, {row.inspection.missing} missing</small>}</td>
+        {shownLog.map((row, index) => <tr key={index}><td data-label="Date">{row.date}</td><td data-label="Booking or event">{row.historical ? row.ref : <a href={`/staff/bookings/${row.ref}`}>{row.ref}</a>}</td>
+          <td data-label="Item">{summaries.get(row.sku)?.name ?? row.sku}</td><td data-label="Units">{row.quantity}</td>
+          <td className="ops-phase" data-label="Status">{row.phase}{row.inspection && <small> · {row.inspection.quantity} ready, {row.inspection.damaged} damaged, {row.inspection.missing} missing</small>}</td>
         </tr>)}
       </tbody></table></div>
       {!shownLog.length && <p>No usage logged for these dates.</p>}

@@ -1,8 +1,12 @@
 import type { BookingReceipt } from '../../lib/infrastructure/store/types';
 import { formatPartyDate, formatQar, NO_MONEY_COPY } from '../../lib/booking/wizard';
 import { Icon } from '../../components/ui/icons';
+import { ConfirmationInvoice } from './confirmation-invoice';
 
-export function DoneView({ receipt }: { receipt: BookingReceipt | null }) {
+export function DoneView({ receipt, invoice }: {
+  receipt: BookingReceipt | null;
+  invoice?: { number: string; token?: string };
+}) {
   if (!receipt) {
     return (
       <main id="main-content" tabIndex={-1} className="booking wrap">
@@ -30,6 +34,7 @@ export function DoneView({ receipt }: { receipt: BookingReceipt | null }) {
         </p>
         <p>Payment: {receipt.payment}</p>
         <p className="muted">{NO_MONEY_COPY} Mini Splash has received your booking.</p>
+        {invoice && <ConfirmationInvoice bookingId={receipt.id} number={invoice.number} token={invoice.token} />}
         <a className="button dark" href="/">
           Back to Mini Splash <Icon name="arrow" />
         </a>
