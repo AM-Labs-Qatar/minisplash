@@ -217,7 +217,7 @@ describe('fulfillment', () => {
     await run(store, { type: 'buffers', setup: 30, turnaround: 60 });
     await run(store, { type: 'schedule', bookingId: bookingA, schedule: schedule(10), items: [...stock, { sku: 'WIPES', quantity: 2 }] });
     await run(store, { type: 'confirm', bookingId: bookingA });
-    await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'packed' });
+    await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'packed', packedSkus: [slide.sku, 'WIPES'] });
     const delivery = at(schedule(10).delivery);
     const dispatch = { type: 'fulfil', bookingId: bookingA, phase: 'delivered' } as const;
     const dispatchId = randomUUID();
@@ -298,7 +298,7 @@ it('imports real stock once and reserves it atomically after a full demo checkou
   expect(booking.status).toBe('Confirmed');
   expect(itemOpenOn(quoteState(publicState(confirmed)), event, 'Small MiniSplash')).toBe(false);
   expect(itemOpenOn(quoteState(publicState(confirmed)), event, 'Turbo Slide')).toBe(true);
-  await expect(run(store, { type: 'fulfil', bookingId: booking.id, phase: 'packed' })).rejects.toThrow('schedule');
+  await expect(run(store, { type: 'fulfil', bookingId: booking.id, phase: 'packed', packedSkus: [] })).rejects.toThrow('schedule');
   const cancelled = await run(store, { type: 'cancel', bookingId: booking.id });
   expect(itemOpenOn(quoteState(publicState(cancelled.state)), event, 'Small MiniSplash')).toBe(true);
 }));
@@ -308,7 +308,7 @@ it('saves on-site evidence and remarks with private attachment lookups', () => w
   await seedStock(store);
   await run(store, { type: 'schedule', bookingId: bookingA, schedule: schedule(10), items: [slide] });
   await run(store, { type: 'confirm', bookingId: bookingA });
-  await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'packed' });
+  await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'packed', packedSkus: [slide.sku] });
   await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'delivered' });
   await expect(run(store, { type: 'onsite', bookingId: bookingA, step: 'party-start' })).rejects.toThrow('preceding');
   const jpeg = '/9j/2Q==';
