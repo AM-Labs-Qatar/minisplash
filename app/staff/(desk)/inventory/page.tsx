@@ -113,10 +113,10 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           <label className="field">Hold after return (minutes)<input name="turnaround" type="number" min={0} max={1440} required defaultValue={ops.turnaround} /></label>
         </div></OperationForm>
       </section>}
-      {(active === 'issues' || active === 'history') && <form action="/staff/inventory" className="booking-toolbar">
+      {(active === 'issues' || active === 'history') && <form action="/staff/inventory" className="inventory-filters">
         <input type="hidden" name="section" value={active} />
         {active === 'issues' && <input type="hidden" name="condition" value={conditionFilter} />}
-        <label className="field">Search items<input name="item" type="search" defaultValue={item} placeholder="Item name or SKU" /></label>
+        <label className="field inventory-filters-search">Search items<input name="item" type="search" defaultValue={item} placeholder="Item name or SKU" /></label>
         <button className="button small dark" type="submit">Search</button>
       </form>}
       {active === 'issues' && <section id="stock-issues" className="panel inventory-section"><h2>Equipment condition</h2>

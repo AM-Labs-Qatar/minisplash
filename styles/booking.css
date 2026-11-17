@@ -309,10 +309,19 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
 .staff-workspace .bookings-head p{margin-top:4px;font-size:.82rem}
 .staff-bookings{padding:14px}
 .staff-bookings .compact-filters{
-  display:grid;
-  grid-template-columns:minmax(6.5rem,8.5rem) repeat(5,minmax(0,1fr)) max-content;
-  align-items:end;gap:6px;
+  display:grid;gap:8px;
   margin:0 0 12px;padding:0;border:0;
+}
+.staff-bookings .booking-filters-more{
+  margin:0;padding:0;border:0;min-width:0;
+}
+.staff-bookings .booking-filters-more > summary{
+  display:none;
+}
+.staff-bookings .booking-filters-grid{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr)) max-content;
+  align-items:end;gap:6px;
 }
 .staff-bookings .compact-filters .field{
   display:grid;gap:4px;font-weight:400;font-size:.78rem;min-width:0;margin:0;
@@ -321,7 +330,7 @@ html.is-smooth-scrolling .package-arrived,html.is-smooth-scrolling .booking-guid
   color:#5a6b63;font-size:.68rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
   line-height:1.2;white-space:nowrap;
 }
-.staff-bookings .compact-filters .search-field{min-width:0;max-width:none}
+.staff-bookings .compact-filters .search-field{min-width:0;max-width:22rem}
 .staff-bookings .compact-filters .date-field{width:8.1rem}
 .staff-bookings .compact-filters .booking-date-filters{
   display:flex;flex-wrap:nowrap;align-items:end;gap:6px;
@@ -403,24 +412,50 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
   background: #f7faf7;
 }
 .staff-bookings .desk-tabs a[aria-current='page'],
-.desk-tabs a[aria-current='page'] {
+.desk-tabs a[aria-current='page'],
+.desk-tabs .desk-tab[aria-selected='true'],
+.desk-tabs button[aria-selected='true'] {
   background: #def1df;
   border-color: #4d8865;
   color: #215e41;
   box-shadow: none;
 }
+.desk-tabs button.desk-tab {
+  font: inherit;
+  cursor: pointer;
+}
 .staff-invoices .invoices-table{min-width:760px}
 .staff-invoices .invoices-table .cell-secondary{text-decoration:none}
 .staff-invoices .invoices-table .cell-secondary:hover{text-decoration:underline;color:#215e41}
+.staff-invoices .invoice-filters{
+  grid-template-columns:minmax(0,1fr);
+  margin-bottom:10px;
+}
+.staff-invoices .invoice-filters .search-field{grid-column:1/-1;max-width:28rem}
 @media(max-width:1100px){
-  .staff-bookings .compact-filters{
-    grid-template-columns:minmax(6.5rem,1fr) repeat(2,minmax(0,1fr));
+  .staff-bookings .booking-filters-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr));
   }
   .staff-bookings .compact-filters .booking-date-filters{grid-column:1/-1;justify-content:flex-start}
 }
 @media(max-width:850px){
-  .staff-bookings .compact-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .staff-bookings .compact-filters .search-field{grid-column:1/-1}
+  .staff-workspace .bookings-head{
+    flex-direction:column;align-items:stretch;gap:10px;
+  }
+  .staff-workspace .bookings-head>.button,
+  .staff-workspace .bookings-head>a.button{
+    margin-inline-start:0;width:100%;justify-content:center;
+  }
+  .staff-bookings{padding:10px}
+  .staff-bookings .compact-filters .search-field{max-width:none}
+  .staff-bookings .booking-filters-grid{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;
+  }
+  .staff-bookings .compact-filters .booking-date-filters{
+    grid-column:1/-1;display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;
+  }
+  .staff-bookings .compact-filters .date-field{width:auto;min-width:0}
 }
 
 .operations-desk { display: grid; gap: 20px; }
@@ -955,6 +990,45 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
 .inventory-report { max-height: 24rem; overflow: auto; margin-block: .75rem; }
 .inventory-report thead { position: sticky; top: 0; z-index: 1; background: #f3f8f3; }
 
+.inventory-filters{
+  display:grid;
+  grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,9rem)) minmax(0,11rem) auto;
+  align-items:end;gap:8px;
+  margin:10px 0 12px;
+}
+.inventory-filters .field{
+  display:grid;gap:4px;min-width:0;margin:0;
+  font-size:var(--cms-label,.72rem);
+}
+.inventory-filters .field>span,
+.inventory-filters .field{
+  color:inherit;
+}
+.inventory-filters input,
+.inventory-filters select{
+  box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+  min-height:var(--cms-control,36px);
+}
+.inventory-filters > .button{
+  justify-self:start;
+}
+.inventory-filters:not(:has(input[type=date])){
+  grid-template-columns:minmax(0,1fr) auto;
+  max-width:28rem;
+}
+@media (max-width: 850px) {
+  .inventory-filters{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;
+    max-width:none;
+  }
+  .inventory-filters-search,
+  .inventory-filters > .button{
+    grid-column:1/-1;
+  }
+  .inventory-filters > .button{
+    width:100%;justify-content:center;
+  }
+}
 .inventory-usage-totals { min-width: 0; }
 .inventory-usage-totals th[scope="row"] { color: var(--ink); text-transform: none; letter-spacing: normal; }
 .inventory-usage-totals tr > :not(:first-child), .inventory-usage-log tr > :nth-child(4) {

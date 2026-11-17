@@ -28,6 +28,18 @@ export function BookingsDesk({
   const query = bookingQuery(filters);
   const visible = visibleBookings(rows, filters);
   const packages = Array.from(new Set(rows.map((row) => row.packageName))).filter(Boolean);
+  const defaults = bookingFilters({});
+  const activeFilterCount = (
+    [
+      filter !== defaults.status,
+      packageFilter !== defaults.package,
+      payment !== defaults.payment,
+      fulfillment !== defaults.view,
+      sort !== defaults.sort,
+      Boolean(from),
+      Boolean(to),
+    ] as boolean[]
+  ).filter(Boolean).length;
 
   function update(changes: Partial<BookingFilters>) {
     const next = { ...filters, ...changes };
@@ -58,69 +70,76 @@ export function BookingsDesk({
               onChange={(e) => update({ q: e.target.value })}
             />
           </label>
-          <label className="field">
-            <span>Status</span>
-            <select value={filter} onChange={(e) => update({ status: e.target.value })}>
-              <option value="all">All statuses</option>
-              {BOOKING_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Package</span>
-            <select value={packageFilter} onChange={(e) => update({ package: e.target.value })}>
-              <option value="all">All packages</option>
-              {packages.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Payment</span>
-            <select value={payment} onChange={(e) => update({ payment: e.target.value })}>
-              <option value="all">All payments</option>
-              {['Uninvoiced', 'Full payment simulated', 'Unpaid', 'Part paid', 'Overdue', 'Settled', 'Refund due', 'Void'].map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Fulfillment</span>
-            <select value={fulfillment} onChange={(e) => update({ view: e.target.value })}>
-              <option value="all">All bookings</option>
-              <option value="deliveries">Upcoming deliveries</option>
-              <option value="returns">Awaiting return</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>Sort</span>
-            <select value={sort} onChange={(e) => update({ sort: e.target.value })}>
-              <option value="date-asc">Event date ↑</option>
-              <option value="date-desc">Event date ↓</option>
-              <option value="name">Name A–Z</option>
-              <option value="amount-desc">Total ↓</option>
-            </select>
-          </label>
-          <div className="booking-date-filters">
-            <label className="field date-field">
-              <span>From</span>
-              <input type="date" value={from} onChange={(e) => update({ from: e.target.value })} />
-            </label>
-            <label className="field date-field">
-              <span>To</span>
-              <input type="date" min={from} value={to} onChange={(e) => update({ to: e.target.value })} />
-            </label>
-            <button type="button" className="text-reset" onClick={() => update(bookingFilters({}))}>
-              Reset
-            </button>
-          </div>
+          <details className="booking-filters-more">
+            <summary>
+              Filters{activeFilterCount > 0 ? ` · ${activeFilterCount}` : ''}
+            </summary>
+            <div className="booking-filters-grid">
+              <label className="field">
+                <span>Status</span>
+                <select value={filter} onChange={(e) => update({ status: e.target.value })}>
+                  <option value="all">All statuses</option>
+                  {BOOKING_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Package</span>
+                <select value={packageFilter} onChange={(e) => update({ package: e.target.value })}>
+                  <option value="all">All packages</option>
+                  {packages.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Payment</span>
+                <select value={payment} onChange={(e) => update({ payment: e.target.value })}>
+                  <option value="all">All payments</option>
+                  {['Uninvoiced', 'Full payment simulated', 'Unpaid', 'Part paid', 'Overdue', 'Settled', 'Refund due', 'Void'].map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Fulfillment</span>
+                <select value={fulfillment} onChange={(e) => update({ view: e.target.value })}>
+                  <option value="all">All bookings</option>
+                  <option value="deliveries">Upcoming deliveries</option>
+                  <option value="returns">Awaiting return</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Sort</span>
+                <select value={sort} onChange={(e) => update({ sort: e.target.value })}>
+                  <option value="date-asc">Event date ↑</option>
+                  <option value="date-desc">Event date ↓</option>
+                  <option value="name">Name A–Z</option>
+                  <option value="amount-desc">Total ↓</option>
+                </select>
+              </label>
+              <div className="booking-date-filters">
+                <label className="field date-field">
+                  <span>From</span>
+                  <input type="date" value={from} onChange={(e) => update({ from: e.target.value })} />
+                </label>
+                <label className="field date-field">
+                  <span>To</span>
+                  <input type="date" min={from} value={to} onChange={(e) => update({ to: e.target.value })} />
+                </label>
+                <button type="button" className="text-reset" onClick={() => update(bookingFilters({}))}>
+                  Reset
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
 
         {visible.length === 0 ? (

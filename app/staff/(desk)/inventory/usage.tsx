@@ -18,9 +18,9 @@ export function InventoryUsage({ ops, bookings, filters }: {
   return <section id="inventory-usage" className="panel inventory-section">
     <h2>Item usage</h2>
     <p>Ordered counts units on bookings with reserved stock. Used counts units sent out, plus the imported workbook log.</p>
-    <form action="/staff/inventory#inventory-usage" className="booking-toolbar">
+    <form action="/staff/inventory#inventory-usage" className="inventory-filters">
       <input type="hidden" name="section" value="usage" />
-      <label className="field">Search items<input type="search" name="item" defaultValue={item} placeholder="Item name or SKU" /></label>
+      <label className="field inventory-filters-search">Search items<input type="search" name="item" defaultValue={item} placeholder="Item name or SKU" /></label>
       <label className="field">From<input type="date" name="from" defaultValue={from} /></label>
       <label className="field">To<input type="date" name="to" defaultValue={to} /></label>
       <label className="field">Sort by<select name="usage" defaultValue={usage}>
@@ -30,7 +30,12 @@ export function InventoryUsage({ ops, bookings, filters }: {
       <button className="button small dark" type="submit">Apply filters</button>
     </form>
     <div className="table-wrap inventory-report"><table className="table inventory-usage-totals"><thead><tr><th>Item</th><th>Units ordered</th><th>Units used</th><th>Events used at</th></tr></thead><tbody>
-      {ranked.map(item => <tr key={item.sku}><th scope="row">{item.name}</th><td>{item.ordered}</td><td>{item.used}</td><td>{item.events.size}</td></tr>)}
+      {ranked.map(item => <tr key={item.sku}>
+        <th scope="row" data-label="Item">{item.name}</th>
+        <td data-label="Ordered">{item.ordered}</td>
+        <td data-label="Used">{item.used}</td>
+        <td data-label="Events">{item.events.size}</td>
+      </tr>)}
     </tbody></table></div>
     <details className="ops-ledger"><summary>View usage log ({shownLog.length})</summary>
       <div className="table-wrap inventory-report"><table className="table inventory-usage-log"><thead><tr><th>Event date</th><th>Booking or workbook event</th><th>Item</th><th>Units</th><th>Status</th></tr></thead><tbody>

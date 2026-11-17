@@ -241,27 +241,168 @@
 .wizard-panel .day{min-height:37px}
 .club .summary .card-picture{height:78px}
 .admin .staff-bookings .section-head{flex-direction:row;justify-content:space-between;align-items:center;text-align:left}
-.staff-availability{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"calendar controls" "packages items";gap:12px}
-.availability-calendar{grid-area:calendar}
-.availability-controls{grid-area:controls;display:grid;gap:12px;align-content:start}
-.availability-packages{grid-area:packages}
-.availability-items{grid-area:items}
-.staff-availability .daily-panel{text-align:left;padding:12px 14px}
-.staff-availability .daily-panel h2{margin:0 0 8px;font-size:var(--cms-title, .95rem);font-weight:var(--text-title-weight)}
-.staff-availability .avail-day .pkg-section-head{margin-bottom:10px}
-.staff-availability .avail-hint{margin:0;font-size:.8rem}
-.staff-availability .avail-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.staff-availability .avail-buffer-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-.staff-availability .stock-search{margin:0 0 10px;max-width:none}
-.staff-availability .stock-list{max-height:280px;overflow:auto}
-.staff-availability .stock-row{padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.staff-availability.availability-shell{
+  display:grid;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  grid-template-areas:"calendar work";
+  gap:14px;
+  align-items:start;
+}
+.staff-availability.availability-shell[data-calendar-open=false]{
+  grid-template-columns:minmax(220px,.55fr) minmax(0,1.45fr);
+}
+.availability-calendar{grid-area:calendar;display:grid;gap:10px;align-content:start}
+.availability-calendar-toolbar{
+  display:flex;justify-content:flex-end;margin:0 0 8px;
+}
+.availability-calendar-toggle{
+  display:inline-flex;align-items:center;gap:6px;
+  margin:0;padding:4px 8px;border:0;border-radius:8px;
+  background:transparent;color:#3d5548;
+  font:inherit;font-size:var(--cms-label,.72rem);font-weight:var(--text-label-weight);
+  letter-spacing:.02em;cursor:pointer;
+}
+.availability-calendar-toggle:hover{background:#eef3ef;color:#1f3d32}
+.availability-calendar-toggle:focus-visible{outline:2px solid #28634a;outline-offset:2px}
+.availability-shell[data-calendar-open=false] .availability-selected{margin-top:0}
+.availability-shell[data-calendar-open=false] .availability-selected-facts{display:none}
+.availability-work{grid-area:work;display:grid;gap:14px;align-content:start;min-width:0}
+.availability-panel{margin-top:0}
+.availability-chrome{
+  display:grid;gap:10px;
+  margin:0;
+}
+.availability-chrome .desk-tabs{margin:0}
+.availability-selected{
+  display:grid;gap:12px;
+  margin:12px 0 0;padding:12px;
+  border:1px solid #dce7df;border-radius:10px;background:#f7faf8;
+}
+.availability-selected-head{display:grid;gap:4px}
+.availability-selected-head > small{
+  font-size:var(--cms-label,.72rem);font-weight:var(--text-label-weight);
+  color:#52675c;letter-spacing:.04em;text-transform:uppercase;
+}
+.availability-selected-title{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+}
+.availability-selected-title strong{
+  font-size:1.05rem;font-weight:var(--text-title-weight);color:#1f3d32;letter-spacing:-.01em;
+}
+.availability-status{
+  display:inline-flex;align-items:center;min-height:22px;padding:0 8px;
+  border-radius:999px;font-size:.72rem;font-weight:var(--text-strong-weight);line-height:1;
+  background:#e7eee8;color:#3d5548;
+}
+.availability-status[data-tone=open]{background:#dff3e4;color:#1f6a3c}
+.availability-status[data-tone=closed]{background:#f3e8e8;color:#8a3d3d}
+.availability-status[data-tone=limited]{background:#fff2c7;color:#7a5b00}
+.availability-status[data-tone=booked]{background:#e0f0ff;color:#254775}
+.availability-status[data-tone=past]{background:#eef1f0;color:#5a6b63}
+.availability-selected-note{
+  margin:0;font-size:var(--cms-text,.84rem);color:#41584e;line-height:1.35;
+}
+.availability-selected-facts{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  margin:0;
+}
+.availability-selected-facts > div{
+  display:grid;gap:2px;min-width:0;
+  padding:8px 9px;border-radius:8px;background:#fff;border:1px solid #e2ebe6;
+}
+.availability-selected-facts dt{
+  margin:0;font-size:var(--cms-label,.72rem);font-weight:var(--text-label-weight);color:#52675c;
+}
+.availability-selected-facts dd{
+  margin:0;font-size:var(--cms-text,.84rem);font-weight:var(--text-strong-weight);color:#1f3d32;
+  font-variant-numeric:tabular-nums;
+}
+.availability-save{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin:0;padding:0;border:0;background:transparent;
+}
+.availability-save .notice{margin:0}
+.staff-availability .daily-panel,
+.availability-panel{
+  text-align:left;padding:14px 16px;
+  display:grid;gap:0;align-content:start;
+}
+.availability-panel-head{
+  display:grid;gap:3px;align-content:start;
+  margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid #e2ebe6;
+}
+.staff-availability .daily-panel h2,
+.availability-panel h2,
+.availability-panel-head h2{
+  margin:0;font-size:var(--cms-title, .95rem);font-weight:var(--text-title-weight);line-height:1.25;
+}
+.availability-panel-date{
+  margin:0;font-size:var(--cms-text,.84rem);font-weight:var(--text-label-weight);color:#52675c;line-height:1.3;
+}
+.staff-availability .staff-day-summary{
+  display:grid;gap:14px;align-content:start;
+}
+.staff-availability .staff-day-summary > .availability-panel-head{margin-bottom:0}
+.staff-day-summary .calendar-day-bookings{margin:0}
+.staff-day-summary .calendar-day-bookings h3{margin:0 0 6px;font-size:var(--cms-text,.84rem)}
+.staff-day-summary .calendar-day-bookings p{margin:0;color:var(--muted);font-size:var(--cms-text,.84rem);line-height:1.4}
+.staff-day-summary .daily-controls{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin:2px 0;
+}
+.staff-day-summary .daily-controls .field{margin:0;gap:4px}
+.staff-day-summary .daily-controls .button{margin:0}
+.staff-day-summary > .notice{
+  margin:0;padding:10px 12px;border-radius:8px;font-size:var(--cms-text,.84rem);line-height:1.35;
+}
+.avail-hint{
+  margin:0;font-size:.8rem;color:var(--muted);line-height:1.4;
+}
+.availability-panel > .avail-hint{margin:0}
+.staff-availability .stock-search,
+.availability-panel .stock-search{margin:0 0 4px;max-width:none}
+.staff-availability .stock-list,
+.availability-panel .stock-list{max-height:min(28rem,60dvh);overflow:auto;margin:0}
+.availability-panel > div{
+  display:grid;gap:0;padding:12px 0;border-bottom:1px solid #e2ebe6;
+}
+.availability-panel > div:last-child{border-bottom:0}
+.staff-availability .stock-row,
+.availability-panel .stock-row{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;
+  padding:0;border:0;
+}
+.availability-panel .stock-list .stock-row{
+  padding:12px 0;border-bottom:1px solid #e2ebe6;
+}
+.availability-panel .stock-list .stock-row:last-child{border-bottom:0}
+.availability-panel > div > .ops-ledger{
+  margin:8px 0 0;padding-top:8px;border-top:1px solid #eef3ef;
+}
+.availability-panel .stock-row > span{
+  display:grid;gap:3px;min-width:0;
+}
+.availability-panel .stock-row > span > b{
+  font-size:var(--cms-text,.84rem);font-weight:var(--text-strong-weight);color:#1f3d32;
+}
+.availability-panel .stock-row > span > small{
+  font-size:var(--cms-label,.72rem);color:#52675c;
+}
+.availability-panel .availability-toggle{
+  flex:none;
+}
 .staff-availability .staff-day{min-height:38px}
 .staff-availability .staff-day[data-edited=true]{box-shadow:inset 0 -3px #4d8865}
-.staff-availability .ops-form{display:grid;gap:8px;margin:0;padding:0}
 @media(max-width:760px){
-  .staff-availability{grid-template-columns:1fr;grid-template-areas:"calendar" "controls" "packages" "items"}
+  .staff-availability.availability-shell,
+  .staff-availability.availability-shell[data-calendar-open=false]{
+    grid-template-columns:1fr;grid-template-areas:"calendar" "work";
+  }
   .staff-availability .staff-day{min-height:36px}
-  .staff-availability .avail-buffer-row{grid-template-columns:1fr}
+  .availability-selected-facts{grid-template-columns:1fr}
+  .availability-shell[data-calendar-open=false] .availability-selected-facts{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  }
 }
 @media(max-width:660px){
   .club .hero{padding:12px 0 16px}
