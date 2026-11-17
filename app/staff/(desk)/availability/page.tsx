@@ -34,8 +34,6 @@ export default async function StaffAvailabilityPage() {
             ? formatQatarTime(booking.eventTime)
             : '',
       }))}
-      setup={ops.setup}
-      turnaround={ops.turnaround}
     />
   );
 }
