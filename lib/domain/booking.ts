@@ -1,5 +1,5 @@
 import {englishDigits,qatarPhone,POLICY_VERSION} from './customer-policy';
-import { packageOffer, customChoiceGroups, ADDONS, CATALOG, CUSTOM, GAMES, packageRecommendations, type Addon, type CustomMenu, type PartyPackage } from './catalog';
+import { packageOffer, customChoiceGroups, chairOptionLabel, chairOptionQuantity, ADDONS, CATALOG, CUSTOM, GAMES, packageRecommendations, type Addon, type CustomMenu, type PartyPackage } from './catalog';
 import { warehouseCovers, warehouseItemArchived, type PublicWarehouse } from '../operations/booking-stock';
 
 declare const isoDateBrand: unique symbol;
@@ -112,7 +112,7 @@ function selection(data: FieldBag, id: string): string[] {
 }
 
 function seatingItem(name: string): boolean {
-  return /^\d+ kids$/i.test(name);
+  return chairOptionQuantity(name) > 0;
 }
 
 export function itemKey(name: string): string {
@@ -174,7 +174,7 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
       const count = config.min === config.max ? 'exactly ' + config.min : config.max === Infinity ? 'at least ' + config.min : 'up to ' + config.max;
       errors.push('Choose ' + count + ' for ' + config.name + '.');
     }
-    if (picks.length) chosen.push(config.name + ': ' + picks.join(', '));
+    if (picks.length) chosen.push(config.name + ': ' + picks.map(chairOptionLabel).join(', '));
     return picks;
   }
 
@@ -184,7 +184,7 @@ function quote(pkg: PartyPackage, settings: CustomMenu, data: FieldBag) {
       const picks = group(config);
       for (const pick of picks) {
         const item = options.find((entry) => entry.name === pick);
-        lines.push({ name: pick, amount: item!.price });
+        lines.push({ name: chairOptionLabel(pick), amount: item!.price });
       }
     }
     if (data.has('games')) {
@@ -325,8 +325,14 @@ function listedForPackage(packageId: string, name: string): boolean {
 }
 
 function availableAddons(pkg: PartyPackage, data: FieldBag, stock: Stock, settings: CustomMenu, warehouse?: PublicWarehouse, date?: string): Addon[] {
-  const included = new Set(bookingItems(pkg, data).map(itemKey));
-  return ADDONS.filter((item) => listedForPackage(pkg.id, item.name) && !included.has(itemKey(item.name)) && openItem(stock, item.name, warehouse, date))
+  const names = bookingItems(pkg, data);
+  const included = new Set(names.map(itemKey));
+  const packageItems = [{ key: 'package:' + pkg.id, quantity: 1 }, ...names.map(name => ({ key: 'item:' + name, quantity: 1 }))];
+  return ADDONS.filter((item) => {
+    if (!listedForPackage(pkg.id, item.name) || included.has(itemKey(item.name)) || !openItem(stock, item.name, warehouse, date)) return false;
+    return !seatingItem(item.name) || !warehouse || !date
+      || warehouseCovers(warehouse, [...packageItems, { key: 'item:' + item.name, quantity: 1 }], date);
+  })
     .map((item) => (item.name === 'Chair Only' ? { ...item, price: settings.chair } : item));
 }
 
@@ -427,7 +433,7 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
   for (const item of selected) {
     const available = options.find((option) => option.name === item.name);
     if (!available) {
-      errors.push(item.name + ' is no longer available as an add-on.');
+      errors.push(chairOptionLabel(item.name) + ' is no longer available as an add-on.');
       continue;
     }
     const quantity = seatingItem(item.name) ? 1 : Number(data.get(optionValue(item.name)));
@@ -451,6 +457,10 @@ export function bookingQuote(pkg: PartyPackage, state: AppState, draft: Record<s
     if (customExtras.some((name) => !openItem(stock, name, state.warehouse, date))) errors.push('Your selected seating is unavailable for this date.');
     names.push(...customExtras);
     inventorySources.push(...customExtras.map(name => ({key: 'item:' + name, quantity: name === 'Chair Only' ? Number(data.get('chairs')) : 1})));
+  }
+  if (state.warehouse && names.some(name => seatingItem(name) || name === 'Chair Only')
+    && !warehouseCovers(state.warehouse, [{ key: 'package:' + pkg.id, quantity: 1 }, ...inventorySources], date)) {
+    errors.push('There isn’t enough stock for the selected chairs and other items on this date.');
   }
   return {
     ...result,

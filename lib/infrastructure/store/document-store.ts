@@ -1,7 +1,7 @@
 import { bookingPhotoId, inventoryImagePath } from '../../operations/evidence';
 import { createHash } from 'node:crypto';
 import { applySummerCatalog } from '../../operations/summer-catalog';
-import { seedCatalogStock } from '../../operations/catalog-stock';
+import { seedCatalogStock, syncChairStock } from '../../operations/catalog-stock';
 import { applyOperation } from '../../operations/commands';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -238,10 +238,13 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     }
     const state = parseClubState(parsed);
     const version = readVersion(meta.version);
-    if (catalogInventory && applySummerCatalog(state)) {
-      seedCatalogStock(state);
-      await persist(tx, version, state);
-      return { state, version: version + 1 };
+    if (catalogInventory) {
+      const catalogChanged = applySummerCatalog(state);
+      const stockChanged = catalogChanged ? seedCatalogStock(state) : syncChairStock(state);
+      if (catalogChanged || stockChanged) {
+        await persist(tx, version, state);
+        return { state, version: version + 1 };
+      }
     }
     return { state, version };
   }

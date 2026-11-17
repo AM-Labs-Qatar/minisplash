@@ -8,7 +8,7 @@ import {POLICY_VERSION,englishDigits,qatarPhone} from '../../lib/domain/customer
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Addon, CustomMenu, PartyPackage } from '../../lib/domain/catalog';
-import { customChoiceGroups, GAMES, packageBenefits } from '../../lib/domain/catalog';
+import { chairOptionLabel, customChoiceGroups, GAMES, packageBenefits } from '../../lib/domain/catalog';
 import { placeBooking } from '../../app/book/actions';
 import {
   addonField,
@@ -499,18 +499,18 @@ export function AddonsStep({
       ) : null}
       {pkg.id !== 'custom' && menu.seating.length ? (
         <label className="field addon-field">
-          Tables & chairs set
+          Chairs
           <ThemedSelect
             name={addonField(menu.seating[0]?.name ?? '10 kids')}
-            label="Tables & chairs set"
-            placeholder="Select a set"
+            label="Chairs"
+            placeholder="Select a quantity"
             value={single(draft, addonField(menu.seating[0]?.name ?? '10 kids'))}
             onChange={(event) => onDraft(withSingle(draft, addonField(menu.seating[0]?.name ?? '10 kids'), event.target.value))}
           >
             <option value="">None</option>
             {menu.seating.map((item) => (
               <option key={item.name} value={item.name}>
-                <span>{item.name}</span>
+                <span>{chairOptionLabel(item.name)}</span>
                 <span className="option-side">{formatQar(item.price)}</span>
               </option>
             ))}
@@ -715,7 +715,7 @@ function ChoiceGroup({
                   onChange={() => onDraft(toggleChoice(draft, group, choice.name))}
                 />
                 <span>
-                  {choice.name}
+                  {chairOptionLabel(choice.name)}
                   {choice.price === null ? '' : `, ${formatQar(choice.price)}`}
                   {unavailable && <span className="booking-stock-badge">Unavailable on this date</span>}
                 </span>

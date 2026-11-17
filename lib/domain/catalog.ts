@@ -36,6 +36,16 @@ export const CUSTOM = {
   service:100, inside:100, outside:150, games:500, chair:25
 };
 
+// Keep the existing option keys for saved bookings and stock mappings.
+export function chairOptionQuantity(name: string): number {
+  return Number(/^(\d+) kids$/i.exec(name)?.[1] ?? 0);
+}
+
+export function chairOptionLabel(name: string): string {
+  const quantity = chairOptionQuantity(name);
+  return quantity ? quantity + ' chairs' : name;
+}
+
 export const ADDONS: Addon[] = [
   {name:'Water Guns (5)',price:20,unit:'set of 5',max:20},
   {name:'Monster Knockout',price:30},
@@ -56,7 +66,7 @@ export const ADDONS: Addon[] = [
   {name:'Sunshade Pool',price:90},
   {name:'Dinosaur Sprinkler',price:50},
   {name:'Face Painting',price:300,max:8,hourly:{baseHours:2,extraQar:50}},
-  ...CUSTOM.seating.map(item=>({...item,label:'Tables & chairs, '+item.name})),
+  ...CUSTOM.seating.map(item=>({...item,label:chairOptionLabel(item.name)})),
   {name:'Chair Only',price:25,unit:'per chair',max:100},
   {name:'Table Only',price:50,unit:'per table',max:20},
   {name:'Small MiniSplash',price:500},
@@ -109,7 +119,7 @@ export function blankPackage(no = ''): PartyPackage {
 export const CUSTOM_GROUPS = [
   { id: 'basics', name: 'Party inflatables', min: 2, max: Infinity },
   { id: 'features', name: 'Feature inflatables', min: 1, max: Infinity },
-  { id: 'seating', name: 'Tables and chairs', min: 0, max: 1 },
+  { id: 'seating', name: 'Chairs', min: 0, max: 1 },
 ] as const;
 
 export type CustomMenu = typeof CUSTOM & {

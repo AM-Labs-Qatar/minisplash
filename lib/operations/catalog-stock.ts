@@ -1,4 +1,4 @@
-import { ADDONS, CATALOG, CUSTOM } from '../domain/catalog';
+import { ADDONS, CATALOG, CUSTOM, chairOptionQuantity } from '../domain/catalog';
 import type { ClubState } from '../infrastructure/store/types';
 import { emptyOperations, type Operations, type Quantity, type StockKind } from './model';
 
@@ -11,7 +11,9 @@ const equipment = [
   'Happy Hop', 'FB Sport', 'Small MiniSplash', 'Infinity Slide', 'Dodge & Drench', 'Big MiniSplash',
   'Monster Knockout', 'Space Sprinkler', 'Bouncy Pool', 'Dinosaur Sprinkler', 'Chair Only',
   'Table Only', 'Sunglasses Rental', 'Palm Slide', 'Water Filter', 'Floor mat', 'Artificial grass',
-  'Fencing', 'Small towels', '10 kids', '15 kids', '20 kids', '25 kids', 'Music Pool',
+  'Fencing', 'Small towels',
+  // Keep the four retired chair-size SKU slots empty.
+  null, null, null, null, 'Music Pool',
 ];
 // The retired combined SKU keeps its history. New sales use separate bottle SKUs.
 const supplies = ['Water Guns (5)', 'Bubble/Foam Liquid', 'Bubble Liquid', 'Foam Liquid'];
@@ -21,6 +23,9 @@ const components: Record<string, [string, number][]> = {
   'Table & 2 Chairs': [['Table Only', 1], ['Chair Only', 2]],
   'Table & 6 Chairs': [['Table Only', 1], ['Chair Only', 6]],
 };
+for (const option of CUSTOM.seating) {
+  components[option.name] = [['Chair Only', chairOptionQuantity(option.name)]];
+}
 for (const machine of ['Bubble Machine', 'Foam Machine']) {
   components[machine] = [[machine, 1], [machine.replace('Machine', 'Liquid'), 1]];
   components[machine + ' (1 bottle)'] = components[machine]!;
@@ -40,7 +45,8 @@ export function seedCatalogStock(state: ClubState): boolean {
   ]))].filter(name => name && !catalogNames.has(name) && !ops.recipes['item:' + name]);
 
   if (ops.catalogSeeded) {
-    let changed = splitLiquidStock(ops);
+    let changed = syncChairStock(state);
+    changed = splitLiquidStock(ops) || changed;
     const music = registerMusicPool(ops);
     changed = music || changed;
     for (const name of additional) {
@@ -53,8 +59,9 @@ export function seedCatalogStock(state: ClubState): boolean {
   }
 
   const ids = new Map<string, string>();
-  function register(names: string[], kind: StockKind, prefix: string) {
+  function register(names: (string | null)[], kind: StockKind, prefix: string) {
     names.forEach((name, index) => {
+      if (!name) return;
       const matching = ops.stock.find(item => item.kind === kind && item.name.trim().toLowerCase() === name.toLowerCase());
       if (matching) {
         ids.set(name, matching.sku);
@@ -92,7 +99,58 @@ export function seedCatalogStock(state: ClubState): boolean {
   }
   splitLiquidStock(ops);
   ops.catalogSeeded = true;
+  syncChairStock(state);
   return true;
+}
+
+export function syncChairStock(state: ClubState): boolean {
+  const ops = state.operations;
+  if (!ops?.catalogSeeded) return false;
+  const chairSku = ops.stock.find(item => item.name.trim().toLowerCase() === 'chair only' && item.kind === 'equipment')?.sku
+    ?? ops.recipes['item:Chair Only']?.find(row => ops.stock.some(item => item.sku === row.sku && item.kind === 'equipment'))?.sku;
+  if (!chairSku) return false;
+
+  let changed = false;
+  const legacySkus = new Map<string, number>();
+  for (const item of ops.stock) {
+    const quantity = chairOptionQuantity(item.name);
+    if (item.kind !== 'equipment' || !quantity || item.sku === chairSku) continue;
+    legacySkus.set(item.sku, quantity);
+    if (!item.archived) {
+      item.archived = true;
+      changed = true;
+    }
+  }
+  for (const name of ['Chair Only', ...CUSTOM.seating.map(option => option.name)]) {
+    const key = 'item:' + name;
+    const quantity = chairOptionQuantity(name) || 1;
+    const recipe = ops.recipes[key];
+    if (recipe?.length === 1 && recipe[0]?.sku === chairSku && recipe[0].quantity === quantity) continue;
+    ops.recipes[key] = [{ sku: chairSku, quantity }];
+    changed = true;
+  }
+
+  function convert(items: Quantity[]): Quantity[] {
+    if (!items.some(row => legacySkus.has(row.sku))) return items;
+    const updated = items.filter(row => row.sku !== chairSku && !legacySkus.has(row.sku));
+    const quantity = items.reduce((total, row) => {
+      const multiplier = row.sku === chairSku ? 1 : legacySkus.get(row.sku) ?? 0;
+      return total + multiplier * row.quantity;
+    }, 0);
+    if (quantity) updated.push({ sku: chairSku, quantity });
+    changed = true;
+    return updated;
+  }
+
+  for (const hold of ops.reservations) {
+    if (hold.phase !== 'returned' && hold.phase !== 'released') hold.items = convert(hold.items);
+  }
+  for (const booking of state.bookings) {
+    if (booking.inventoryOverride && booking.status !== 'Completed' && booking.status !== 'Cancelled') {
+      booking.inventoryOverride = convert(booking.inventoryOverride);
+    }
+  }
+  return changed;
 }
 
 function splitLiquidStock(ops: Operations): boolean {

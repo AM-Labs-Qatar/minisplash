@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { CUSTOM } from '../../../../lib/domain/catalog';
+import { chairOptionLabel, chairOptionQuantity } from '../../../../lib/domain/catalog';
 import { emptyOperations } from '../../../../lib/operations/model';
 import { inventoryCategories } from '../../../../lib/operations/inventory-categories';
 import { availableStock } from '../../../../lib/operations/stock';
@@ -11,8 +11,7 @@ import { StockCounts } from './stock-counts';
 import { hasLowStockAlert } from '../../../../lib/operations/model';
 import { StockEditor } from './stock-editor';
 
-const seatingNames = new Set(CUSTOM.seating.map(item => item.name));
-const itemLabel = (name: string) => name === 'Bubble/Foam Liquid' ? 'Bubble/Foam Liquid (legacy)' : seatingNames.has(name) ? `Tables & chairs for ${name}` : name;
+const itemLabel = (name: string) => name === 'Bubble/Foam Liquid' ? 'Bubble/Foam Liquid (legacy)' : chairOptionLabel(name);
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; section?: string; condition?: string; sku?: string; edit?: string; add?: string; mapping?: string; from?: string; to?: string; usage?: string; item?: string }> }) {
   const { state, version } = await loadStaffDesk();
@@ -82,12 +81,14 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <span className="inventory-badges">{categories.map(category => <span key={category} className="inventory-category" data-category={category}>{category}</span>)}</span>
             </th>
             <td className="inventory-free-cell" role="cell"><span className="inventory-mobile-label">Free now</span>{Math.max(0, available(item))}</td>
-            <td className="inventory-total-cell" role="cell"><span className="inventory-mobile-label">Total stock</span><div className="inventory-item-actions"><OperationForm version={version} key={item.quantity} id={randomUUID()} operation="count" label="Save">
+            <td className="inventory-total-cell" role="cell"><span className="inventory-mobile-label">Total stock</span><div className="inventory-item-actions">{chairOptionQuantity(item.name) ? <small>{item.quantity} · Use Chair Only</small> : <>
+              <OperationForm version={version} key={item.quantity} id={randomUUID()} operation="count" label="Save">
               <input type="hidden" name="sku" value={item.sku} />
               <input type="hidden" name="expected" value={item.quantity} />
               <input aria-label={`Stock count for ${name}, ${item.sku}`} name="quantity" type="number" inputMode="numeric" step={1} min={0} max={1000000} defaultValue={item.quantity} required />
             </OperationForm>
               <StockEditor version={version} existingSkus={stockSkus} title={`Edit ${name}`} trigger={item.archived ? "Edit / restore" : "Edit / archive"} item={{ sku: item.sku, name: item.name, kind: item.kind, low: item.low, lowStockAlerts: item.lowStockAlerts, archived: item.archived, imageUrl: item.imageUrl, workbook: item.workbook }} />
+              </>}
             </div></td>
           </>,
         };

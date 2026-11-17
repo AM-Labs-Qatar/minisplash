@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { chairOptionLabel, chairOptionQuantity } from '../../../../lib/domain/catalog';
 import type { Quantity, StockItem } from '../../../../lib/operations/model';
 import { OperationForm } from '../operation-form';
 import { ItemSearch, matchesItem } from '../item-search';
@@ -31,6 +32,7 @@ export function StockMappings({
   const [selected, setSelected] = useState(initialSource && sources.includes(initialSource) ? initialSource : sources[0] ?? '');
   const active = sources.includes(selected) ? selected : sources[0] ?? '';
   const quantities = active ? recipes[active] ?? [] : [];
+  const chairs = active === 'item:Chair Only' ? 1 : active.startsWith('item:') ? chairOptionQuantity(active.slice(5)) : 0;
   const unmapped = sources.filter((key) => !(recipes[key]?.length));
 
   if (!sources.length) {
@@ -69,13 +71,15 @@ export function StockMappings({
               aria-selected={active === key}
               onClick={() => setSelected(key)}
             >
-              {shortLabel(labels[key] ?? key)}
+              {key.startsWith('item:') && chairOptionQuantity(key.slice(5)) ? chairOptionLabel(key.slice(5)) : shortLabel(labels[key] ?? key)}
               {recipes[key]?.length ? '' : ' ·'}
             </button>
           ))}
         </div>
       </section>
-      {active ? (
+      {chairs ? (
+        <p className="muted pkg-hint">{chairs} × Chair Only. Update the chair count in Inventory.</p>
+      ) : active ? (
         <OperationForm key={active} id={crypto.randomUUID()} operation="recipe" version={version} label="Save stock mapping">
           <input type="hidden" name="source" value={active} />
           <MappingFields key={active} stock={stock} quantities={quantities} />

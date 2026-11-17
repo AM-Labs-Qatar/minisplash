@@ -1,9 +1,9 @@
-import type { Operations, Quantity, Source } from './model';
+import type { Operations, Quantity, Source, StockCondition } from './model';
 import { availableStock } from './stock';
 
 /** Non-PII warehouse snapshot for customer booking availability. */
 export type PublicWarehouse = {
-  stock: Array<{ sku: string; name: string; kind: 'equipment' | 'consumable'; quantity: number; archived?: boolean }>;
+  stock: Array<{ sku: string; name: string; kind: 'equipment' | 'consumable'; quantity: number; archived?: boolean; conditionCounts?: StockCondition }>;
   recipes: Record<string, Quantity[]>;
   holds: Array<{
     bookingId: string;
@@ -42,7 +42,7 @@ export function toPublicWarehouse(ops: Operations | undefined, bookings: Array<{
     if (demand.length) pending.push({ bookingId: booking.id, date: booking.date, items: demand });
   }
   return {
-    stock: ops.stock.map(({ sku, name, kind, quantity, archived }) => ({ sku, name, kind, quantity, archived })),
+    stock: ops.stock.map(({ sku, name, kind, quantity, archived, conditionCounts }) => ({ sku, name, kind, quantity, archived, conditionCounts })),
     recipes: structuredClone(ops.recipes),
     holds: ops.reservations
       .filter((hold) => hold.phase !== 'released')
