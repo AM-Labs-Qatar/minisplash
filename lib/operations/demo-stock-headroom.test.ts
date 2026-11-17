@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyDemoStockHeadroom, seedCatalogStock } from '/Users/abu/Desktop/Coding/minisplash/lib/operations/catalog-stock';
-import { freshState, availability, today } from '/Users/abu/Desktop/Coding/minisplash/lib/domain/booking';
-import { toPublicWarehouse } from '/Users/abu/Desktop/Coding/minisplash/lib/operations/booking-stock';
+import { applyDemoStockHeadroom, seedCatalogStock } from './catalog-stock';
+import { freshState, availability, today } from '../domain/booking';
+import type { ClubState } from '../infrastructure/store/types';
+import { toPublicWarehouse } from './booking-stock';
 
 describe('demo stock headroom', () => {
   it('makes future dates available after seeding plus demo headroom', () => {
-    const state = freshState();
+    const state: ClubState = freshState();
     seedCatalogStock(state);
     expect(applyDemoStockHeadroom(state)).toBe(true);
     state.warehouse = toPublicWarehouse(state.operations, state.bookings);
@@ -14,3 +15,4 @@ describe('demo stock headroom', () => {
     expect(availability(state, date)).toBe('Available');
   });
 });
+

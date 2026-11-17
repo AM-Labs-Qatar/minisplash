@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from '../domain/booking';
+import type { ClubState } from '../infrastructure/store/types';
 import { expandSources } from './booking-stock';
 import { seedCatalogStock } from './catalog-stock';
 
 describe('package stock summary', () => {
   it('always-reserved stock for Mini Play includes the full fixed lineup, not only Ball Pit', () => {
-    const state = freshState();
+    const state: ClubState = freshState();
     seedCatalogStock(state);
     const ops = state.operations!;
     const mini = state.packages.find((pkg) => pkg.id === 'mini')!;
@@ -22,3 +23,4 @@ describe('package stock summary', () => {
     expect(names.length).toBeGreaterThan(10);
   });
 });
+
