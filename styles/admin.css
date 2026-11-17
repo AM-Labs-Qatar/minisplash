@@ -65,9 +65,16 @@
 .calendar-day-bookings a span{grid-column:1;font-size:.82rem}
 .calendar-day-bookings a small{grid-column:2;grid-row:1}
 
-.staff-workspace.staff-workspace{display:block}
+.staff-workspace.staff-workspace{
+  display:block;
+  padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.staff-login{
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 .staff-workspace .staff-desktop-sidebar{display:none}
-.staff-workspace .staff-topbar{background:#fffdf6;border-bottom:1px solid var(--line)}
+.staff-workspace .staff-topbar{padding-top:env(safe-area-inset-top);background:#fffdf6;border-bottom:1px solid var(--line)}
 .staff-workspace .staff-topbar-inner{display:flex;align-items:center;gap:12px;min-height:64px;padding:0 24px}
 .staff-workspace .staff-brand{display:inline-flex;align-items:center;gap:10px;width:fit-content;text-decoration:none;line-height:1.2;font-size:.95rem;font-weight:800}
 .staff-workspace .staff-brand img{width:43px;height:auto;flex:none}
@@ -93,6 +100,7 @@
 }
 body:has(.staff-menu[open]){overflow:hidden}
 .staff-workspace .staff-menu-content{display:flex;flex-direction:column;gap:16px;min-height:100%;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.staff-workspace .staff-menu .staff-menu-content{padding-left:max(16px,env(safe-area-inset-left))}
 .staff-workspace .staff-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .staff-workspace .staff-menu-links{display:grid;gap:4px}
 .staff-workspace .staff-menu-links a,.staff-workspace .staff-menu-footer>a{display:flex;align-items:center;gap:10px;min-height:44px;padding:7px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-weight:500}
