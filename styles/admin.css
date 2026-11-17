@@ -288,3 +288,10 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
   .inventory-usage-log td::before{content:attr(data-label);display:block;font-size:.72rem;color:#52675c;font-weight:700}
   .inventory-usage-log td:last-child{grid-column:1/-1}
 }
+
+.batch-camera{max-width:640px;margin:8px 0}
+.batch-camera video{display:block;width:100%;max-height:340px;background:#17221f;border-radius:8px;object-fit:contain;margin-bottom:8px}
+.batch-camera video[hidden]{display:none}
+.photo-batch-help{margin:5px 0;font-size:.85rem}
+.photo-batch-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr))}
+.photo-batch-gallery img{height:100px;object-fit:contain;background:#f3f6f4}
