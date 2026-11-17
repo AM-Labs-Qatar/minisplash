@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 
 const MAX_PHOTOS = 6;
 
@@ -85,6 +85,8 @@ function BatchCamera({ count, onCapture, onClose }: {
 
 export function PhotoField({ label, multiple = false, required = false }: { label: string; multiple?: boolean; required?: boolean }) {
   const [photos, setPhotos] = useState<string[]>([]);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const sourcesId = useId();
   const [cameraOpen, setCameraOpen] = useState(false);
   const [status, setStatus] = useState('');
   const preparing = useRef(false);
@@ -140,15 +142,22 @@ export function PhotoField({ label, multiple = false, required = false }: { labe
 
   return <fieldset className="photo-picker">
     <legend>{label}</legend>
+    {multiple && !cameraOpen && <button type="button" className="button small light" aria-expanded={sourcesOpen}
+      aria-controls={sourcesId} disabled={photos.length >= MAX_PHOTOS}
+      onClick={() => { if (!preparing.current) setSourcesOpen(open => !open); }}>Add photos</button>}
+    <div id={sourcesId} hidden={multiple && (!sourcesOpen || cameraOpen)}>
     <div className="photo-picker-actions">
-      <label className="button small light">{multiple ? 'Add photos' : 'Choose from Photos'}
-        <input ref={busyInput} aria-required={required || undefined} type="file" accept="image/*" multiple={multiple} onChange={event => void addPhotos(event)} />
+      <label className="button small light">Choose from Photos
+        <input ref={busyInput} aria-required={required || undefined} type="file" accept="image/*" multiple={multiple} onChange={event => {
+          void addPhotos(event).finally(() => setSourcesOpen(false));
+        }} />
       </label>
-      {multiple && !cameraOpen && photos.length < MAX_PHOTOS && <button type="button" className="button small light"
-        onClick={() => { if (!preparing.current) setCameraOpen(true); }}>Open camera</button>}
+      {multiple && <button type="button" className="button small light"
+        onClick={() => { if (!preparing.current) { setSourcesOpen(false); setCameraOpen(true); } }}>Take photos</button>}
+    </div>
     </div>
     {cameraOpen && <BatchCamera count={photos.length} onCapture={capturePhoto} onClose={() => setCameraOpen(false)} />}
-    {multiple && <p className="muted photo-batch-help">Review your photos below. The photos you keep upload together when you save.</p>}
+    {multiple && photos.length > 0 && <p className="muted photo-batch-help">Review your photos. They upload together when you save.</p>}
     {photos.length > 0 && <div className={multiple ? "photo-gallery photo-batch-gallery" : "photo-gallery"}>{photos.map((jpeg, index) => <div key={index}>
       <input type="hidden" name="photo" value={jpeg} />
       <img src={`data:image/jpeg;base64,${jpeg}`} alt={`Selected photo ${index + 1}`} />

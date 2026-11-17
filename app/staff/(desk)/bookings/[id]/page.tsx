@@ -11,6 +11,7 @@ import { SearchableItems } from '../../item-search';
 import { PhotoField } from '../../photo-field';
 import { BookingPhotoGallery } from './photo-gallery';
 import { ScheduleFields } from './schedule-fields';
+import { PackingProgress } from './packing-progress';
 import { PackingChecklist } from './packing-checklist';
 import { bookingNextAction } from '../next-action';
 import { StatusChip } from '../status-chip';
@@ -150,6 +151,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             </li>;
           })}
         </ol>}
+        <PackingProgress packing={next === 'packed'} deliveredNext={next === 'delivered'}>
         {next === 'packed' && hold && <PackingChecklist
           key={JSON.stringify(hold.items)}
           bookingId={id}
@@ -161,22 +163,17 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           label={next === 'delivered' ? 'Mark delivered · record arrival' : 'Mark collected'}>
           <input type="hidden" name="phase" value={next} />
         </OperationForm>}
+        </PackingProgress>
         {onsite && <OperationForm key={onsite} id={randomUUID()} version={version} bookingId={id} operation="onsite" label={`Record ${onsiteLabels[onsite].toLowerCase()}`}>
           <input type="hidden" name="step" value={onsite} />
           <PhotoField multiple label={`${onsiteLabels[onsite]} photos (optional)`} />
         </OperationForm>}
         {!!hold?.items.length && next !== 'packed' && <details>
-          <summary>{hold.phase === 'reserved' ? 'Reserved items' : 'Packing checklist'} ({hold.items.length})</summary>
+          <summary>{hold.phase === 'reserved' ? 'Reserved items' : 'Packed items'} ({hold.items.length})</summary>
           <SearchableItems rows={hold.items.map(row => ({
             id: row.sku,
             text: `${stockName(row.sku)} ${row.sku}`,
-            content: hold.phase === 'reserved' ? <p>{stockName(row.sku)} <b>× {row.quantity}</b></p> : (
-              <label className="packing-item">
-                <input type="checkbox" checked disabled />
-                <span>{stockName(row.sku)}</span>
-                <strong>× {row.quantity}</strong>
-              </label>
-            ),
+            content: <p>{stockName(row.sku)} <strong>× {row.quantity}</strong></p>,
           }))} />
         </details>}
         {hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
