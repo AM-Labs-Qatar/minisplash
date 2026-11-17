@@ -130,7 +130,7 @@ export function syncChairStock(state: ClubState): boolean {
     changed = true;
   }
 
-  function convert(items: Quantity[]): Quantity[] {
+  const convert = (items: Quantity[]): Quantity[] => {
     if (!items.some(row => legacySkus.has(row.sku))) return items;
     const updated = items.filter(row => row.sku !== chairSku && !legacySkus.has(row.sku));
     const quantity = items.reduce((total, row) => {
@@ -140,7 +140,7 @@ export function syncChairStock(state: ClubState): boolean {
     if (quantity) updated.push({ sku: chairSku, quantity });
     changed = true;
     return updated;
-  }
+  };
 
   for (const hold of ops.reservations) {
     if (hold.phase !== 'returned' && hold.phase !== 'released') hold.items = convert(hold.items);
