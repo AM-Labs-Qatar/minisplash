@@ -1,3 +1,5 @@
+import { parseIsoDate } from '../domain/booking';
+import { qatarLocalToUtcIso } from '../domain/qatar-time';
 import { onsiteSteps, type OnsiteStep } from './evidence';
 import type { Operation } from './commands';
 import type { Quantity, StockKind } from './model';
@@ -13,6 +15,14 @@ export function readOperation(form: FormData): Operation {
     requireCondition(sku && quantity && extra === undefined, 'Enter each stock line as SKU, quantity.');
     return { sku: sku.toUpperCase(), quantity: Number(quantity) };
   });
+  const scheduleTime = (name: string, label: string) => {
+    if (!form.has(`${name}Date`) && !form.has(`${name}Time`)) return get(name);
+    const date = get(`${name}Date`);
+    const time = get(`${name}Time`);
+    requireCondition(parseIsoDate(date) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time),
+      `Enter a valid date and time for ${label}.`);
+    return qatarLocalToUtcIso(date, time);
+  };
   switch (get('operation')) {
     case 'assign-crew': return { id, type: 'assign-crew', bookingId, supervisors: form.getAll('supervisor').map(String), setup: form.getAll('setupMember').map(String) };
     case 'condition': return { id, type: 'condition', sku: get('sku').toUpperCase(), counts: { damaged: number('damaged'), repair: number('repair'), retired: number('retired') } };
@@ -30,7 +40,7 @@ export function readOperation(form: FormData): Operation {
     case 'buffers': return { id, type: 'buffers', setup: number('setup'), turnaround: number('turnaround') };
     case 'recipe': return { id, type: 'recipe', source: get('source'), items: form.has('mappingRows') ? mappingRows(form) : quantities() };
     case 'resolve': return { id, type: 'resolve', exceptionId: get('exceptionId'), reason: get('reason'), retire: get('resolution') === 'retire' };
-    case 'schedule': return { id, type: 'schedule', bookingId, schedule: { eventTime: get('eventTime'), delivery: get('delivery'), collection: get('collection') }, items: get('manual') === 'yes' ? quantities() : undefined, recalculate: get('manual') === 'mapping' };
+    case 'schedule': return { id, type: 'schedule', bookingId, schedule: { eventTime: scheduleTime('eventTime', 'Party starts'), delivery: scheduleTime('delivery', 'Delivery'), collection: scheduleTime('collection', 'Collection') }, items: get('manual') === 'yes' ? quantities() : undefined, recalculate: get('manual') === 'mapping' };
     case 'confirm': return { id, type: 'confirm', bookingId };
     case 'cancel': return { id, type: 'cancel', bookingId };
     case 'complete': return { id, type: 'complete', bookingId };

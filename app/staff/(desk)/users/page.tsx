@@ -18,6 +18,6 @@ export default async function UsersPage() {
         <StaffAccountForm version={version} user={user} />
       </RecordDialog>)}
     </section>
-    <details className="panel"><summary>Account and assignment activity</summary><ul className="ops-list">{state.operations?.activity.filter(row => row.text.includes('staff account') || row.text.includes('booking team')).slice(-30).reverse().map(row => <li key={row.id}>{row.text}<br /><small>{row.actor} · {formatQatarDateTime(row.at)}</small></li>)}</ul></details>
+    <details className="panel"><summary>Activity</summary><ul className="ops-list">{state.operations?.activity.filter(row => row.text.includes('staff account') || row.text.includes('booking team')).slice(-30).reverse().map(row => <li key={row.id}>{row.text}<br /><small>{row.actor} · {formatQatarDateTime(row.at)}</small></li>)}</ul></details>
   </div>;
 }

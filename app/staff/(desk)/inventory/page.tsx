@@ -7,6 +7,7 @@ import { emptyOperations } from '../../../../lib/operations/model';
 import { inventoryCategories } from '../../../../lib/operations/inventory-categories';
 import { availableStock } from '../../../../lib/operations/stock';
 import { loadStaffDesk } from '../actions';
+import { RecordDialog } from '../record-dialog';
 import { OperationForm } from '../operation-form';
 import { InventoryUsage } from './usage';
 import { ConditionFields } from './condition-fields';
@@ -64,7 +65,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <h1>{view === 'low' && active === 'stock' ? 'Supplies running low' : 'Inventory'}</h1>
       <a className="button small light" href="/staff/inventory/export" download>Export Excel</a>
     </div>
-    <nav className="inventory-jump inventory-tabs" aria-label="Inventory sections">{sections.map(([id, label]) => <a key={id} aria-current={active === id ? 'page' : undefined} href={id === 'stock' ? '/staff/inventory' : `/staff/inventory?section=${id}`}>{label}</a>)}</nav>
+    <nav className="inventory-jump inventory-tabs inventory-section-tabs" aria-label="Inventory sections">{sections.map(([id, label]) => <a key={id} aria-current={active === id ? 'page' : undefined} href={id === 'stock' ? '/staff/inventory' : `/staff/inventory?section=${id}`}>{label}</a>)}</nav>
     {focusedStock && <p><a href={active === 'issues' ? '/staff/inventory?section=issues' : '/staff/inventory'}>Show all items</a> · {itemLabel(focusedStock.name)}</p>}
     {view === 'low' && active === 'stock'  && <a className="crumb" href="/staff/inventory">Show all stock</a>}
     {active === 'stock' && <section id="stock-items" className="panel inventory-section">
@@ -109,29 +110,30 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         </nav>
         <div className="inventory-report">
           {conditionRows.map(({ item, counts, held, totals }) =>
-            <details className="ops-ledger" key={item.sku} open={focusedStock?.sku === item.sku || undefined}>
-              <summary>{itemLabel(item.name)} <small>· {item.quantity} total · {Math.max(0, available(item))} free now</small>
+            <RecordDialog key={item.sku} title={itemLabel(item.name)} className="condition-record"
+              trigger={<>
+                <span className="condition-record-name"><strong>{itemLabel(item.name)}</strong><small>{item.sku} · {Math.max(0, available(item))} available</small></span>
                 <span className="inventory-badges">{conditionFilters.slice(1).map(([key, label]) =>
                   key !== 'all' && (key !== 'missing' || totals.missing > 0) &&
                   <span className="inventory-category" data-condition={key} key={key}>{totals[key]} {label}</span>
                 )}</span>
-              </summary>
-              <OperationForm version={version} id={randomUUID()} operation="condition" label="Save condition">
+                <span aria-hidden="true" className="condition-record-arrow">›</span>
+              </>}>
+              <OperationForm key={version} version={version} id={randomUUID()} operation="condition" label="Save condition">
                 <input type="hidden" name="sku" value={item.sku} />
-                {!!held && <p>{held} held for return reports. Resolve those in the section below.</p>}
-                <ConditionFields key={`${item.sku}:${version}`} total={item.quantity} held={held} initial={counts} />
+                {!!held && <p className="muted">{held} held for return reports.</p>}
+                <ConditionFields total={item.quantity} held={held} initial={counts} />
               </OperationForm>
-            </details>
+            </RecordDialog>
           )}
           {conditionRows.length === 0 && <p className="empty">No stock under this condition.</p>}
         </div>
-        <h3>Items flagged after a booking</h3>
-        <p>Units reported damaged or missing after a booking stay unavailable until staff resolve the report here. Open a report to see its booking and choose what happens to the units.</p>
-        {!openIssues.length && <p className="empty">No open return reports.</p>}
-        {openIssues.map(issue => <details className="ops-ledger" key={issue.id}><summary>{stockBySku.get(issue.sku) ?? issue.sku} × {issue.quantity} · {issue.kind}</summary>
-          <a href={`/staff/bookings/${issue.bookingId}`}>{issue.bookingId}</a>
-          <OperationForm version={version} id={randomUUID()} operation="resolve" label="Resolve issue"><input type="hidden" name="exceptionId" value={issue.id} /><label className="field">What should happen?<select name="resolution"><option value="ready">Make available again</option><option value="retire">{issue.kind === 'damaged' ? 'Retire and keep in stock' : 'Remove missing units from stock'}</option></select></label><label className="field">Reason<input name="reason" required maxLength={160} /></label></OperationForm>
-        </details>)}
+        {openIssues.map(issue => {
+          const label = `${stockBySku.get(issue.sku) ?? issue.sku} × ${issue.quantity} · ${issue.kind}`;
+          return <RecordDialog key={issue.id} className="condition-record" title={label} trigger={<><strong>{label}</strong><span aria-hidden="true" className="condition-record-arrow">›</span></>}>
+          <OperationForm version={version} id={randomUUID()} operation="resolve" label="Resolve issue"><a href={`/staff/bookings/${issue.bookingId}`}>{issue.bookingId}</a><input type="hidden" name="exceptionId" value={issue.id} /><label className="field">What should happen?<select name="resolution"><option value="ready">Make available again</option><option value="retire">{issue.kind === 'damaged' ? 'Retire and keep in stock' : 'Remove missing units from stock'}</option></select></label><label className="field">Reason<input name="reason" required maxLength={160} /></label></OperationForm>
+          </RecordDialog>;
+        })}
       </section>}
       {active === 'history' && <section id="stock-history" className="panel inventory-section"><h2>Stock history</h2>
         {!ops.movements.length && <p className="empty">No stock changes recorded yet.</p>}

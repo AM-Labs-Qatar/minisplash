@@ -5,6 +5,7 @@ import { daySnapshot } from '../infrastructure/store/commands';
 import {
   StaleVersionError,
   StoreError,
+  type AdminRequest,
   type AvailabilityRequest,
   type ClubState,
   type ClubStore,
@@ -49,6 +50,7 @@ export type PackageEdit = {
   highlight?: string;
   benefits?: string[];
   coverItem?: string;
+  coverPhoto?: string | null;
 };
 
 export type CustomEdit = {
@@ -61,11 +63,6 @@ export type CustomEdit = {
   outside: number;
   games: number;
   chair: number;
-};
-
-type AdminPatch = {
-  packages: ClubState['packages'];
-  custom: ClubState['custom'];
 };
 
 function demoDraft(index: number, area: string, overrides: Record<string, string[]>): Record<string, string[]> {
@@ -391,7 +388,11 @@ export async function createPackage(store: ClubStore, version: number, edit: Omi
     }
     const no = Math.max(0, ...state.packages.map(pkg => Number(pkg.no) || 0)) + 1;
     const draft = { ...blankPackage(String(no).padStart(2, '0')), id };
-    return { packages: patchPackage([...state.packages, draft], { ...edit, id }), custom: state.custom };
+    return {
+      packages: patchPackage([...state.packages, draft], { ...edit, id }),
+      custom: state.custom,
+      coverPhoto: edit.coverPhoto === undefined ? undefined : { packageId: id, jpeg: edit.coverPhoto },
+    };
   });
 }
 
@@ -399,6 +400,7 @@ export async function savePackageEdit(store: ClubStore, version: number, edit: P
   return commitAdmin(store, version, (state) => ({
     packages: patchPackage(state.packages, edit),
     custom: state.custom,
+    coverPhoto: edit.coverPhoto === undefined ? undefined : { packageId: edit.id, jpeg: edit.coverPhoto },
   }));
 }
 
@@ -425,7 +427,7 @@ export async function saveAvailabilityChanges(
 async function commitAdmin(
   store: ClubStore,
   version: number,
-  change: (state: ClubState) => AdminPatch,
+  change: (state: ClubState) => AdminRequest,
 ): Promise<DeskResult> {
   let loaded;
   try {
@@ -434,17 +436,14 @@ async function commitAdmin(
     return fail(error);
   }
   if (loaded.version !== version) return { ok: false, status: 409, message: DASHBOARD_CONFLICT };
-  let patch: AdminPatch;
+  let patch: AdminRequest;
   try {
     patch = change(loaded.state);
   } catch (error) {
     return fail(error);
   }
   try {
-    const saved = await store.updateAdmin(version, {
-      packages: patch.packages,
-      custom: patch.custom,
-    });
+    const saved = await store.updateAdmin(version, patch);
     return { ok: true, version: saved.version };
   } catch (error) {
     if (error instanceof StaleVersionError) return { ok: false, status: 409, message: DASHBOARD_CONFLICT };

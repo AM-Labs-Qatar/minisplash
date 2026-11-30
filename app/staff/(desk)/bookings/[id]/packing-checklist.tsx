@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { OperationForm } from '../../operation-form';
-import { SearchableItems } from '../../item-search';
 
 type PackingItem = { sku: string; name: string; quantity: number };
 
@@ -21,10 +20,8 @@ export function PackingChecklist({ bookingId, operationId, version, items }: {
       <fieldset className="packing-checklist">
         <legend>Packing checklist</legend>
         <p className="muted" role="status">{count} of {items.length} checked</p>
-        <SearchableItems label="Search packing items" rows={items.map(item => ({
-          id: item.sku,
-          text: `${item.name} ${item.sku}`,
-          content: <label className="packing-item">
+        <div className="packing-items">
+          {items.map(item => <label className="packing-item" key={item.sku}>
             <input type="checkbox" name="packedSku" value={item.sku} checked={checked.has(item.sku)} onChange={event => {
               const selected = event.currentTarget.checked;
               setChecked(previous => {
@@ -36,8 +33,8 @@ export function PackingChecklist({ bookingId, operationId, version, items }: {
             }} />
             <span>{item.name}</span>
             <strong>× {item.quantity}</strong>
-          </label>,
-        }))} />
+          </label>)}
+        </div>
       </fieldset>
     </OperationForm>
   );

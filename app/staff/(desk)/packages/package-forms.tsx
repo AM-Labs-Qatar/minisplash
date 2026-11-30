@@ -33,7 +33,6 @@ export function PackageForm({
     packageRecommendations(pkg),
   );
   const [hidden, setHidden] = useState(Boolean(pkg.hidden));
-  const [cover, setCover] = useState(pkg.coverItem ?? "");
   const [addonQuery, setAddonQuery] = useState('');
   const [groups, setGroups] = useState(pkg.groups);
   const existingItems = [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)];
@@ -83,7 +82,7 @@ export function PackageForm({
           <label className="field">Highlight (optional)
             <input name="highlight" defaultValue={pkg.highlight} maxLength={65} />
           </label>
-          <CoverPicker value={cover} onChange={setCover} options={coverOptions} />
+          <CoverPicker pkg={pkg} options={coverOptions} />
         </section>
 
         {pkg.id === 'custom' ? (

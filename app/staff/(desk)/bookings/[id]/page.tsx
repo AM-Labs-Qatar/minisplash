@@ -54,7 +54,6 @@ export default async function BookingDetail({ params, searchParams }: { params: 
     />
   );
   const stockName = (sku: string) => ops.stock.find(item => item.sku === sku)?.name ?? sku;
-  const currentItems = hold?.items ?? booking.inventoryOverride;
   const filters = bookingFilters(await searchParams);
   const query = bookingQuery(filters);
   const allRows = state.bookings.filter(order => assignedTo(order, principal)).map(order => bookingRow(state.packages, order, ops, today()));
@@ -148,10 +147,6 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {canEdit && <>
           <OperationForm key={version} id={randomUUID()} version={version} bookingId={id} operation="schedule" label="Save schedule">
             <ScheduleFields date={booking.date} eventTime={booking.eventTime} schedule={schedule} />
-            <details><summary>Stock quantity options</summary><div className="field-grid">
-              <label className="field">Stock quantities<select name="manual" defaultValue={booking.inventoryOverride ? 'yes' : 'no'}><option value="no">Keep current quantities</option><option value="mapping">Recalculate from stock mappings</option><option value="yes">Use quantities below</option></select></label>
-              <label className="field full">Manual stock quantities, one SKU and quantity per line<textarea name="quantities" rows={3} placeholder="SLIDE-01, 1" defaultValue={currentItems?.map(row => `${row.sku}, ${row.quantity}`).join('\n')} /></label>
-            </div></details>
           </OperationForm>
           {booking.status === 'Requested' && schedule && !awaitingPayment && <OperationForm version={version} id={randomUUID()} bookingId={id} operation="confirm" label="Confirm and reserve stock" />}
         </>}
@@ -192,11 +187,11 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         </OperationForm>}
         {!!hold?.items.length && next !== 'packed' && <details>
           <summary>{hold.phase === 'reserved' ? 'Reserved items' : 'Packed items'} ({hold.items.length})</summary>
-          <SearchableItems rows={hold.items.map(row => ({
-            id: row.sku,
-            text: `${stockName(row.sku)} ${row.sku}`,
-            content: <p>{stockName(row.sku)} <strong>× {row.quantity}</strong></p>,
-          }))} />
+          <ul className="booking-packed-items">
+            {hold.items.map(({ sku, quantity }) => (
+              <li key={sku}><span>{stockName(sku)}</span><strong>× {quantity}</strong></li>
+            ))}
+          </ul>
         </details>}
         {setup && hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
           <SearchableItems label="Search return items" rows={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => ({

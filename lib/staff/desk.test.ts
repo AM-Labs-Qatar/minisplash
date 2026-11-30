@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { availability, bookingQuote, today } from '../domain/booking';
 import { quoteState } from '../booking/wizard';
+import { packageCover, packageCoverFor } from '../marketing/landing';
+import { inventoryImagePath } from '../operations/evidence';
 
 import { createMemoryStore } from '../infrastructure/store/memory-store';
 import { publicState, type BookingRequest } from '../infrastructure/store/types';
@@ -231,4 +233,39 @@ it('publishes inventory images and enforces staff-defined package choices in the
   const required = quoteState(publicState((await store.load()).state));
   expect(bookingQuote(required.packages.find(item => item.id === 'mini')!, required, {}, futureDate()).errors)
     .toContain('Choose exactly 1 for Tunnels.');
+});
+
+it('uploads, replaces and resets a package cover in the package save transaction', async () => {
+  const store = createMemoryStore();
+  try {
+    const before = await store.load();
+    const pkg = before.state.packages.find(item => item.id === 'mini')!;
+    const groups = Object.fromEntries(pkg.groups.map(group => [group.id, group.options]));
+    const edit = { ...pkg, hidden: Boolean(pkg.hidden), groups };
+    const jpeg = '/9j/2Q==';
+    expect(packageCoverFor(pkg)).toBe(packageCover(pkg.art));
+
+    expect(await savePackageEdit(store, before.version, { ...edit, coverPhoto: jpeg })).toMatchObject({ ok: true });
+    const first = await store.load();
+    const firstCover = publicState(first.state).packages.find(item => item.id === pkg.id)!;
+    expect(firstCover.coverImageId).toBeDefined();
+    expect(packageCoverFor(firstCover)).toBe(inventoryImagePath(firstCover.coverImageId!));
+    await expect(store.getInventoryPhoto(firstCover.coverImageId!)).resolves.toBe(jpeg);
+
+    expect(await savePackageEdit(store, first.version, { ...edit, coverPhoto: 'invalid' })).toMatchObject({ ok: false });
+    expect(await store.load()).toEqual(first);
+    expect(await savePackageEdit(store, first.version, { ...edit, coverPhoto: jpeg })).toMatchObject({ ok: true });
+    const second = await store.load();
+    const secondCover = second.state.packages.find(item => item.id === pkg.id)!.coverImageId!;
+    expect(secondCover).not.toBe(firstCover.coverImageId);
+    await expect(store.getInventoryPhoto(firstCover.coverImageId!)).resolves.toBeNull();
+    await expect(store.getInventoryPhoto(secondCover)).resolves.toBe(jpeg);
+
+    expect(await savePackageEdit(store, second.version, { ...edit, coverPhoto: null })).toMatchObject({ ok: true });
+    const reset = (await store.load()).state.packages.find(item => item.id === pkg.id)!;
+    expect(packageCoverFor(reset)).toBe(packageCover(pkg.art));
+    await expect(store.getInventoryPhoto(secondCover)).resolves.toBeNull();
+  } finally {
+    store.close();
+  }
 });

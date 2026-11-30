@@ -182,6 +182,22 @@ describe('billing', () => {
 });
 
 describe('fulfillment', () => {
+  it('names the invalid schedule field and preserves the booking', () => withStore(async store => {
+    await seedStock(store);
+    await checkout(store, bookingA, 10);
+    const before = await store.load();
+    for (const [field, label] of [
+      ['eventTime', 'Party starts'],
+      ['delivery', 'Delivery'],
+      ['collection', 'Collection'],
+    ] as const) {
+      await expect(run(store, {
+        type: 'schedule', bookingId: bookingA, schedule: { ...schedule(10), [field]: '' },
+      })).rejects.toThrow(`Enter a valid date and time for ${label}.`);
+    }
+    expect(await store.load()).toEqual(before);
+  }));
+
   it('reserves the last shared unit only once and leaves a conflicting confirmed reschedule unchanged', () => withStore(async (store, url) => {
     await checkout(store, bookingA, 10);
     await checkout(store, bookingB, 11);

@@ -103,6 +103,7 @@ export type PartyPackage = {
   groups: { id: string; item: string; name: string; min: number; max: number; options: string[] }[];
   benefits?: string[];
   coverItem?: string;
+  coverImageId?: string;
   offerPrice?: number;
   hidden?: boolean;
   recommendedAddons?: string[];

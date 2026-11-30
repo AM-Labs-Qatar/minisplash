@@ -1,4 +1,5 @@
-import { customChoiceGroups, packageOffer, type CustomMenu } from '../domain/catalog';
+import { inventoryImagePath } from '../operations/evidence';
+import { customChoiceGroups, packageOffer, type CustomMenu, type PartyPackage } from '../domain/catalog';
 import { formatQar } from '../booking/wizard';
 import type { AppLocale } from '../i18n/config';
 import { messages, t } from '../i18n/messages';
@@ -54,12 +55,17 @@ export function landingModel(state: PublicClubState, locale: AppLocale = 'en'): 
         regularPrice: offer !== undefined ? formatQar(pkg.price!) : undefined,
         insurance: formatQar(pkg.insurance),
         art: pkg.art,
-        image: packageCover(pkg.art, pkg.coverItem ? state.itemImages?.[pkg.coverItem] : undefined),
+        image: packageCoverFor(pkg, state.itemImages),
         href: withLocale(`/book/${pkg.id}`, locale),
         action: pkg.id === 'custom' ? landing.buildParty : landing.viewBook,
       };
     }),
   };
+}
+
+export function packageCoverFor(pkg: PartyPackage, itemImages?: Record<string, string>): string {
+  const image = pkg.coverImageId ? inventoryImagePath(pkg.coverImageId) : pkg.coverItem ? itemImages?.[pkg.coverItem] : undefined;
+  return packageCover(pkg.art, image);
 }
 
 export function packageCover(art: string, image?: string): string {

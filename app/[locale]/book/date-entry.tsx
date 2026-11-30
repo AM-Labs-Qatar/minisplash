@@ -9,7 +9,7 @@ import { messages, t } from '../../../lib/i18n/messages';
 import { withLocale } from '../../../lib/i18n/path';
 import { catalogLabel } from '../../../lib/i18n/catalog';
 import { packageKindLabel } from '../../../lib/i18n/wizard-display';
-import { packageCover } from '../../../lib/marketing/landing';
+import { packageCoverFor } from '../../../lib/marketing/landing';
 
 export function DateEntry({ state, locale }: { state: AppState; locale: AppLocale }) {
   const [date, setDate] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function DateEntry({ state, locale }: { state: AppState; locale: AppLocal
       <div className="package-picker">{state.packages.filter(pkg => !pkg.hidden).map(pkg => {
         const unavailable = bookingQuote(pkg, state, {}, date).errors.some(error => error.includes('unavailable for your date'));
         const summary = <>
-          <img src={packageCover(pkg.art, pkg.coverItem ? state.itemImages?.[pkg.coverItem] : undefined)} alt="" />
+          <img src={packageCoverFor(pkg, state.itemImages)} alt="" />
           <small>{packageKindLabel(locale, pkg)}</small>
           <b>{catalogLabel(locale, pkg.name)}</b><PackagePrice packageInfo={pkg} locale={locale} />
         </>;

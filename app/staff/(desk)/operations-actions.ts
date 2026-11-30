@@ -8,6 +8,7 @@ import { assertOperationAccess } from '../../../lib/staff/roles';
 import { requireOperationsStaff } from '../../../lib/operations/access';
 import type { Operation } from '../../../lib/operations/commands';
 import { readOperation } from '../../../lib/operations/form';
+import { validateSchedule } from '../../../lib/operations/fulfillment';
 import { refundCardPayment } from '../../../lib/payments/settle';
 import { StoreError } from '../../../lib/infrastructure/store/types';
 import type { DeskFormState } from './actions';
@@ -19,6 +20,7 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
     const command = readOperation(form);
     assertOperationAccess(principal, command, (await store.load()).state);
     enforceWritePermission(command);
+    if (command.type === 'schedule') validateSchedule(command.schedule);
     let photo: string | string[] | undefined;
     if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {
       const photos = form.getAll('photo').filter(Boolean);
@@ -67,9 +69,16 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
     if ('bookingId' in command && command.bookingId) revalidatePath(`/staff/bookings/${command.bookingId}`);
     savedDetails = command.type === 'stock-details';
   } catch (error) {
-    if (error instanceof StoreError) return { ok: false, status: error.status, message: error.message };
+    // The shared store can outlive a reload of this server action in development.
+    if (error instanceof Error && error.name === 'StaleVersionError') {
+      return { ok: false, status: 409, message: 'The workspace changed while this form was open. Reload the page, review the latest details, and submit again.' };
+    }
+    if (error instanceof Error && error.name === 'StoreError' && 'status' in error &&
+      typeof error.status === 'number' && error.status >= 400 && error.status < 500) {
+      return { ok: false, status: error.status, message: error.message };
+    }
     console.error('Mini Splash staff operation failed', error instanceof Error ? error.name : 'Unknown error');
-    return { ok: false, status: 400, message: 'The action could not be saved. Review the form and try again.' };
+    return { ok: false, status: 500, message: 'The server could not finish saving. Reload and check whether your change was saved. If it is missing, try again. If the error returns, contact your workspace administrator.' };
   }
   if (savedDetails) redirect('/staff/inventory#stock-items');
   return { ok: true, message: 'Saved.' };

@@ -57,6 +57,7 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
     options: groups[key] ?? [],
     item: '',
   })) : undefined;
+  const coverPhoto = form.get('photo');
   const edit: PackageEdit = {
       id,
       name: String(form.get('name') ?? ''),
@@ -73,6 +74,7 @@ export async function savePackageAction(_previous: DeskFormState, form: FormData
       highlight: String(form.get('highlight') ?? ''),
       benefits: form.has('benefitsEditor') ? form.getAll('benefits').map(String) : undefined,
       coverItem: String(form.get('coverItem') ?? ''),
+      coverPhoto: typeof coverPhoto === 'string' && coverPhoto ? coverPhoto : form.has('replaceCover') ? null : undefined,
   };
   const store = sharedClubStore();
   if (creating) {

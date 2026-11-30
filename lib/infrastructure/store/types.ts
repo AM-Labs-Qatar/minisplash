@@ -97,6 +97,7 @@ export type AvailabilityRequest = {
 export type AdminRequest = {
   packages: ClubState['packages'];
   custom: ClubState['custom'];
+  coverPhoto?: { packageId: string; jpeg: string | null };
 };
 
 export type StaffSessionRow = {

@@ -1,6 +1,6 @@
 import { assertOperationAccess, type StaffIdentity } from '../../staff/roles';
 import { bookingPhotoId, inventoryImagePath } from '../../operations/evidence';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { applySummerCatalog } from '../../operations/summer-catalog';
 import { seedCatalogStock, syncChairStock } from '../../operations/catalog-stock';
 import { applyOperation } from '../../operations/commands';
@@ -128,7 +128,31 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
       return typeof row?.jpeg === 'string' ? row.jpeg : null;
     },
     async updateAdmin(expectedVersion: number, input: AdminRequest): Promise<ClubSnapshot> {
-      return replace(expectedVersion, (state) => applyAdmin(state, input));
+      const cover = input.coverPhoto;
+      return replace(expectedVersion, state => applyAdmin(state, input), cover && (async (tx, current, next) => {
+        const index = next.packages.findIndex(row => row.id === cover.packageId);
+        const existing = next.packages[index];
+        if (!existing) throw new StoreError('Package not found.', 404);
+        const pkg = { ...existing };
+        const previous = current.packages.find(row => row.id === cover.packageId)?.coverImageId;
+
+        if (cover.jpeg !== null) {
+          const raw = cover.jpeg;
+          if (raw.length > 340_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+            throw new StoreError('Choose a smaller JPEG cover image.', 400);
+          }
+          const jpeg = Buffer.from(raw, 'base64');
+          if (jpeg.length < 4 || jpeg[0] !== 255 || jpeg[1] !== 216 || jpeg.at(-2) !== 255 || jpeg.at(-1) !== 217) {
+            throw new StoreError('Choose a valid cover image.', 400);
+          }
+          pkg.coverImageId = randomUUID();
+          await tx.run('INSERT INTO inventory_photo (id, jpeg) VALUES (?, ?)', [pkg.coverImageId, raw]);
+        } else {
+          delete pkg.coverImageId;
+        }
+        if (previous) await tx.run('DELETE FROM inventory_photo WHERE id = ?', [previous]);
+        next.packages = next.packages.map((row, position) => position === index ? pkg : row);
+      }));
     },
     async putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void> {
       assertSessionHash(tokenHash);
@@ -206,12 +230,17 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     },
   };
 
-  async function replace(expectedVersion: number, change: (state: ClubState) => ClubState): Promise<ClubSnapshot> {
+  async function replace(
+    expectedVersion: number,
+    change: (state: ClubState) => ClubState,
+    updateRelated?: (tx: SqlTx, current: ClubState, next: ClubState) => Promise<void>,
+  ): Promise<ClubSnapshot> {
     assertVersion(expectedVersion);
     return inTx(async (tx) => {
       const current = await readOrSeed(tx);
       if (current.version !== expectedVersion) throw new StaleVersionError();
       const next = change(current.state);
+      await updateRelated?.(tx, current.state, next);
       if (catalogInventory) seedCatalogStock(next);
       await persist(tx, expectedVersion, next);
       return { state: next, version: expectedVersion + 1 };

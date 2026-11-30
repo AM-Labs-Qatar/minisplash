@@ -1,20 +1,23 @@
 import { itemKey, today } from '../domain/booking';
-import { parseScheduleInstant, qatarDateOf } from '../domain/qatar-time';
+import { parseScheduleInstant } from '../domain/qatar-time';
 import type { ClubBooking, ClubState } from '../infrastructure/store/types';
 import { requireCondition } from './guard';
 import type { Operations, Quantity, Reservation, Schedule } from './model';
 import { availableStock, getStock, isQuantity } from './stock';
 
-export function validateSchedule(schedule: Schedule): number[] {
-  const values = [schedule.eventTime, schedule.delivery, schedule.collection];
-  const times = values.map((value) => parseScheduleInstant(value));
-  requireCondition(
-    times.every((ms) => ms != null && qatarDateOf(ms)),
-    'Enter valid Qatar event, delivery and collection times.',
-  );
-  requireCondition(times[1]! <= times[0]! && times[0]! < times[2]!, 'Delivery must be at or before the event, and collection must follow it.');
-  requireCondition(times[2]! - times[1]! <= 31 * 86400000, 'A reservation can span at most 31 days.');
-  return times as number[];
+export function validateSchedule(schedule: Schedule): [number, number, number] {
+  function readTime(value: string, label: string): number {
+    const instant = parseScheduleInstant(value);
+    requireCondition(instant !== null, `Enter a valid date and time for ${label}.`);
+    return instant;
+  }
+  const event = readTime(schedule.eventTime, 'Party starts');
+  const delivery = readTime(schedule.delivery, 'Delivery');
+  const collection = readTime(schedule.collection, 'Collection');
+  requireCondition(delivery <= event, 'Set Delivery at or before Party starts.');
+  requireCondition(event < collection, 'Set Collection after Party starts.');
+  requireCondition(collection - delivery <= 31 * 86400000, 'Choose a Collection date within 31 days of Delivery.');
+  return [event, delivery, collection];
 }
 
 export function assertDayAvailability(

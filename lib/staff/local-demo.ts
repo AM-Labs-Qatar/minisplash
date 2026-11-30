@@ -17,11 +17,13 @@ export function ensureLocalStaffDemo(): Promise<void> {
       const state = structuredClone(snapshot.state);
       const passwordHash = await hashStaffPassword('minisplash-demo');
       state.staffUsers ??= [];
+      let changed = false;
       for (const [id, username, name, role] of [
         ['local-demo-setup', 'setup', 'Demo Setup', 'setup-team'],
         ['local-demo-supervisor', 'supervisor', 'Demo Supervisor', 'event-supervisor'],
       ] as const) {
         if (!state.staffUsers.some(user => user.username === username)) {
+          changed = true;
           state.staffUsers.push({ id, username, name, role, passwordHash, enabled: true, revision: 'demo-v1', createdAt: new Date().toISOString() });
         }
       }
@@ -29,9 +31,10 @@ export function ensureLocalStaffDemo(): Promise<void> {
       const supervisor = state.staffUsers.find(user => user.id === 'local-demo-supervisor');
       for (const booking of state.bookings) {
         if (!['MS-BBB2220002', 'MS-EEE5550005'].includes(booking.id) || booking.crew) continue;
+        changed = true;
         booking.crew = { setup: setup ? [setup.id] : [], supervisors: supervisor ? [supervisor.id] : [] };
       }
-      await store.save(snapshot.version, state);
+      if (changed) await store.save(snapshot.version, state);
     })().catch(error => { ready.delete(store); throw error; });
     ready.set(store, pending);
   }

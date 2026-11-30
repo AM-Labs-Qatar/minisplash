@@ -34,7 +34,7 @@ import { messages, t } from '../../lib/i18n/messages';
 import { withLocale } from '../../lib/i18n/path';
 import { catalogLabel } from '../../lib/i18n/catalog';
 import { displayAvailability, displayQuoteLine, displayWizardMessage, formatHours, packageKindLabel } from '../../lib/i18n/wizard-display';
-import { packageCover } from '../../lib/marketing/landing';
+import { packageCoverFor } from '../../lib/marketing/landing';
 import {
   advanceWizard,
   formatMonthTitle,
@@ -318,7 +318,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
                 }}
               />
             ) : null}
-            {step==='items'&&date?<><div className="package-picker" aria-label={wizard.choosePackage}>{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCover(item.art, item.coverItem ? state.itemImages?.[item.coverItem] : undefined)} alt=""/><small>{packageKindLabel(locale, item)}</small><b>{catalogLabel(locale, item.name)}</b><PackagePrice packageInfo={item} locale={locale} />{bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date')) && <span className="booking-stock-badge">{wizard.unavailableDate}</span>}</button>)}</div><h2>{catalogLabel(locale, pkg.name)}</h2>{pkg.age?<p className="package-age">{t(wizard.ages, { age: pkg.age })}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} locale={locale}/></>:null}
+            {step==='items'&&date?<><div className="package-picker" aria-label={wizard.choosePackage}>{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCoverFor(item, state.itemImages)} alt=""/><small>{packageKindLabel(locale, item)}</small><b>{catalogLabel(locale, item.name)}</b><PackagePrice packageInfo={item} locale={locale} />{bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date')) && <span className="booking-stock-badge">{wizard.unavailableDate}</span>}</button>)}</div><h2>{catalogLabel(locale, pkg.name)}</h2>{pkg.age?<p className="package-age">{t(wizard.ages, { age: pkg.age })}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} locale={locale}/></>:null}
             {step === 'addons' && date ? <AddonsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} locale={locale} /> : null}
             {step === 'details' ? (
               <DetailsStep draft={draft} settings={state.custom} errors={fieldErrors} onDraft={patchDraft} locale={locale} />
@@ -903,7 +903,7 @@ export function CheckoutStep({
     <>
       <div className="review-details">
         <div className="review-package">
-          <img className="review-cover" src={packageCover(pkg.art, pkg.coverItem ? state.itemImages?.[pkg.coverItem] : undefined)} alt="" />
+          <img className="review-cover" src={packageCoverFor(pkg, state.itemImages)} alt="" />
           <div>
             <small>{packageLabel}</small>
             <b>{catalogLabel(locale, pkg.name)}</b>

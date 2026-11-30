@@ -2,7 +2,7 @@ import { parseIsoDate, today } from '../domain/booking';
 import { qatarClockOf, qatarDateOf } from '../domain/qatar-time';
 import type { ClubBooking, ClubState } from '../infrastructure/store/types';
 import { onsiteLabels, onsiteSteps, type OnsiteStep } from './evidence';
-import { buildReservation } from './fulfillment';
+import { buildReservation, validateSchedule } from './fulfillment';
 import { requireCondition } from './guard';
 import type { Inspection, Operations, Quantity, Reservation, Schedule } from './model';
 import { availableStock, demand, getStock, inspect, isQuantity } from './stock';
@@ -47,9 +47,10 @@ export function applyFulfillmentCommand(
     case 'schedule': {
       const order = editable(booking);
       requireCondition(!hold || hold.phase === 'reserved', 'Unpack or complete fulfillment before changing this reservation.', 409);
-      const date = qatarDateOf(command.schedule.eventTime);
+      const [eventTime] = validateSchedule(command.schedule);
+      const date = qatarDateOf(eventTime);
       requireCondition(parseIsoDate(date) && date >= today(new Date(now)), 'Choose a current or future event date.');
-      const planned = { ...order, date, eventTime: qatarClockOf(command.schedule.eventTime), schedule: command.schedule };
+      const planned = { ...order, date, eventTime: qatarClockOf(eventTime), schedule: command.schedule };
       validateRows(command.items ?? []);
       const currentItems = command.recalculate ? undefined : hold?.items ?? order.inventoryOverride;
       const items = command.items ?? currentItems ?? demand(order, ops);
