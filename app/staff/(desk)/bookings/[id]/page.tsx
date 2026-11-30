@@ -1,10 +1,13 @@
+import { requireOperationsStaff } from '../../../../../lib/operations/access';
+import { assignedTo } from '../../../../../lib/staff/roles';
+import { BookingAssignment } from '../../assignment-fields';
+
 import { randomUUID } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { isInsuranceLine, today } from '../../../../../lib/domain/booking';
 import { formatQatarDateTime, formatQatarTime } from '../../../../../lib/domain/qatar-time';
 import { emptyOperations, invoiceBalance, money } from '../../../../../lib/operations/model';
 import { staffDate } from '../../../../../lib/staff/desk';
-import { loadStaffDesk } from '../../actions';
 import { OperationForm } from '../../operation-form';
 import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type BookingFilters } from '../booking-list';
 import { bookingPhotoId, onsiteLabels, onsiteSteps, type BookingEvidence } from '../../../../../lib/operations/evidence';
@@ -20,9 +23,12 @@ import { StatusChip } from '../status-chip';
 
 export default async function BookingDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Partial<BookingFilters>> }) {
   const { id } = await params;
-  const { state, version } = await loadStaffDesk();
+  const { store, principal } = await requireOperationsStaff();
+  const { state, version } = await store.load();
   const booking = state.bookings.find(row => row.id === id);
-  if (!booking) notFound();
+  if (!booking || !assignedTo(booking, principal)) notFound();
+  const management = principal.role === 'management';
+  const setup = management || principal.role === 'setup-team';
   const ops = state.operations ?? emptyOperations();
   const hold = ops.reservations.find(row => row.bookingId === id && row.phase !== 'released');
   const invoices = ops.invoices.filter(row => row.bookingId === id);
@@ -32,7 +38,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const insuranceAmount = (invoice?.lines ?? booking.lines)?.filter(isInsuranceLine).reduce((sum, line) => sum + (line.amount ?? 0), 0) ?? 0;
   const insuranceRefund = booking.insuranceRefund;
   const awaitingPayment = Boolean(ops.workbookUsage && booking.status === 'Requested' && (!billing || billing.voided || billing.balance > 0));
-  const canEdit = ['Requested', 'Confirmed'].includes(booking.status) && (!hold || hold.phase === 'reserved');
+  const canEdit = management && ['Requested', 'Confirmed'].includes(booking.status) && (!hold || hold.phase === 'reserved');
   const onsite = hold?.phase === 'delivered' && booking.visit?.arrival
     ? onsiteSteps.find(step => !booking.visit?.[step]) : undefined;
   const next = hold?.phase === 'reserved' && schedule ? 'packed'
@@ -51,7 +57,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const currentItems = hold?.items ?? booking.inventoryOverride;
   const filters = bookingFilters(await searchParams);
   const query = bookingQuery(filters);
-  const allRows = state.bookings.map(order => bookingRow(state.packages, order, ops, today()));
+  const allRows = state.bookings.filter(order => assignedTo(order, principal)).map(order => bookingRow(state.packages, order, ops, today()));
   const matching = visibleBookings(allRows, filters);
   // Keep a position in the queue even if an action moves this booking out of the current filter.
   const matchingIds = new Set([...matching.map(row => row.id), id]);
@@ -90,11 +96,13 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {stage !== booking.status && <div><small>Fulfillment</small><StatusChip kind="fulfillment" value={stage} /></div>}
       </div>
     </header>
-    {nextAction && <section className="booking-next-action" aria-label="Next step">
+    {management && nextAction && <section className="booking-next-action" aria-label="Next step">
       <div><small className="booking-next-label">Next action</small><strong>{nextAction[0]}</strong><span>{nextAction[1]}</span></div>
       <a className="button small dark" href={nextAction[2]}>Open next step</a>
     </section>}
+    {management && <BookingAssignment booking={booking} state={state} version={version} />}
     <BookingSections
+      hidePayment={!management}
       summary={
       <section className="panel booking-summary"><h2>Booking details</h2>
         <dl className="booking-facts">
@@ -147,7 +155,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           </OperationForm>
           {booking.status === 'Requested' && schedule && !awaitingPayment && <OperationForm version={version} id={randomUUID()} bookingId={id} operation="confirm" label="Confirm and reserve stock" />}
         </>}
-        {['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details><summary>Cancel booking</summary><OperationForm id={randomUUID()} version={version} bookingId={id} operation="cancel" label="Cancel and release stock" /></details>}
+        {management && ['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details><summary>Cancel booking</summary><OperationForm id={randomUUID()} version={version} bookingId={id} operation="cancel" label="Cancel and release stock" /></details>}
 
       </section>
       }
@@ -164,22 +172,23 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             </li>;
           })}
         </ol>}
-        <PackingProgress packing={next === 'packed'} deliveredNext={next === 'delivered'}>
-        {next === 'packed' && hold && <PackingChecklist
+        <PackingProgress packing={setup && next === 'packed'} deliveredNext={setup && next === 'delivered'}>
+        {setup && next === 'packed' && hold && <PackingChecklist
           key={JSON.stringify(hold.items)}
           bookingId={id}
           operationId={randomUUID()}
           version={version}
           items={hold.items.map(row => ({ ...row, name: stockName(row.sku) }))}
         />}
-        {next && next !== 'packed' && <OperationForm key={next} id={randomUUID()} version={version} bookingId={id} operation="fulfil"
+        {setup && next && next !== 'packed' && <OperationForm key={next} id={randomUUID()} version={version} bookingId={id} operation="fulfil"
           label={next === 'delivered' ? 'Mark delivered · record arrival' : 'Mark collected'}>
           <input type="hidden" name="phase" value={next} />
+          {next === 'collected' && hold?.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => <label className="team-check" key={row.sku}><input type="checkbox" name="collectedSku" value={row.sku} required />{stockName(row.sku)} × {row.quantity} collected</label>)}
         </OperationForm>}
         </PackingProgress>
-        {onsite && <OperationForm key={onsite} id={randomUUID()} version={version} bookingId={id} operation="onsite" label={`Record ${onsiteLabels[onsite].toLowerCase()}`}>
+        {onsite && (management || (principal.role === 'setup-team' ? onsite === 'setup' : onsite !== 'setup')) && <OperationForm key={onsite} id={randomUUID()} version={version} bookingId={id} operation="onsite" label={`Record ${onsiteLabels[onsite].toLowerCase()}`}>
           <input type="hidden" name="step" value={onsite} />
-          <PhotoField multiple label={`${onsiteLabels[onsite]} photos (optional)`} />
+          <PhotoField multiple required={onsite !== 'setup'} label={`${onsiteLabels[onsite]} photos${onsite === 'setup' ? ' (optional)' : ' (required)'}`} />
         </OperationForm>}
         {!!hold?.items.length && next !== 'packed' && <details>
           <summary>{hold.phase === 'reserved' ? 'Reserved items' : 'Packed items'} ({hold.items.length})</summary>
@@ -189,7 +198,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             content: <p>{stockName(row.sku)} <strong>× {row.quantity}</strong></p>,
           }))} />
         </details>}
-        {hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
+        {setup && hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
           <SearchableItems label="Search return items" rows={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => ({
             id: row.sku, text: `${stockName(row.sku)} ${row.sku}`, content: <fieldset className="ops-inspection">
             <legend>{stockName(row.sku)} ({row.quantity} dispatched)</legend><input type="hidden" name="sku" value={row.sku} />
@@ -197,7 +206,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           </fieldset> }))} />
         </OperationForm>}
         {hold?.inspection && <ul className="ops-list">{hold.inspection.map(row => <li key={row.sku}>{stockName(row.sku)} · {row.quantity} ready, {row.damaged} damaged, {row.missing} missing</li>)}</ul>}
-        {(hold?.phase === 'returned' || booking.status === 'Completed') && <section id="booking-insurance">
+        {setup && (hold?.phase === 'returned' || booking.status === 'Completed') && <section id="booking-insurance">
           <h3>Refundable insurance{insuranceAmount > 0 && ` · ${money(insuranceAmount)}`}</h3>
           {insuranceRefund && <p className="muted">Recorded by {insuranceRefund.actor} · {timestamp(insuranceRefund.at)} Qatar</p>}
           <OperationForm id={randomUUID()} version={version} bookingId={id} operation="insurance-refund" label="Save refund status">
@@ -211,11 +220,11 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             <small className="muted">Record whether the insurance was returned to the customer. Use the payment workflow to issue any refund.</small>
           </OperationForm>
         </section>}
-        {booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="complete" label="Complete booking" />}
+        {management && booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="complete" label="Complete booking" />}
         {hold?.phase === 'returned' && <p>Equipment available after {formatQatarDateTime(hold.until)} Qatar</p>}
       </section>
       }
-      payment={
+      payment={management &&
       <section className="panel"><h2>Invoice &amp; payments</h2>
         {booking.payment === 'Simulated' && <p className="muted">Demo payment · Record funds when received.</p>}
         {(booking.payment === 'Pending' || booking.payment === 'Awaiting payment') && !(billing && billing.paid > 0) && (
@@ -247,6 +256,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       remarks={
       <section className="panel"><h2>Staff remarks</h2>
         <OperationForm id={randomUUID()} version={version} bookingId={id} operation="remark" label="Add remark">
+          <label className="field">Item (optional)<select name="remarkItem"><option value="">General remark</option>{hold?.items.map(row => <option key={row.sku} value={`${stockName(row.sku)} (${row.sku})`}>{stockName(row.sku)}</option>)}</select></label>
           <label className="field">Note<textarea name="remark" rows={3} maxLength={1500} placeholder="Describe what happened or which item was damaged" /></label>
           <PhotoField multiple label="Attach photos (optional)" />
         </OperationForm>

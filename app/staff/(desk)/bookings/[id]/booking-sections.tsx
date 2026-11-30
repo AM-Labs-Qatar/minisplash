@@ -19,6 +19,7 @@ function tabFromHash(hash: string): TabId {
 }
 
 export function BookingSections({
+  hidePayment = false,
   summary,
   schedule,
   payment,
@@ -26,6 +27,7 @@ export function BookingSections({
   remarks,
   activity,
 }: {
+  hidePayment?: boolean;
   summary: ReactNode;
   schedule: ReactNode;
   payment: ReactNode;
@@ -33,15 +35,16 @@ export function BookingSections({
   remarks: ReactNode;
   activity: ReactNode;
 }) {
+  const tabs = TABS.filter(row => !hidePayment || row.id !== 'payment');
   const panels: Record<TabId, ReactNode> = { schedule, payment, delivery, remarks, activity };
   const [tab, setTab] = useState<TabId>('schedule');
 
   useEffect(() => {
-    const apply = () => setTab(tabFromHash(window.location.hash));
+    const apply = () => { const next = tabFromHash(window.location.hash); setTab(hidePayment && next === 'payment' ? 'schedule' : next); };
     apply();
     window.addEventListener('hashchange', apply);
     return () => window.removeEventListener('hashchange', apply);
-  }, []);
+  }, [hidePayment]);
 
   function select(id: TabId) {
     const meta = TABS.find((row) => row.id === id)!;
@@ -73,7 +76,7 @@ export function BookingSections({
           buttons[next]?.click();
         }}
       >
-        {TABS.map((row) => (
+        {tabs.map((row) => (
           <button
             key={row.id}
             type="button"
@@ -87,7 +90,7 @@ export function BookingSections({
           </button>
         ))}
       </div>
-      {TABS.map((row) => (
+      {tabs.map((row) => (
         <div
           key={row.id}
           role="tabpanel"

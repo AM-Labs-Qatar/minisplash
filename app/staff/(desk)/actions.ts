@@ -3,9 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { CUSTOM_GROUPS } from '../../../lib/domain/catalog';
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { readStaffEnv, sessionIsValid, STAFF_SESSION_COOKIE } from '../../../lib/infrastructure/auth/staff';
+import { requireManagement } from '../../../lib/operations/access';
 import {
   createPackage,
   ensureDemoRequest,
@@ -20,16 +19,15 @@ import type { AvailabilityRequest, ClubSnapshot, DaySnapshot } from '../../../li
 
 export type DeskFormState = { ok: true; message: string } | { ok: false; status: number; message: string } | null;
 
-async function requireStaff(): Promise<void> {
-  const jar = await cookies();
-  if (!(await sessionIsValid(jar.get(STAFF_SESSION_COOKIE)?.value, readStaffEnv(process.env), sharedClubStore()))) redirect('/staff/login');
-}
+async function requireStaff(): Promise<void> { await requireManagement(); }
 
 export async function loadStaffDesk(): Promise<ClubSnapshot> {
   await requireStaff();
   const store = sharedClubStore();
   if (!process.env.TURSO_DATABASE_URL?.trim()) await ensureDemoRequest(store);
-  return store.load();
+  const snapshot = await store.load();
+  const { staffUsers: _privateAccounts, ...state } = snapshot.state;
+  return { ...snapshot, state };
 }
 
 export async function savePackageAction(_previous: DeskFormState, form: FormData): Promise<DeskFormState> {

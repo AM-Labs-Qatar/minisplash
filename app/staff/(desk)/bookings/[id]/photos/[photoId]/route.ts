@@ -1,8 +1,11 @@
+import { assignedTo } from '../../../../../../../lib/staff/roles';
 import { requireOperationsStaff } from '../../../../../../../lib/operations/access';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; photoId: string }> }) {
-  const { store } = await requireOperationsStaff();
+  const { store, principal } = await requireOperationsStaff();
   const { id, photoId } = await params;
+  const booking = (await store.load()).state.bookings.find(row => row.id === id);
+  if (!booking || !assignedTo(booking, principal)) return new Response(null, { status: 404 });
   const photo = await store.getBookingPhoto(id, photoId);
   if (!photo) return new Response(null, { status: 404 });
   const download = new URL(request.url).searchParams.get('download') === '1';

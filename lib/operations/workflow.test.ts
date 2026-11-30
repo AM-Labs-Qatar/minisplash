@@ -122,7 +122,13 @@ describe('catalog and inventory', () => {
     await expect(run(store, { ...pack, packedSkus: ['OTHER-SKU'] })).rejects.toThrow('Check off every reserved item');
     expect((await store.load()).state.operations!.reservations[0]?.phase).toBe('reserved');
     await run(store, { ...pack, packedSkus: [slide.sku] });
-    for (const phase of ['delivered', 'collected'] as const) await run(store, { type: 'fulfil', bookingId: bookingA, phase });
+    await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'delivered' });
+    await run(store, { type: 'onsite', bookingId: bookingA, step: 'setup' });
+    for (const step of ['party-start', 'party-end'] as const) {
+      const jpeg = '/9j/2Q==';
+      await store.operate({ id: randomUUID(), type: 'onsite', bookingId: bookingA, step, photoHash: createHash('sha256').update(jpeg).digest('hex') }, actor, now, undefined, jpeg);
+    }
+    await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'collected' });
     const result = await run(store, {type:'return',bookingId:bookingA,items:[{sku:slide.sku,quantity:0,damaged:1,missing:1}]});
     const ops = result.state.operations!;
     expect(availableStock(ops,ops.stock[0]!,now + 1,now + 2,now)).toBe(0);
@@ -224,6 +230,12 @@ describe('fulfillment', () => {
     await run(store, dispatch, dispatchId, delivery);
     await run(store, dispatch, dispatchId, delivery);
     await expect(run(store, dispatch, randomUUID(), delivery)).rejects.toThrow('preceding fulfillment');
+    await expect(run(store, { type: 'fulfil', bookingId: bookingA, phase: 'collected' })).rejects.toThrow('event end');
+    await run(store, { type: 'onsite', bookingId: bookingA, step: 'setup' });
+    for (const step of ['party-start', 'party-end'] as const) {
+      const jpeg = '/9j/2Q==';
+      await store.operate({ id: randomUUID(), type: 'onsite', bookingId: bookingA, step, photoHash: createHash('sha256').update(jpeg).digest('hex') }, actor, now, undefined, jpeg);
+    }
     await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'collected' });
     const returned = at(schedule(10).collection);
     await run(store, { type: 'return', bookingId: bookingA, items: [{ ...slide, damaged: 0, missing: 0 }] }, randomUUID(), returned);
@@ -315,8 +327,10 @@ it('saves on-site evidence and remarks with private attachment lookups', () => w
   const photoHash = createHash('sha256').update(jpeg).digest('hex');
   const photoId = randomUUID();
   await store.operate({ id: photoId, type: 'onsite', bookingId: bookingA, step: 'setup', photoHash }, actor, now, undefined, jpeg);
-  await run(store, { type: 'onsite', bookingId: bookingA, step: 'party-start' });
-  await run(store, { type: 'onsite', bookingId: bookingA, step: 'party-end' });
+  await expect(run(store, { type: 'onsite', bookingId: bookingA, step: 'party-start' })).rejects.toThrow('photo');
+  for (const step of ['party-start', 'party-end'] as const) {
+    await store.operate({ id: randomUUID(), type: 'onsite', bookingId: bookingA, step, photoHash }, actor, now, undefined, jpeg);
+  }
   await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'collected' });
   const remark = { id: randomUUID(), type: 'remark' as const, bookingId: bookingA, text: 'Inspect slide', photoHash };
   await store.operate(remark, actor, now, undefined, jpeg);

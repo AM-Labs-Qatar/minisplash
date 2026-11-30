@@ -1,3 +1,4 @@
+import { assertOperationAccess, type StaffIdentity } from '../../staff/roles';
 import { bookingPhotoId, inventoryImagePath } from '../../operations/evidence';
 import { createHash } from 'node:crypto';
 import { applySummerCatalog } from '../../operations/summer-catalog';
@@ -82,13 +83,14 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     async setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAvailability(state, input));
     },
-    async operate(command, actor, now = Date.now(), expectedVersion?: number, photo?: string | string[]): Promise<ClubSnapshot> {
+    async operate(command, actor, now = Date.now(), expectedVersion?: number, photo?: string | string[], principal?: StaffIdentity): Promise<ClubSnapshot> {
       return inTx(async tx => {
         const current = await readOrSeed(tx);
         if (expectedVersion != null) {
           assertVersion(expectedVersion);
           if (current.version !== expectedVersion) throw new StaleVersionError();
         }
+        if (principal) assertOperationAccess(principal, command, current.state);
         const next = applyOperation(current.state, command, actor, now);
         if (next === current.state) return current;
         if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {

@@ -1,7 +1,7 @@
 import { Workbook } from 'exceljs';
 import { today } from '../../../../../lib/domain/booking';
 import { qatarPhone } from '../../../../../lib/domain/customer-policy';
-import { requireOperationsStaff } from '../../../../../lib/operations/access';
+import { requireManagement } from '../../../../../lib/operations/access';
 import { addTrackingSheet } from '../../../../../lib/operations/tracking-sheet';
 import type { ClubBooking } from '../../../../../lib/infrastructure/store/types';
 
@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const { store } = await requireOperationsStaff();
+  const { store } = await requireManagement();
   const { state } = await store.load();
   const bookings = [...state.bookings].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   const customers = new Map<string, ClubBooking[]>();

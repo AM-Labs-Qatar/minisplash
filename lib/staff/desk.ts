@@ -372,7 +372,8 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
       bookingId: 'MS-EEE5550005',
       entry: { type: 'payment', amount: Math.round(total * 100), method: 'Cash', reference: 'SEED-PAID-1' },
     }));
-    await run(op({ type: 'fulfil', bookingId: 'MS-EEE5550005', phase: 'packed' }));
+    const packedSkus = snapshot.state.operations?.reservations.find(row => row.bookingId === 'MS-EEE5550005')?.items.map(row => row.sku) ?? [];
+    await run(op({ type: 'fulfil', bookingId: 'MS-EEE5550005', phase: 'packed', packedSkus }));
   });
 
   // 7) Cancelled

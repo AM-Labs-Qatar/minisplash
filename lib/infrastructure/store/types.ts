@@ -1,3 +1,4 @@
+import type { BookingCrew, StaffIdentity, StaffUser } from '../../staff/roles';
 import type { BookingRemark, BookingVisit } from '../../operations/evidence';
 import { ADDONS, GAMES } from '../../domain/catalog';
 import { customerStock } from '../../operations/customer-stock';
@@ -25,6 +26,7 @@ export type ClubBooking = StoredBooking & {
   eventTime?: string;
   createdAt?: string;
   schedule?: Schedule;
+  crew?: BookingCrew;
   visit?: BookingVisit;
   remarks?: BookingRemark[];
   insuranceRefund?: { status: 'refunded' | 'not-refunded'; actor: string; at: string };
@@ -36,6 +38,7 @@ export type ClubState = Omit<AppState, 'bookings'> & {
   bookings: ClubBooking[];
   operations?: Operations;
   summer2026Catalog?: true | 2;
+  staffUsers?: StaffUser[];
 };
 
 export type PublicBooking = {
@@ -44,7 +47,7 @@ export type PublicBooking = {
   stockTracked?: boolean;
 };
 
-export type PublicClubState = Omit<ClubState, 'bookings' | 'operations' | 'summer2026Catalog'> & {
+export type PublicClubState = Omit<ClubState, 'bookings' | 'operations' | 'summer2026Catalog' | 'staffUsers'> & {
   bookings: PublicBooking[];
   itemImages?: Record<string, string>;
   warehouse?: PublicWarehouse;
@@ -111,7 +114,7 @@ export type ClubStore = {
   save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
   book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
   setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
-  operate(command: Operation, actor: string, now?: number, expectedVersion?: number, photo?: string | string[]): Promise<ClubSnapshot>;
+  operate(command: Operation, actor: string, now?: number, expectedVersion?: number, photo?: string | string[], principal?: StaffIdentity): Promise<ClubSnapshot>;
   getInventoryPhoto(id: string): Promise<string | null>;
   getBookingPhoto(bookingId: string, id: string): Promise<string | null>;
   putStaffSession(tokenHash: string, expiresAt: number, secretTag: string, now: number): Promise<void>;

@@ -1,7 +1,7 @@
 import { Workbook } from 'exceljs';
 import { addTrackingSheet } from '../../../../../lib/operations/tracking-sheet';
 import { today } from '../../../../../lib/domain/booking';
-import { requireOperationsStaff } from '../../../../../lib/operations/access';
+import { requireInventoryStaff } from '../../../../../lib/operations/access';
 import { inventoryCategories } from '../../../../../lib/operations/inventory-categories';
 import { inventoryUsage } from '../../../../../lib/operations/inventory-usage';
 import { emptyOperations } from '../../../../../lib/operations/model';
@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const { store } = await requireOperationsStaff();
+  const { store } = await requireInventoryStaff();
   const { state } = await store.load();
   const ops = state.operations ?? emptyOperations();
   const now = Date.now();

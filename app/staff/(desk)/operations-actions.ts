@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { inventoryImagePath } from '../../../lib/operations/evidence';
+import { assertOperationAccess } from '../../../lib/staff/roles';
 import { requireOperationsStaff } from '../../../lib/operations/access';
 import type { Operation } from '../../../lib/operations/commands';
 import { readOperation } from '../../../lib/operations/form';
@@ -12,10 +13,11 @@ import { StoreError } from '../../../lib/infrastructure/store/types';
 import type { DeskFormState } from './actions';
 
 export async function runOperation(_state: DeskFormState, form: FormData): Promise<DeskFormState> {
-  const { store, actor } = await requireOperationsStaff();
+  const { store, actor, principal } = await requireOperationsStaff();
   let savedDetails = false;
   try {
     const command = readOperation(form);
+    assertOperationAccess(principal, command, (await store.load()).state);
     enforceWritePermission(command);
     let photo: string | string[] | undefined;
     if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {
@@ -60,7 +62,7 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
         return { ok: true, message: 'Card refund sent and recorded.' };
       }
     }
-    await store.operate(command, actor, Date.now(), Number.isSafeInteger(expectedVersion) ? expectedVersion : undefined, photo);
+    await store.operate(command, actor, Date.now(), Number.isSafeInteger(expectedVersion) ? expectedVersion : undefined, photo, principal);
     revalidatePath('/staff', 'layout');
     if ('bookingId' in command && command.bookingId) revalidatePath(`/staff/bookings/${command.bookingId}`);
     savedDetails = command.type === 'stock-details';

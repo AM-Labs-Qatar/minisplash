@@ -1,3 +1,5 @@
+import { verifyStaffPassword } from '../../staff/accounts';
+import type { StaffIdentity, StaffUser } from '../../staff/roles';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { ClubStore } from '../store/types';
 
@@ -69,32 +71,50 @@ export async function loginStaff(
   now = Date.now(),
 ): Promise<StaffLoginResult> {
   const expected = staffSecret(env);
-  if (!expected) return { ok: false, status: 503 };
   const supplied = digest(`${username}:${password}`);
-  if (!timingSafeEqual(supplied, expected)) return { ok: false, status: 401 };
+  let tag: string | null = expected && timingSafeEqual(supplied, expected) ? sessionTag(expected).toString('hex') : null;
+  if (!tag) {
+    const { state } = await store.load();
+    const user = state.staffUsers?.find(row => row.enabled && row.username === username.trim().toLowerCase());
+    const valid = await verifyStaffPassword(password, user?.passwordHash ?? `scrypt:${'0'.repeat(32)}:${'0'.repeat(128)}`);
+    if (user && valid) tag = userSessionTag(user);
+    else return { ok: false, status: !expected && !state.staffUsers?.length ? 503 : 401 };
+  }
   const token = randomBytes(32).toString('base64url');
   const tokenHash = hashToken(token);
   if (!tokenHash) return { ok: false, status: 503 };
-  await store.putStaffSession(tokenHash, now + STAFF_SESSION_MAX_AGE * 1000, sessionTag(expected).toString('hex'), now);
+  await store.putStaffSession(tokenHash, now + STAFF_SESSION_MAX_AGE * 1000, tag, now);
   return { ok: true, token };
 }
 
-export async function sessionIsValid(
-  token: string | undefined,
-  env: StaffEnv,
-  store: ClubStore,
-  now = Date.now(),
-): Promise<boolean> {
-  const secret = staffSecret(env);
+function userSessionTag(user: StaffUser): string {
+  return createHmac('sha256', user.passwordHash).update(JSON.stringify([user.id, user.username, user.role, user.revision, user.enabled])).digest('hex');
+}
+
+export async function staffSessionIdentity(
+  token: string | undefined, env: StaffEnv, store: ClubStore, now = Date.now(),
+): Promise<StaffIdentity | null> {
   const tokenHash = hashToken(token);
-  if (!secret || !tokenHash) return false;
+  if (!tokenHash) return null;
   const row = await store.readStaffSession(tokenHash);
-  if (!row) return false;
-  if (row.expiresAt <= now || !tagMatches(sessionTag(secret), row.secretTag)) {
-    await store.deleteStaffSession(tokenHash);
-    return false;
+  if (!row) return null;
+  if (row.expiresAt > now) {
+    const secret = staffSecret(env);
+    if (secret && tagMatches(sessionTag(secret), row.secretTag)) {
+      return { id: 'legacy-management', name: 'Management', username: env.STAFF_USERNAME ?? 'management', role: 'management' };
+    }
+    const { state } = await store.load();
+    const user = state.staffUsers?.find(user => user.enabled && tagMatches(Buffer.from(userSessionTag(user), 'hex'), row.secretTag));
+    if (user) return { id: user.id, name: user.name, username: user.username, role: user.role };
   }
-  return true;
+  await store.deleteStaffSession(tokenHash);
+  return null;
+}
+
+export async function sessionIsValid(
+  token: string | undefined, env: StaffEnv, store: ClubStore, now = Date.now(),
+): Promise<boolean> {
+  return Boolean(await staffSessionIdentity(token, env, store, now));
 }
 
 export async function revokeStaffSession(token: string | undefined, store: ClubStore): Promise<void> {

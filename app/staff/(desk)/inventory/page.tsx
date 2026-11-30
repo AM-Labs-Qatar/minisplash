@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { requireOperationsStaff } from '../../../../lib/operations/access';
 import { randomUUID } from 'node:crypto';
 import { chairOptionLabel, chairOptionQuantity } from '../../../../lib/domain/catalog';
 import { formatQatarDateTime } from '../../../../lib/domain/qatar-time';
@@ -15,7 +17,9 @@ import { StockEditor } from './stock-editor';
 const itemLabel = (name: string) => name === 'Bubble/Foam Liquid' ? 'Bubble/Foam Liquid (legacy)' : chairOptionLabel(name);
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ view?: string; section?: string; condition?: string; sku?: string; edit?: string; add?: string; mapping?: string; from?: string; to?: string; usage?: string; item?: string }> }) {
-  const { state, version } = await loadStaffDesk();
+  const { store, principal } = await requireOperationsStaff();
+  if (principal.role === 'event-supervisor') redirect('/staff/schedule');
+  const { state, version } = await store.load();
   const ops = state.operations ?? emptyOperations();
   const filters = await searchParams;
   const { view, mapping, item = '' } = filters;

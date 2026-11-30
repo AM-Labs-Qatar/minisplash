@@ -14,6 +14,7 @@ export function readOperation(form: FormData): Operation {
     return { sku: sku.toUpperCase(), quantity: Number(quantity) };
   });
   switch (get('operation')) {
+    case 'assign-crew': return { id, type: 'assign-crew', bookingId, supervisors: form.getAll('supervisor').map(String), setup: form.getAll('setupMember').map(String) };
     case 'condition': return { id, type: 'condition', sku: get('sku').toUpperCase(), counts: { damaged: number('damaged'), repair: number('repair'), retired: number('retired') } };
     case 'import-workbook': return { id, type: 'import-workbook' };
     case 'stock': return { id, type: 'stock', item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low') } };
@@ -37,14 +38,14 @@ export function readOperation(form: FormData): Operation {
       if (phase === 'packed') {
         return { id, type: 'fulfil', bookingId, phase, packedSkus: form.getAll('packedSku').map(String) };
       }
-      return { id, type: 'fulfil', bookingId, phase };
+      return { id, type: 'fulfil', bookingId, phase, ...(phase === 'collected' ? { collectedSkus: form.getAll('collectedSku').map(String) } : {}) };
     }
     case 'onsite': {
       const step = get('step') as OnsiteStep;
       requireCondition(onsiteSteps.includes(step), 'Choose a party step.');
       return { id, type: 'onsite', bookingId, step };
     }
-    case 'remark': return { id, type: 'remark', bookingId, text: get('remark') };
+    case 'remark': return { id, type: 'remark', bookingId, text: [get('remarkItem') ? `Item: ${get('remarkItem')}` : '', get('remark')].filter(Boolean).join(' · ') };
     case 'return': return { id, type: 'return', bookingId, items: form.getAll('sku').map(value => String(value)).map(sku => ({ sku, quantity: number(`good-${sku}`), damaged: number(`damaged-${sku}`), missing: number(`missing-${sku}`) })) };
     case 'insurance-refund': {
       const status = get('insuranceStatus');

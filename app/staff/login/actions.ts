@@ -8,9 +8,11 @@ import {
   readStaffEnv,
   revokeStaffSession,
   staffSessionCookie,
+  staffSessionIdentity,
   STAFF_SESSION_COOKIE,
 } from '../../../lib/infrastructure/auth/staff';
 import { sharedClubStore } from '../../../lib/infrastructure/store/load-public';
+import { ensureLocalStaffDemo } from '../../../lib/staff/local-demo';
 
 export type StaffSignInState = { status: 401 | 429 | 503 } | null;
 
@@ -19,6 +21,7 @@ function productionCookie(): boolean {
 }
 
 export async function signInStaff(_previous: StaffSignInState, formData: FormData): Promise<StaffSignInState> {
+  await ensureLocalStaffDemo();
   const username = String(formData.get('username') ?? '');
   const password = String(formData.get('password') ?? '');
   const headerList = await headers();
@@ -39,7 +42,8 @@ export async function signInStaff(_previous: StaffSignInState, formData: FormDat
     path: cookie.path,
     maxAge: cookie.maxAge,
   });
-  redirect('/staff/overview');
+  const principal = await staffSessionIdentity(result.token, readStaffEnv(process.env), sharedClubStore());
+  redirect(principal?.role === 'management' ? '/staff/overview' : '/staff/schedule');
 }
 
 export async function signOutStaff(): Promise<void> {

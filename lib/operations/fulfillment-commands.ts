@@ -13,7 +13,7 @@ export type FulfillmentCommand =
   | { type: 'confirm'; bookingId: string }
   | { type: 'cancel' | 'complete'; bookingId: string }
   | { type: 'fulfil'; bookingId: string; phase: 'packed'; packedSkus: string[] }
-  | { type: 'fulfil'; bookingId: string; phase: 'delivered' | 'collected' }
+  | { type: 'fulfil'; bookingId: string; phase: 'delivered' | 'collected'; collectedSkus?: string[] }
   | { type: 'onsite'; bookingId: string; step: OnsiteStep; photoHash?: string; photoCount?: number }
   | { type: 'remark'; bookingId: string; text: string; photoHash?: string; photoCount?: number }
   | { type: 'return'; bookingId: string; items: Inspection[] };
@@ -86,6 +86,14 @@ export function applyFulfillmentCommand(
       }
       const previousPhase = { packed: 'reserved', delivered: 'packed', collected: 'delivered' } as const;
       requireCondition(hold && hold.phase === previousPhase[command.phase], 'Complete the preceding fulfillment step first.', 409);
+      if (command.phase === 'collected') {
+        requireCondition(booking?.visit?.['party-end'], 'Record the event end before collecting the equipment.', 409);
+        if (command.collectedSkus) {
+          const items = hold.items.filter(row => getStock(ops, row.sku).kind === 'equipment');
+          const checked = new Set(command.collectedSkus);
+          requireCondition(checked.size === items.length && items.every(row => checked.has(row.sku)), 'Check off every equipment item before marking collection.', 409);
+        }
+      }
       if (command.phase === 'packed') {
         const packed = new Set(command.packedSkus);
         requireCondition(packed.size === hold.items.length && hold.items.every(row => packed.has(row.sku)),
@@ -114,6 +122,9 @@ export function applyFulfillmentCommand(
       const visit = booking.visit ??= {};
       const next = onsiteSteps.find(step => !visit[step]);
       requireCondition(next === command.step, 'Complete the preceding party step first.', 409);
+      if (command.step === 'party-start' || command.step === 'party-end') {
+        requireCondition(command.photoHash, 'Attach at least one photo to record the event start or end.');
+      }
       visit[command.step] = { id: command.id, at, actor, photo: Boolean(command.photoHash), ...(command.photoCount ? { photoCount: command.photoCount } : {}) };
       return `Recorded ${onsiteLabels[command.step].toLowerCase()}`;
     }

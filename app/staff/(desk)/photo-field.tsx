@@ -39,7 +39,7 @@ export function PhotoField({ label, multiple = false, required = false }: { labe
   const busyInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!preparing.current) busyInput.current?.setCustomValidity(required && photos.length === 0 ? 'Choose a customer image.' : '');
+    if (!preparing.current) busyInput.current?.setCustomValidity(required && photos.length === 0 ? 'Choose at least one photo.' : '');
   }, [required, photos]);
 
   async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
@@ -71,7 +71,7 @@ export function PhotoField({ label, multiple = false, required = false }: { labe
       setStatus(failed ? `${failed} photo(s) could not be opened. Try exporting them as JPEG.` : '');
     } finally {
       preparing.current = false;
-      busyInput.current?.setCustomValidity(required && !(photos.length || preparedCount) ? 'Choose a customer image.' : '');
+      busyInput.current?.setCustomValidity(required && !(photos.length || preparedCount) ? 'Choose at least one photo.' : '');
     }
   }
 

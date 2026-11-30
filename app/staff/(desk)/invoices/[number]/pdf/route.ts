@@ -1,11 +1,11 @@
-import { requireOperationsStaff } from '../../../../../../lib/operations/access';
+import { requireManagement } from '../../../../../../lib/operations/access';
 import { invoicePdf } from '../../../../../../lib/operations/pdf';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request, { params }: { params: Promise<{ number: string }> }) {
-  const { store } = await requireOperationsStaff();
+  const { store } = await requireManagement();
   const { number } = await params;
   const { state } = await store.load();
   const invoice = state.operations?.invoices.find(row => row.number === number);

@@ -1,6 +1,6 @@
 import { Workbook } from 'exceljs';
 import { today } from '../../../../../lib/domain/booking';
-import { requireOperationsStaff } from '../../../../../lib/operations/access';
+import { requireManagement } from '../../../../../lib/operations/access';
 import { invoiceBalance } from '../../../../../lib/operations/model';
 import { addTrackingSheet } from '../../../../../lib/operations/tracking-sheet';
 
@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const { store } = await requireOperationsStaff();
+  const { store } = await requireManagement();
   const { state } = await store.load();
   const date = today();
   const invoices = (state.operations?.invoices ?? []).map(invoice => ({ invoice, balance: invoiceBalance(invoice, date) }));

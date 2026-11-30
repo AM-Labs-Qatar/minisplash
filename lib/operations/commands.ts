@@ -10,6 +10,7 @@ import { emptyOperations, invoiceBalance } from './model';
 
 export type Operation = { id: string } & (
   | { type: 'import-workbook' }
+  | { type: 'assign-crew'; bookingId: string; supervisors: string[]; setup: string[] }
   | { type: 'insurance-refund'; bookingId: string; status: 'refunded' | 'not-refunded' }
   | InventoryCommand
   | CatalogCommand
@@ -36,6 +37,17 @@ export function applyOperation(state: ClubState, command: Operation, actor: stri
 
   let activity = '';
   switch (command.type) {
+    case 'assign-crew': {
+      requireCondition(booking && !['Cancelled', 'Completed'].includes(booking.status), 'Only active bookings can be assigned.', 409);
+      for (const [ids, role] of [[command.supervisors, 'event-supervisor'], [command.setup, 'setup-team']] as const) {
+        requireCondition(ids.length <= 50 && new Set(ids).size === ids.length, 'Select each team member once.');
+        requireCondition(ids.every(id => next.staffUsers?.some(user => user.id === id && user.role === role && user.enabled)), 'Choose active staff with the matching role.');
+      }
+      booking!.crew = { supervisors: [...command.supervisors], setup: [...command.setup] };
+      const names = [...command.supervisors, ...command.setup].map(id => next.staffUsers?.find(user => user.id === id)?.name).join(', ');
+      activity = names ? `Assigned booking team: ${names}` : 'Cleared booking team assignments';
+      break;
+    }
     case 'import-workbook':
       if (!importWorkbook(next, actor, at)) return state;
       activity = 'Imported stock and usage from the inventory workbook';
