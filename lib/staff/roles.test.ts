@@ -8,6 +8,7 @@ import { createTursoStore } from '../infrastructure/store/turso-store';
 import { publicState, type ClubStore } from '../infrastructure/store/types';
 import { emptyOperations } from '../operations/model';
 import type { Operation } from '../operations/commands';
+import { readOperation } from '../operations/form';
 import { editStaffAccount, hashStaffPassword } from './accounts';
 import { assignedTo, assertBookingAccess, canOperate, type StaffIdentity } from './roles';
 
@@ -66,6 +67,29 @@ describe('individual staff access', () => {
       expect(() => assertBookingAccess(supervisor, state.bookings[1])).toThrow('not found');
       expect(() => assertBookingAccess(setup, undefined)).toThrow('not found');
     } finally { reopened.close(); }
+  }));
+
+  it('saves multiple selected staff in each booking role', () => fixture(async (store, supervisor, setup) => {
+    const { state, version } = await store.load();
+    const passwordHash = state.staffUsers![0]!.passwordHash;
+    let updated = editStaffAccount(state, { name: 'Second supervisor', username: 'supervisor2', role: 'event-supervisor', enabled: true, passwordHash }, manager);
+    updated = editStaffAccount(updated, { name: 'Second setup member', username: 'setup2', role: 'setup-team', enabled: true, passwordHash }, manager);
+    await store.save(version, updated);
+
+    const secondSupervisor = updated.staffUsers!.find(user => user.username === 'supervisor2')!;
+    const secondSetup = updated.staffUsers!.find(user => user.username === 'setup2')!;
+    const form = new FormData();
+    form.set('operation', 'assign-crew');
+    form.set('operationId', randomUUID());
+    form.set('bookingId', bookingId);
+    for (const user of [supervisor, secondSupervisor]) form.append('supervisor', user.id);
+    for (const user of [setup, secondSetup]) form.append('setupMember', user.id);
+    await store.operate(readOperation(form), manager.name, Date.now(), undefined, undefined, manager);
+
+    const booking = (await store.load()).state.bookings[0]!;
+    expect(booking.crew).toEqual({ supervisors: [supervisor.id, secondSupervisor.id], setup: [setup.id, secondSetup.id] });
+    expect(assignedTo(booking, secondSupervisor)).toBe(true);
+    expect(assignedTo(booking, secondSetup)).toBe(true);
   }));
 
   it('revokes sessions after password resets, role changes and disabling accounts', () => fixture(async (store, supervisor) => {

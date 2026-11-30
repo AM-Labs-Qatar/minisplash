@@ -23,5 +23,5 @@ export default async function SchedulePage() {
       editor:management ? <BookingAssignment booking={booking} state={state} version={version} /> : undefined,
     };
   });
-  return <div className="operations-desk"><header className="staff-page-title"><div><h1>{management ? 'Team schedule' : 'My schedule'}</h1><p>{principal.name} · {ROLE_LABELS[principal.role]}</p></div>{management && <a className="button small light" href="/staff/users">Manage users</a>}</header><StaffCalendar key={version} events={events} today={today()} management={management} /></div>;
+  return <div className="operations-desk"><header className="staff-page-title"><div><h1>{management ? 'Team schedule' : 'My schedule'}</h1><p>{principal.name} · {ROLE_LABELS[principal.role]}</p></div></header><StaffCalendar events={events} today={today()} management={management} /></div>;
 }

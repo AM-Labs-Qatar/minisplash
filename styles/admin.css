@@ -473,10 +473,11 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .staff-identity{display:grid;gap:3px;padding:10px 0;overflow-wrap:anywhere}
 .staff-identity small{font-size:.75rem;color:#52675c}
 .staff-role-badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:7px;background:#e7f2e9;color:#245f43;font-size:.75rem;line-height:1.35;max-width:100%;overflow-wrap:anywhere}
-.team-account-form{display:grid;gap:12px;margin-top:14px}
-.team-account-form .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.team-account-form{display:grid;gap:10px;margin:0;padding:12px 16px 16px}
+.team-account-form .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .team-account-form .field,.team-account-form input,.team-account-form select{min-width:0;width:100%;box-sizing:border-box}
-.team-account-form>.button{justify-self:start}
+.team-account-form .field{margin:0;gap:4px}
+.team-account-form>.button{justify-self:end}
 .team-check{display:flex;align-items:center;gap:8px;font-size:.85rem;min-height:34px;overflow-wrap:anywhere}
 .team-check input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;accent-color:#28634a}
 .team-check small{color:#52675c}
@@ -488,9 +489,21 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .team-assignment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .team-assignment-grid fieldset{min-width:0;margin:0;padding:10px;border:1px solid #dce7df;border-radius:8px}
 .team-assignment-grid legend{font-size:.82rem;font-weight:600}
-.booking-team-editor{min-width:0}
-.booking-team-editor summary{cursor:pointer;font-size:.87rem;overflow-wrap:anywhere}
-.booking-team-editor summary small{color:#52675c}
+.booking-team-editor{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0}
+.booking-team-summary{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0;overflow-wrap:anywhere}
+.booking-team-summary dt{font-size:.78rem;color:#52675c}
+.booking-team-summary dd{margin:2px 0 0;font-size:.9rem;font-weight:650}
+.team-assignment-dialog{display:grid;gap:12px;padding:12px 16px 16px}
+.team-assignment-dialog>p{margin:0}
+.team-assignment-dialog .ops-form{display:grid;gap:12px}
+.team-assignment-dialog .ops-form>.button{justify-self:end}
+.team-picker-count{margin-inline-start:4px;font-weight:400;color:#52675c;white-space:nowrap}
+.team-picker-search{width:100%;margin-bottom:8px}
+.team-picker-options{display:grid;gap:5px}
+.team-picker-option{padding:6px 8px;border:1px solid #dce7df;border-radius:8px;cursor:pointer}
+.team-picker-option:has(:checked){background:#e5f2e9;border-color:#94bfa5}
+.team-picker-option[hidden]{display:none}
+.team-picker-option>span{display:grid;min-width:0}
 .team-schedule-layout{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.15fr);gap:18px;align-items:start}
 .team-calendar-column,.team-day-events{display:grid;gap:14px;min-width:0}
 .team-day-events>header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:0 2px}
@@ -517,7 +530,7 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .team-event-times{display:grid;gap:8px;margin:12px 0}
 .team-event-times>div{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;font-size:.8rem}
 .team-event-times dt{color:#52675c}.team-event-times dd{margin:0;overflow-wrap:anywhere}
-.team-event .booking-team-editor{margin:14px 0 0;padding:10px;border:1px solid #dce7df;box-shadow:none}
+.team-event .booking-team-editor{margin:14px 0;padding:10px;border:1px solid #dce7df;box-shadow:none}
 .crew-current-step .packing-checklist{margin-top:10px}
 .crew-insurance{margin-top:14px}
 .crew-booking .ops-inspection{min-width:0}
@@ -527,9 +540,9 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .crew-stock-item>div{display:grid;gap:4px;min-width:0;font-size:.82rem;overflow-wrap:anywhere}
 .crew-stock-item small{color:#52675c}
 @container staff-content (max-width:800px){.team-schedule-layout{grid-template-columns:minmax(0,1fr)}.team-calendar-column{grid-template-columns:minmax(0,1fr)}.team-calendar{max-width:480px;width:100%;box-sizing:border-box;justify-self:center}}
-@media(max-width:540px){.team-account-form .field-grid,.team-assignment-grid{grid-template-columns:minmax(0,1fr)}.team-calendar-grid{gap:5px}.team-member summary{align-items:start}.team-check{flex-wrap:wrap}.team-event-times>div{grid-template-columns:70px minmax(0,1fr)}.crew-stock-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){.team-assignment-grid{grid-template-columns:minmax(0,1fr)}.team-calendar-grid{gap:5px}.team-member summary{align-items:start}.team-check{flex-wrap:wrap}.team-event-times>div{grid-template-columns:70px minmax(0,1fr)}.crew-stock-grid{grid-template-columns:minmax(0,1fr)}}
 
-.employee-record{display:flex;align-items:center;gap:16px;width:100%;padding:18px 8px;border:0;border-bottom:1px solid #dce7df;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}.employee-record>span:first-child{display:grid;gap:5px;flex:1}.employee-record small{color:#52675c}.employee-record:hover{background:#edf5ef}.inventory-counts .inventory-item{display:grid;gap:5px;text-align:left}.inventory-counts th .button{border:0;background:transparent;padding:8px 0;border-radius:0;white-space:normal;text-align:left;justify-content:flex-start}.inventory-counts .cell-secondary{display:block;font-size:.75rem;font-weight:400;color:#52675c}.inventory-counts td:last-child{font-size:1.15rem}.staff-modal{max-height:90dvh;overflow:auto;width:min(640px,92vw);box-sizing:border-box}.staff-modal::backdrop{background:#143c3266}
+.employee-record{display:flex;align-items:center;gap:16px;width:100%;padding:12px 6px;border:0;border-bottom:1px solid #dce7df;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}.employee-record>span:first-child{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}.employee-record small{color:#52675c}.employee-record:hover{background:#edf5ef}.inventory-counts .inventory-item{display:grid;gap:5px;text-align:left}.inventory-counts th .button{border:0;background:transparent;padding:8px 0;border-radius:0;white-space:normal;text-align:left;justify-content:flex-start}.inventory-counts .cell-secondary{display:block;font-size:.75rem;font-weight:400;color:#52675c}.inventory-counts td:last-child{font-size:1.15rem}.staff-modal{max-height:90dvh;overflow:auto;width:min(640px,92vw);box-sizing:border-box}.staff-modal::backdrop{background:#143c3266}
 
 .inventory-records .inventory-counts{min-width:0;width:100%;table-layout:fixed}.inventory-records .inventory-counts col:first-child{width:48%}.inventory-records .inventory-counts col:nth-child(2){width:32%}.inventory-records .inventory-counts col:last-child{width:20%}.inventory-records .inventory-counts th,.inventory-records .inventory-counts td{border:0;border-bottom:1px solid #e2ebe6;background:transparent;padding:12px 8px;vertical-align:middle}.inventory-records .inventory-counts tbody tr:hover{background:#edf5ef}.inventory-records .inventory-counts thead th{text-transform:none;font-size:.75rem;letter-spacing:0}.inventory-records .inventory-counts td{white-space:normal;overflow-wrap:anywhere}
 
@@ -549,7 +562,40 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .inventory-records .inventory-counts :is(th,td):last-child {text-align:right}
 .inventory-records .inventory-counts td:last-child strong {display:inline-block;padding:3px 10px;border-radius:12px;background:#e3f1eb;color:#205643;font-variant-numeric:tabular-nums}
 .inventory-records .inventory-counts tbody th .button {padding-inline:0;margin:0}
-@media(max-width:480px){.stock-editor-modal .stock-editor-fields {grid-template-columns:1fr}.stock-editor-modal .stock-editor-fields .field {min-width:0}}
+.team-desk > .staff-page-title {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.admin-shell .employee-list {padding-block:0}
+.employee-list > .employee-record:last-of-type {border-bottom:0}
+.staff-modal:has(.team-account-form) {width:min(460px,calc(100% - 32px))}
+.staff-modal:has(.team-account-form) .staff-modal-head h2,
+.staff-modal:has(.team-assignment-dialog) .staff-modal-head h2 {margin:0}
+.staff-modal .team-assignment-dialog .ops-form {padding:0}
+.staff-modal .team-assignment-dialog .ops-form>.button {justify-self:end}
+
+@media(max-width:540px) {
+  .team-desk.operations-desk {gap:10px}
+  .team-desk > .staff-page-title {margin-bottom:0}
+  .admin-shell .employee-list {padding-inline:10px}
+  .employee-record {gap:8px;padding:9px 2px;min-height:52px}
+  .employee-record > .ui-icon {width:14px;height:14px;flex:none}
+  .employee-record .staff-role-badge {flex:none}
+  .staff-modal:has(.team-account-form) .staff-modal-head,
+  .staff-modal:has(.team-assignment-dialog) .staff-modal-head {padding:8px 12px 0}
+  .team-account-form,.team-assignment-dialog {padding:8px 12px 12px;gap:8px}
+  .team-account-form .field-grid {gap:8px}
+  .team-account-form .field :is(input,select) {padding-inline:7px;font-size:16px}
+  .team-assignment-grid {gap:8px}
+  .team-assignment-grid fieldset {padding:6px 8px 8px}
+  .team-picker-option {min-height:40px}
+  .booking-team-summary {gap:6px 14px}
+  .stock-editor-modal .ops-form,.stock-editor-modal .ops-form-fields {gap:8px}
+  .stock-editor-modal .stock-editor-fields {gap:7px 9px}
+  .stock-editor-modal .stock-editor-fields .field {min-width:0}
+  .stock-editor-modal .stock-editor-fields :is(input:not([type=checkbox],[type=file]),select) {font-size:16px}
+}
+
+@media(max-width:360px) {
+  .team-account-form .field-grid > :nth-child(n+3) {grid-column:1/-1}
+}
 
 .admin-shell .availability-calendar .staff-day[data-past="true"] b {
   text-decoration: line-through;

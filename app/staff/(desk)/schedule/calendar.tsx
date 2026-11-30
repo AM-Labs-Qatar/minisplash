@@ -34,10 +34,9 @@ export function StaffCalendar({ events, today, management }: { events: ScheduleE
         <div className="team-event-heading"><div><small>{event.id}</small><h3>{event.name}</h3></div><span className="staff-role-badge">{event.status}</span></div>
         <p>{event.packageName}{event.area ? ` · ${event.area}` : ''}</p>
         <dl className="team-event-times">{event.times.map(time => <div key={time.label}><dt>{time.label}</dt><dd>{time.value || 'Not scheduled'}</dd></div>)}</dl>
-        <div className="team-event-crew"><p><strong>Event supervisor:</strong> {event.supervisors.join(', ') || 'Not assigned'}</p><p><strong>Setup team:</strong> {event.setup.join(', ') || 'Not assigned'}</p></div>
+        {event.editor ?? <div className="team-event-crew"><p><strong>Event supervisors:</strong> {event.supervisors.join(', ') || 'Not assigned'}</p><p><strong>Setup team:</strong> {event.setup.join(', ') || 'Not assigned'}</p></div>}
         {event.warning && <p className="notice warn">{event.warning}</p>}
         <a className="button small dark" href={`/staff/bookings/${encodeURIComponent(event.id)}`}>Open booking</a>
-        {event.editor}
       </article>)}
     </section>
   </div>;

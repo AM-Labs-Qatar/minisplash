@@ -12,7 +12,7 @@ export default async function UsersPage() {
   const users = state.staffUsers ?? [];
   return <div className="operations-desk team-desk">
     <header className="staff-page-title"><h1>Users</h1><RecordDialog title="Create user" trigger="Create user"><StaffAccountForm version={version} /></RecordDialog></header>
-    <section className="panel"><h2>Users</h2>
+    <section className="panel employee-list" aria-label="Staff accounts">
       {!users.length && <p>No users yet. Choose Create user to get started.</p>}
       {users.slice().sort((a,b) => a.name.localeCompare(b.name)).map(({ passwordHash: _hash, revision: _revision, createdAt: _created, ...user }) => <RecordDialog key={`${user.id}:${version}`} title={user.name} className="employee-record" trigger={<><span><strong>{user.name}</strong><small>{user.username} · {ROLE_LABELS[user.role]}</small></span><span className="staff-role-badge">{user.enabled ? 'Active' : 'Disabled'}</span><Icon name="externalLink" /></>}>
         <StaffAccountForm version={version} user={user} />
