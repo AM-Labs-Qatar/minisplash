@@ -72,15 +72,6 @@ export default async function StaffOverview() {
   );
   const activity = ops.activity.slice().reverse().slice(0, 8);
 
-  const metrics = [
-    { label: 'New requests', count: requested.length, href: '/staff/bookings?status=Requested', alert: requested.length > 0 },
-    { label: 'Upcoming deliveries', count: deliveries.length, href: '/staff/bookings?view=deliveries', alert: false },
-    { label: 'Awaiting return', count: returns.length, href: '/staff/bookings?view=returns', alert: returns.length > 0 },
-    { label: 'Outstanding invoices', count: invoiceRows.length, href: '/staff/invoices?view=unpaid', alert: invoiceRows.length > 0 },
-    { label: 'Overdue invoices', count: overdueCount, href: '/staff/invoices?view=overdue', alert: overdueCount > 0 },
-    { label: 'Low stock', count: lowStock.length, href: '/staff/inventory?view=low', alert: lowStock.length > 0 },
-  ];
-
   return (
     <div className="operations-desk overview-desk">
       <div className="staff-page-title bookings-head">
@@ -104,19 +95,6 @@ export default async function StaffOverview() {
             </details>}
           </>
         ) : <p className="empty">No booking actions pending.</p>}
-      </section>
-
-      <section className="ops-metrics" aria-label="Key metrics">
-        {metrics.map((card) => (
-          <a
-            className={card.alert ? 'panel metric-card metric-alert' : 'panel metric-card'}
-            key={card.href + card.label}
-            href={card.href}
-          >
-            <strong>{card.count}</strong>
-            <span>{card.label}</span>
-          </a>
-        ))}
       </section>
 
       <div className="overview-grid">

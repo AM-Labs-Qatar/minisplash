@@ -1,11 +1,13 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StockItem } from '../../../../lib/operations/model';
 import { PhotoField } from '../photo-field';
 import { OperationForm } from '../operation-form';
 
-export type StockEditorItem = {
+export type StockEditorItem = Pick<StockItem, 'quantity' | 'purchasePlace' | 'purchasePrice' | 'purchaseDate' | 'storageLocation' | 'packageIds'> & {
+  available?: number;
   sku: string;
   name: string;
   kind: 'equipment' | 'consumable';
@@ -22,16 +24,19 @@ export function StockEditor({
   trigger,
   existingSkus = [],
   item,
+  packages = [],
 }: {
   version: number;
   title: string;
   trigger: ReactNode;
   existingSkus?: string[];
   item?: StockEditorItem;
+  packages?: {id: string; name: string}[];
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [archived, setArchived] = useState(Boolean(item?.archived));
+  const [tab, setTab] = useState('Item');
   const [skuError, setSkuError] = useState('');
 
   useEffect(() => {
@@ -43,10 +48,10 @@ export function StockEditor({
 
   return (
     <>
-      <button type="button" className={`button small ${item ? 'light' : 'dark'}`} onClick={() => { setArchived(Boolean(item?.archived)); setSkuError(''); setOpen(true); }}>
+      <button type="button" className={`button small ${item ? 'light' : 'dark'}`} onClick={() => { setArchived(Boolean(item?.archived)); setSkuError(''); setTab('Item'); setOpen(true); }}>
         {trigger}
       </button>
-      <dialog
+      {open && createPortal(<dialog
         ref={dialog}
         className="staff-modal stock-editor-modal" aria-label={title}
         onClose={() => setOpen(false)}
@@ -54,21 +59,27 @@ export function StockEditor({
       >
         <form method="dialog" className="staff-modal-head">
           <h3>{title}</h3>
+          {item && <button type="button" className="stock-remove" aria-label={archived ? 'Restore item' : 'Remove item from inventory'} title={archived ? 'Restore item' : 'Remove item from inventory'} onClick={() => setArchived(!archived)}>
+            {archived ? '↶' : <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>}
+          </button>}
           <button type="submit" className="staff-modal-close" aria-label="Close">
             ×
           </button>
         </form>
         {open && (
-          <OperationForm key={item?.sku ?? 'add'} operation="stock-details" version={version} label={item ? 'Save changes' : 'Add item'}>
+          <OperationForm key={item?.sku ?? 'add'} operation="stock-details" version={version} label={archived && !item?.archived ? 'Remove item' : item ? 'Save changes' : 'Add item'}>
             {item && <input type="hidden" name="originalSku" value={item.sku} />}
             <input type="hidden" name="inventorySettings" value="yes" />
-            <div className="field-grid stock-editor-fields">
+            <input type="hidden" name="kind" value={item?.kind ?? 'equipment'} />
+            {archived && <input type="hidden" name="archived" value="on" />}
+            <nav className="stock-tabs" aria-label="Item sections">{['Item','Stock','Purchase'].map(section => <button key={section} type="button" aria-pressed={tab === section} onClick={() => setTab(section)}>{section}</button>)}</nav>
+            <section className="field-grid stock-editor-fields" hidden={tab !== 'Item'} onInvalidCapture={() => setTab('Item')}>
               <label className="field full">
                 Item name
                 <input name="name" required maxLength={100} defaultValue={item?.name} />
               </label>
               <label className="field">
-                SKU
+                Item code
                 <input name="sku" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
                   aria-invalid={skuError ? true : undefined}
                   onChange={event => {
@@ -82,13 +93,13 @@ export function StockEditor({
                   defaultValue={item?.sku} />
                 {skuError && <small className="field-error" role="alert">{skuError}</small>}
               </label>
-              <label className="field">
-                Type
-                <select name="kind" defaultValue={item?.kind ?? 'equipment'}>
-                  <option value="equipment">Equipment</option>
-                  <option value="consumable">Supply</option>
-                </select>
-              </label>
+              <div className="stock-editor-image field full">
+                {item?.imageUrl && <img src={item.imageUrl} width={52} height={52} alt="Current customer image" />}
+                <PhotoField required={!item?.imageUrl && (!item || !archived)}
+                  label={!item?.imageUrl && !archived ? 'Customer image (required)' : 'Customer image'} />
+              </div>
+            </section>
+            <section className="field-grid stock-editor-fields" hidden={tab !== 'Stock'} onInvalidCapture={() => setTab('Stock')}>
               <div className="stock-editor-alerts full">
                 <label className="stock-editor-check">
                   <input type="checkbox" name="lowStockAlerts" defaultChecked={item?.lowStockAlerts ?? item?.kind === 'consumable'} />
@@ -98,31 +109,24 @@ export function StockEditor({
                   <input type="number" name="low" min={0} max={1000000} required defaultValue={item?.low ?? 0} />
                 </label>
               </div>
-              <div className="stock-editor-image field full">
-                {item?.imageUrl && <img src={item.imageUrl} width={52} height={52} alt="Current customer image" />}
-                <PhotoField required={!item?.imageUrl && (!item || !archived)}
-                  label={!item?.imageUrl && !archived ? 'Customer image (required)' : 'Customer image'} />
-              </div>
+              <fieldset className="full"><legend>Packages</legend>{packages.map(pkg => <label className="team-check" key={pkg.id}><input name="packageId" type="checkbox" value={pkg.id} defaultChecked={item?.packageIds?.includes(pkg.id)} />{pkg.name}</label>)}</fieldset>
+              {item && <label className="field">Available stock<input name="availableQuantity" type="number" min={0} max={1000000} required defaultValue={item.available ?? item.quantity} /></label>}
               {!item && (
                 <label className="field">
                   Starting stock count
                   <input type="number" name="openingCount" min={0} max={1000000} required defaultValue={0} />
                 </label>
               )}
-              {item && <label className="stock-editor-check full">
-                <input type="checkbox" name="archived" checked={archived} onChange={event => setArchived(event.target.checked)} />
-                Archive item
-              </label>}
-            </div>
-            {item?.workbook && <details className="stock-editor-workbook">
-              <summary>Workbook details</summary>
-              <p>{item.workbook.category} · Listed: {item.workbook.listed} · {item.workbook.condition}</p>
-              {item.workbook.codes?.length ? <p>Item codes: {item.workbook.codes.join(', ')}</p> : null}
-              {item.workbook.notes && <p>{item.workbook.notes}</p>}
-            </details>}
+            </section>
+            <section className="field-grid stock-editor-fields" hidden={tab !== 'Purchase'} onInvalidCapture={() => setTab('Purchase')}>
+              <label className="field">Place of purchase<input name="purchasePlace" maxLength={200} defaultValue={item?.purchasePlace} /></label>
+              <label className="field">Purchase price (QAR)<input name="purchasePrice" type="number" min={0} max={100000000} step="0.01" defaultValue={item?.purchasePrice} /></label>
+              <label className="field">Date of purchase<input name="purchaseDate" type="date" defaultValue={item?.purchaseDate} /></label>
+              <label className="field">Storage location<input name="storageLocation" maxLength={200} defaultValue={item?.storageLocation} /></label>
+            </section>
           </OperationForm>
         )}
-      </dialog>
+      </dialog>, document.querySelector('.staff-content') ?? document.body)}
     </>
   );
 }

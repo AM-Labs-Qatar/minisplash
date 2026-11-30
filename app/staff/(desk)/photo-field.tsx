@@ -78,9 +78,8 @@ export function PhotoField({ label, multiple = false, required = false }: { labe
   return <fieldset className="photo-picker">
     <legend>{label}</legend>
     <div className="photo-picker-actions">
-      <label className="button small light">{multiple ? 'Add photos' : 'Choose from Photos'}
-        <input ref={busyInput} aria-required={required || undefined} type="file" accept="image/*" multiple={multiple} disabled={multiple && photos.length >= MAX_PHOTOS} onChange={event => void addPhotos(event)} />
-      </label>
+      <button type="button" className="button small light" disabled={multiple && photos.length >= MAX_PHOTOS} onClick={() => busyInput.current?.click()}>{multiple ? 'Add photos' : 'Choose image'}</button>
+        <input className="native-photo-input" aria-label="Select image file" ref={busyInput} aria-required={required || undefined} type="file" accept="image/*" multiple={multiple} disabled={multiple && photos.length >= MAX_PHOTOS} onChange={event => void addPhotos(event)} />
     </div>
     {multiple && photos.length > 0 && <p className="muted photo-batch-help">Review your photos. They upload together when you save.</p>}
     {photos.length > 0 && <div className={multiple ? "photo-gallery photo-batch-gallery" : "photo-gallery"}>{photos.map((jpeg, index) => <div key={index}>

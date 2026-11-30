@@ -119,12 +119,6 @@ export function AvailabilityDesk({
           <h1>Availability</h1>
           <p>Pick a date, then close the day or block packages and items from booking.</p>
         </div>
-        <nav className="inventory-jump" aria-label="Availability shortcuts">
-          <a href="/staff/inventory">Update stock counts</a>
-          <a href="/staff/inventory?section=issues">Update item condition</a>
-          <a href="/staff/packages#stock-mappings">Change equipment used</a>
-          <a href="/staff/inventory?section=settings">Booking buffers</a>
-        </nav>
       </header>
 
       <div
@@ -157,6 +151,7 @@ export function AvailabilityDesk({
                   {Array.from({ length: lead }, (_, index) => <span key={`lead-${index}`} />)}
                   {Array.from({ length: days }, (_, index) => {
                     const date = iso(cursor.year, cursor.month, index + 1);
+                    const pastDay = date < todayIso;
                     const held = dayStock(preview, date);
                     const count = bookingsByDate.get(date)?.length ?? 0;
                     const noPackages = availability(preview, date) === 'Unavailable' && !held.closed && !held.activeBookings;
@@ -167,9 +162,11 @@ export function AvailabilityDesk({
                         type="button"
                         className="staff-day"
                         data-staff-day={date}
+                        data-past={pastDay || undefined}
+                        aria-current={date === todayIso ? 'date' : undefined}
                         data-day-status={noPackages ? 'limited' : dayTone(held)}
                         data-edited={pendingDates.has(date) || undefined}
-                        aria-label={`${staffDate(date)} · ${label} · ${count} ${count === 1 ? 'booking' : 'bookings'}`}
+                        aria-label={`${staffDate(date)}${pastDay ? ' · Past date' : ''} · ${label} · ${count} ${count === 1 ? 'booking' : 'bookings'}`}
                         aria-pressed={date === selected}
                         onClick={() => setSelected(date)}
                       >

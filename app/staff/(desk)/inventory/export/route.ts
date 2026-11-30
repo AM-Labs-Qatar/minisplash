@@ -21,7 +21,7 @@ export async function GET() {
 
 
   const stock = [...summaries.values()].sort((a, b) => a.name.localeCompare(b.name));
-  addTrackingSheet(workbook, 'Stock counts', ['SKU', 'Item', 'Categories', 'Type', 'Total stock', 'Free now', 'Damaged', 'In repair', 'Retired', 'Low stock alert', 'Workbook listed count', 'Workbook condition', 'Workbook notes'],
+  addTrackingSheet(workbook, 'Stock counts', ['SKU', 'Item', 'Categories', 'Type', 'Total stock', 'Available', 'Damaged', 'In repair', 'Retired', 'Low stock alert', 'Workbook listed count', 'Workbook condition', 'Workbook notes'],
     stock.map(item => [
       item.sku, item.name, inventoryCategories(item).join(', '), item.kind === 'equipment' ? 'Reusable' : 'Supply',
       item.quantity, Math.max(0, availableStock(ops, item, now, now + 1, now)), item.conditionCounts?.damaged ?? 0, item.conditionCounts?.repair ?? 0, item.conditionCounts?.retired ?? 0, item.low,

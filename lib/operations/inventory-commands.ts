@@ -7,7 +7,7 @@ import { availableStock, getStock, isQuantity } from './stock';
 export type InventoryCommand =
   | { type: 'condition'; sku: string; counts: StockCondition }
   | { type: 'stock'; item: Omit<StockItem, 'quantity'> }
-  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; openingCount?: number; photoHash?: string; requireImage?: boolean }
+  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; quantity?: number; availableQuantity?: number; openingCount?: number; photoHash?: string; requireImage?: boolean }
   | { type: 'count'; sku: string; quantity: number; expected: number }
   | { type: 'movement'; sku: string; quantity: number; reason: string; bookingId?: string }
   | { type: 'resolve'; exceptionId: string; reason: string; retire: boolean };
@@ -35,6 +35,10 @@ export function applyInventoryCommand(
     case 'stock-details':
     case 'stock': {
       const item = command.item;
+      requireCondition(item.purchasePrice === undefined || (Number.isFinite(item.purchasePrice) && item.purchasePrice >= 0 && item.purchasePrice <= 100000000), 'Enter a valid purchase price.');
+      requireCondition([item.purchasePlace, item.storageLocation].every(value => !value || value.length <= 200), 'Use at most 200 characters.');
+      requireCondition(!item.purchaseDate || (/^\d{4}-\d{2}-\d{2}$/.test(item.purchaseDate) && !Number.isNaN(Date.parse(item.purchaseDate))), 'Enter a valid purchase date.');
+      requireCondition(!item.packageIds || item.packageIds.every(id => next.packages.some(pkg => pkg.id === id)), 'Choose an existing package.');
       requireCondition(/^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(item.sku) && item.name.trim().length > 0 && item.name.length <= 100 && ['equipment', 'consumable'].includes(item.kind) && isQuantity(item.low), 'Enter a valid SKU, stock name, type and threshold.');
       if (command.type === 'stock-details' && command.photoHash) {
         requireCondition(item.imageUrl === inventoryImagePath(command.id), 'The inventory photo reference is invalid.');
@@ -72,6 +76,19 @@ export function applyInventoryCommand(
           for (const row of [...linkedRows, ...fulfillmentRows, ...ops.movements, ...ops.workbookUsage ?? []]) {
             if (row.sku === oldSku) row.sku = item.sku;
           }
+        }
+        let targetQuantity = command.quantity;
+        if (command.availableQuantity !== undefined) {
+          requireCondition(isQuantity(command.availableQuantity), 'Enter a valid available count.');
+          const free = Math.max(0, availableStock(ops, stock, now, now + 1, now));
+          targetQuantity = stock.quantity + command.availableQuantity - free;
+        }
+        if (targetQuantity !== undefined && targetQuantity !== stock.quantity) {
+          requireCondition(isQuantity(targetQuantity), 'Enter a valid stock count.');
+          const change = targetQuantity - stock.quantity;
+          requireCondition(change > 0 || availableStock(ops, stock, now, Infinity, now) + change >= 0, 'Adjustment would remove reserved or quarantined stock.', 409);
+          ops.movements.push({ sku: item.sku, quantity: change, reason: 'Stock count updated', actor, at });
+          stock.quantity = targetQuantity;
         }
         Object.assign(stock, item);
         return oldSku === item.sku ? `Edited stock item ${item.sku}` : `Changed SKU from ${oldSku} to ${item.sku}`;

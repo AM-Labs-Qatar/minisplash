@@ -528,3 +528,30 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .crew-stock-item small{color:#52675c}
 @container staff-content (max-width:800px){.team-schedule-layout{grid-template-columns:minmax(0,1fr)}.team-calendar-column{grid-template-columns:minmax(0,1fr)}.team-calendar{max-width:480px;width:100%;box-sizing:border-box;justify-self:center}}
 @media(max-width:540px){.team-account-form .field-grid,.team-assignment-grid{grid-template-columns:minmax(0,1fr)}.team-calendar-grid{gap:5px}.team-member summary{align-items:start}.team-check{flex-wrap:wrap}.team-event-times>div{grid-template-columns:70px minmax(0,1fr)}.crew-stock-grid{grid-template-columns:minmax(0,1fr)}}
+
+.employee-record{display:flex;align-items:center;gap:16px;width:100%;padding:18px 8px;border:0;border-bottom:1px solid #dce7df;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}.employee-record>span:first-child{display:grid;gap:5px;flex:1}.employee-record small{color:#52675c}.employee-record:hover{background:#edf5ef}.inventory-counts .inventory-item{display:grid;gap:5px;text-align:left}.inventory-counts th .button{border:0;background:transparent;padding:8px 0;border-radius:0;white-space:normal;text-align:left;justify-content:flex-start}.inventory-counts .cell-secondary{display:block;font-size:.75rem;font-weight:400;color:#52675c}.inventory-counts td:last-child{font-size:1.15rem}.staff-modal{max-height:90dvh;overflow:auto;width:min(640px,92vw);box-sizing:border-box}.staff-modal::backdrop{background:#143c3266}
+
+.inventory-records .inventory-counts{min-width:0;width:100%;table-layout:fixed}.inventory-records .inventory-counts col:first-child{width:48%}.inventory-records .inventory-counts col:nth-child(2){width:32%}.inventory-records .inventory-counts col:last-child{width:20%}.inventory-records .inventory-counts th,.inventory-records .inventory-counts td{border:0;border-bottom:1px solid #e2ebe6;background:transparent;padding:12px 8px;vertical-align:middle}.inventory-records .inventory-counts tbody tr:hover{background:#edf5ef}.inventory-records .inventory-counts thead th{text-transform:none;font-size:.75rem;letter-spacing:0}.inventory-records .inventory-counts td{white-space:normal;overflow-wrap:anywhere}
+
+.stock-editor-modal {scrollbar-width:none;text-align:left;font-weight:400}
+.stock-editor-modal::-webkit-scrollbar {display:none}
+.stock-editor-modal .ops-form,.stock-editor-modal .ops-form-fields {display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.stock-editor-modal .ops-form>button[type=submit] {justify-self:end;border-radius:999px;padding:10px 20px;white-space:nowrap}
+.stock-editor-modal .stock-editor-fields {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+.stock-editor-modal .stock-editor-fields[hidden] {display:none}
+.stock-tabs {display:flex;gap:6px;padding:4px;background:#edf4f1;border-radius:18px}
+.stock-tabs button {flex:1;border:0;background:transparent;border-radius:14px;padding:9px;color:#284c41;font:inherit;cursor:pointer}
+.stock-tabs button[aria-pressed=true] {background:#176149;color:white}
+.stock-editor-modal .staff-modal-head h3 {margin-inline-end:auto}
+.stock-remove {display:grid;place-items:center;color:#92402d;background:#fff2eb;border:0;border-radius:50%;width:36px;height:36px;cursor:pointer}
+.photo-picker-actions .native-photo-input {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.inventory-records .inventory-counts :is(th,td):nth-child(2) {text-align:left;color:#355e59}
+.inventory-records .inventory-counts :is(th,td):last-child {text-align:right}
+.inventory-records .inventory-counts td:last-child strong {display:inline-block;padding:3px 10px;border-radius:12px;background:#e3f1eb;color:#205643;font-variant-numeric:tabular-nums}
+.inventory-records .inventory-counts tbody th .button {padding-inline:0;margin:0}
+@media(max-width:480px){.stock-editor-modal .stock-editor-fields {grid-template-columns:1fr}.stock-editor-modal .stock-editor-fields .field {min-width:0}}
+
+.admin-shell .availability-calendar .staff-day[data-past="true"] b {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
