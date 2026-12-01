@@ -7,6 +7,9 @@ import { staffDate } from '../../../../../lib/staff/desk';
 import { ROLE_LABELS, type StaffIdentity } from '../../../../../lib/staff/roles';
 import { OperationForm } from '../../operation-form';
 import { PhotoField } from '../../photo-field';
+import { BookingLocation } from './booking-location';
+import { PhotoRemarkFields } from './photo-remark-fields';
+import { ReturnCounts } from './return-counts';
 import { PackingChecklist } from './packing-checklist';
 import { PackingProgress } from './packing-progress';
 import { BookingPhotoGallery } from './photo-gallery';
@@ -29,9 +32,8 @@ export function CrewBookingDetail({ booking, state, version, staff }: { booking:
     <section className="panel"><h2>Event details</h2><dl className="booking-facts">
       {booking.schedule && [['Delivery',booking.schedule.delivery],['Event',booking.schedule.eventTime],['Collection',booking.schedule.collection]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value ? formatQatarDateTime(value) : 'Not scheduled'}</dd></div>)}
       {!booking.schedule && <div><dt>Time</dt><dd>{booking.eventTime || 'Not scheduled'}</dd></div>}
-      <div><dt>Location</dt><dd>{[booking.delivery?.area,booking.location].filter(Boolean).join(' · ') || 'Not provided'}</dd></div>
+      <BookingLocation booking={booking} />
       {booking.tel && <div><dt>Customer contact</dt><dd><a href={`tel:${booking.tel.replace(/\s+/g,'')}`}>{booking.tel}</a></dd></div>}
-      {booking.pin && <div><dt>Map</dt><dd><a href={`https://www.google.com/maps/search/?api=1&query=${booking.pin.lat},${booking.pin.lng}`} target="_blank" rel="noreferrer">Open location</a></dd></div>}
       {booking.notes && <div><dt>Customer notes</dt><dd>{booking.notes}</dd></div>}
       <div><dt>Event supervisors</dt><dd>{booking.crew?.supervisors.map(teamName).join(', ') || 'Not assigned'}</dd></div>
       <div><dt>Setup team</dt><dd>{booking.crew?.setup.map(teamName).join(', ') || 'Not assigned'}</dd></div>
@@ -44,16 +46,18 @@ export function CrewBookingDetail({ booking, state, version, staff }: { booking:
         {setup && phase === 'packed' && hold && <PackingChecklist key={JSON.stringify(hold.items)} bookingId={booking.id} operationId={randomUUID()} version={version} items={hold.items.map(row => ({...row,name:stockName(row.sku)}))} />}
         {setup && phase && phase !== 'packed' && <OperationForm id={randomUUID()} version={version} bookingId={booking.id} operation="fulfil" label={phase === 'delivered' ? 'Record arrival' : 'Mark collected'}><input type="hidden" name="phase" value={phase} /></OperationForm>}
       </PackingProgress>
-      {active && ownOnsite && <OperationForm key={ownOnsite} id={randomUUID()} version={version} bookingId={booking.id} operation="onsite" label={`Record ${onsiteLabels[ownOnsite].toLowerCase()}`}><input type="hidden" name="step" value={ownOnsite} /><PhotoField multiple required={ownOnsite !== 'setup'} label={`${onsiteLabels[ownOnsite]} photos${ownOnsite === 'setup' ? ' (optional)' : ' (required)'}`} /></OperationForm>}
+      {active && ownOnsite && <OperationForm key={ownOnsite} id={randomUUID()} version={version} bookingId={booking.id} operation="onsite" label={`Record ${onsiteLabels[ownOnsite].toLowerCase()}`}><input type="hidden" name="step" value={ownOnsite} /><PhotoField multiple required={ownOnsite !== 'setup'} label={`${onsiteLabels[ownOnsite]} photos${ownOnsite === 'setup' ? ' (optional)' : ' (required)'}`} /><PhotoRemarkFields items={hold?.items.map(row => ({ sku: row.sku, name: stockName(row.sku) })) ?? []} /></OperationForm>}
       {setup && active && hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={booking.id} operation="return" label="Save equipment inspection">
-        {hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => <fieldset className="ops-inspection" key={row.sku}><legend>{stockName(row.sku)} · {row.quantity} collected</legend><input type="hidden" name="sku" value={row.sku} /><div className="field-grid">{[['good','Ready'],['damaged','Damaged'],['missing','Missing']].map(([key,label]) => <label className="field" key={key}>{label}<input type="number" name={`${key}-${row.sku}`} min={0} max={row.quantity} defaultValue={key==='good'?row.quantity:0} required /></label>)}</div></fieldset>)}
+        <p className="muted">Enter damaged or missing counts. Ready is calculated automatically.</p>
+        {hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row =>
+          <ReturnCounts key={row.sku} {...row} name={stockName(row.sku)} />
+        )}
       </OperationForm>}
-      {setup && (hold?.phase === 'returned' || booking.status === 'Completed') && <details className="crew-insurance" open={!booking.insuranceRefund}><summary>Insurance return · {booking.insuranceRefund ? booking.insuranceRefund.status === 'refunded' ? 'Refunded' : 'Not refunded' : 'Not recorded'}</summary><OperationForm id={randomUUID()} version={version} bookingId={booking.id} operation="insurance-refund" label="Save refund status"><label className="field">Was the insurance returned?<select name="insuranceStatus" defaultValue={booking.insuranceRefund?.status ?? ''} required><option value="" disabled>Choose status</option><option value="refunded">Refunded</option><option value="not-refunded">Not refunded</option></select></label><small>Records the outcome. Management handles payment transactions.</small></OperationForm></details>}
     </section>
     <details className="panel"><summary>Equipment &amp; completed steps</summary>
       <ul className="ops-list">{hold?.items.map(row => <li key={row.sku}>{stockName(row.sku)} <strong>× {row.quantity}</strong></li>)}</ul>
       {!hold && <ul className="ops-list">{booking.chosen?.map((name,index) => <li key={index}>{name}</li>)}</ul>}
-      <ol className="booking-visit">{Object.entries(onsiteLabels).map(([key,label]) => {const evidence=booking.visit?.[key as keyof typeof onsiteLabels];return <li key={key} data-done={Boolean(evidence)}><strong>{label}</strong><span>{evidence ? `${formatQatarDateTime(evidence.at)} · ${evidence.actor}` : 'Pending'}</span>{evidence && gallery(evidence,`${label} photos`)}</li>;})}</ol>
+      <ol className="booking-visit">{Object.entries(onsiteLabels).map(([key,label]) => {const evidence=booking.visit?.[key as keyof typeof onsiteLabels];return <li key={key} data-done={Boolean(evidence)}><strong>{label}</strong><span>{evidence ? `${formatQatarDateTime(evidence.at)} · ${evidence.actor}` : 'Pending'}</span>{evidence && gallery(evidence,`${label} photos`)}{evidence?.remark && <p className="booking-photo-remark">{evidence.remark}</p>}</li>;})}</ol>
     </details>
     <section className="panel"><h2>Remarks &amp; item reports</h2><OperationForm id={randomUUID()} version={version} bookingId={booking.id} operation="remark" label="Save remark"><label className="field">Note<textarea name="remark" rows={3} maxLength={1500} placeholder="Damage, additional items or other event remarks" /></label><PhotoField multiple label="Attach photos (optional)" /></OperationForm>
       <ul className="ops-list">{booking.remarks?.slice().reverse().map(remark => <li key={remark.id}><p>{remark.text}</p><small>{remark.actor} · {formatQatarDateTime(remark.at)}</small>{gallery(remark,'Remark photos')}</li>)}</ul>

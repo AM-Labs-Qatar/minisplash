@@ -14,7 +14,7 @@ export type FulfillmentCommand =
   | { type: 'cancel' | 'complete'; bookingId: string }
   | { type: 'fulfil'; bookingId: string; phase: 'packed'; packedSkus: string[] }
   | { type: 'fulfil'; bookingId: string; phase: 'delivered' | 'collected'; collectedSkus?: string[] }
-  | { type: 'onsite'; bookingId: string; step: OnsiteStep; photoHash?: string; photoCount?: number }
+  | { type: 'onsite'; bookingId: string; step: OnsiteStep; remark?: string; remarkSku?: string; photoHash?: string; photoCount?: number }
   | { type: 'remark'; bookingId: string; text: string; photoHash?: string; photoCount?: number }
   | { type: 'return'; bookingId: string; items: Inspection[] };
 
@@ -126,7 +126,11 @@ export function applyFulfillmentCommand(
       if (command.step === 'party-start' || command.step === 'party-end') {
         requireCondition(command.photoHash, 'Attach at least one photo to record the event start or end.');
       }
-      visit[command.step] = { id: command.id, at, actor, photo: Boolean(command.photoHash), ...(command.photoCount ? { photoCount: command.photoCount } : {}) };
+      const note = command.remark?.trim();
+      requireCondition(!note || note.length <= 1500, 'Keep the photo remark within 1,500 characters.');
+      requireCondition(!command.remarkSku || hold.items.some(row => row.sku === command.remarkSku), 'Choose an item from this booking.');
+      const remark = [command.remarkSku ? getStock(ops, command.remarkSku).name : '', note].filter(Boolean).join(' · ');
+      visit[command.step] = { id: command.id, at, actor, ...(remark ? { remark } : {}), photo: Boolean(command.photoHash), ...(command.photoCount ? { photoCount: command.photoCount } : {}) };
       return `Recorded ${onsiteLabels[command.step].toLowerCase()}`;
     }
     case 'remark': {

@@ -13,6 +13,9 @@ import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type Booking
 import { bookingPhotoId, onsiteLabels, onsiteSteps, type BookingEvidence } from '../../../../../lib/operations/evidence';
 import { SearchableItems } from '../../item-search';
 import { PhotoField } from '../../photo-field';
+import { BookingLocation } from './booking-location';
+import { PhotoRemarkFields } from './photo-remark-fields';
+import { ReturnCounts } from './return-counts';
 import { BookingPhotoGallery } from './photo-gallery';
 import { ScheduleFields } from './schedule-fields';
 import { PackingProgress } from './packing-progress';
@@ -35,7 +38,8 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const invoice = invoices.at(-1);
   const billing = invoice && invoiceBalance(invoice, today());
   const schedule = booking.schedule;
-  const insuranceAmount = (invoice?.lines ?? booking.lines)?.filter(isInsuranceLine).reduce((sum, line) => sum + (line.amount ?? 0), 0) ?? 0;
+  const insuranceAmount = (invoice?.lines ?? booking.lines)?.filter(isInsuranceLine)
+    .reduce((sum, line) => sum + Math.round((line.amount ?? 0) * 100), 0) ?? 0;
   const insuranceRefund = booking.insuranceRefund;
   const awaitingPayment = Boolean(ops.workbookUsage && booking.status === 'Requested' && (!billing || billing.voided || billing.balance > 0));
   const canEdit = management && ['Requested', 'Confirmed'].includes(booking.status) && (!hold || hold.phase === 'reserved');
@@ -124,15 +128,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
               {!booking.tel && !booking.email && <span>—</span>}
             </dd>
           </div>
-          <div>
-            <dt>Delivery</dt>
-            <dd className="booking-delivery">
-              {booking.delivery?.area ? <span>{booking.delivery.area}</span> : null}
-              {booking.location ? <span>{booking.location}</span> : null}
-              {!booking.delivery?.area && !booking.location ? <span>-</span> : null}
-            </dd>
-          </div>
-          {booking.pin && <div><dt>Map</dt><dd><a href={`https://www.google.com/maps/search/?api=1&query=${booking.pin.lat},${booking.pin.lng}`} target="_blank" rel="noreferrer">Open pin</a></dd></div>}
+          <BookingLocation booking={booking} />
           {booking.notes && <div><dt>Customer notes</dt><dd>{booking.notes}</dd></div>}
           <div><dt>Total</dt><dd><strong>{money(Math.round((booking.quote ?? 0) * 100))}</strong></dd></div>
         </dl>
@@ -164,6 +160,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
               <strong>{label}</strong>
               <span>{evidence ? <time dateTime={evidence.at}>{timestamp(evidence.at)} Qatar</time> : 'Pending'}</span>
               {evidence && gallery(evidence, `${label} photos`)}
+              {evidence?.remark && <p className="booking-photo-remark">{evidence.remark}</p>}
             </li>;
           })}
         </ol>}
@@ -184,6 +181,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {onsite && (management || (principal.role === 'setup-team' ? onsite === 'setup' : onsite !== 'setup')) && <OperationForm key={onsite} id={randomUUID()} version={version} bookingId={id} operation="onsite" label={`Record ${onsiteLabels[onsite].toLowerCase()}`}>
           <input type="hidden" name="step" value={onsite} />
           <PhotoField multiple required={onsite !== 'setup'} label={`${onsiteLabels[onsite]} photos${onsite === 'setup' ? ' (optional)' : ' (required)'}`} />
+          <PhotoRemarkFields items={hold?.items.map(row => ({ sku: row.sku, name: stockName(row.sku) })) ?? []} />
         </OperationForm>}
         {!!hold?.items.length && next !== 'packed' && <details>
           <summary>{hold.phase === 'reserved' ? 'Reserved items' : 'Packed items'} ({hold.items.length})</summary>
@@ -194,14 +192,15 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           </ul>
         </details>}
         {setup && hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
+          <p className="muted">Enter damaged or missing counts. Ready is calculated automatically.</p>
           <SearchableItems label="Search return items" rows={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => ({
-            id: row.sku, text: `${stockName(row.sku)} ${row.sku}`, content: <fieldset className="ops-inspection">
-            <legend>{stockName(row.sku)} ({row.quantity} dispatched)</legend><input type="hidden" name="sku" value={row.sku} />
-            <div className="field-grid">{[['good', 'Ready'], ['damaged', 'Damaged'], ['missing', 'Missing']].map(([key, label]) => <label key={key} className="field">{label}<input type="number" min={0} max={row.quantity} name={`${key}-${row.sku}`} defaultValue={key === 'good' ? row.quantity : 0} required /></label>)}</div>
-          </fieldset> }))} />
+            id: row.sku,
+            text: `${stockName(row.sku)} ${row.sku}`,
+            content: <ReturnCounts {...row} name={stockName(row.sku)} />,
+          }))} />
         </OperationForm>}
         {hold?.inspection && <ul className="ops-list">{hold.inspection.map(row => <li key={row.sku}>{stockName(row.sku)} · {row.quantity} ready, {row.damaged} damaged, {row.missing} missing</li>)}</ul>}
-        {setup && (hold?.phase === 'returned' || booking.status === 'Completed') && <section id="booking-insurance">
+        {management && (hold?.phase === 'returned' || booking.status === 'Completed') && <section id="booking-insurance">
           <h3>Refundable insurance{insuranceAmount > 0 && ` · ${money(insuranceAmount)}`}</h3>
           {insuranceRefund && <p className="muted">Recorded by {insuranceRefund.actor} · {timestamp(insuranceRefund.at)} Qatar</p>}
           <OperationForm id={randomUUID()} version={version} bookingId={id} operation="insurance-refund" label="Save refund status">

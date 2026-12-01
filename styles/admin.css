@@ -520,7 +520,6 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .team-event-times dt{color:#52675c}.team-event-times dd{margin:0;overflow-wrap:anywhere}
 .team-event .booking-team-editor{margin:14px 0;padding:10px;border:1px solid #dce7df;box-shadow:none}
 .crew-current-step .packing-checklist{margin-top:10px}
-.crew-insurance{margin-top:14px}
 .crew-booking .ops-inspection{min-width:0}
 .crew-stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .crew-stock-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #dce7df;border-radius:10px;min-width:0}
@@ -718,3 +717,10 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
     font-size:inherit;
   }
 }
+
+.booking-location-fact .booking-map-button {justify-self:start;border-radius:999px;display:inline-flex;gap:7px;min-height:44px;margin-top:4px;text-decoration:none}
+.booking-map-button .ui-icon {width:18px;height:18px}
+.booking-visit .booking-photo-remark {flex-basis:100%;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0;color:var(--ink)}
+.ops-inspection .return-counts {grid-template-columns:repeat(2,minmax(0,1fr))}
+.return-counts input {width:100%;min-width:0}
+.return-counts output {grid-column:1/-1;color:var(--muted)}

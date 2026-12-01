@@ -33,7 +33,7 @@ export function canOperate(staff: StaffIdentity, command: Operation, state: Club
   if (!booking || !assignedTo(booking, staff)) return false;
   if (command.type === 'remark') return true;
   if (staff.role === 'event-supervisor') return command.type === 'onsite' && (command.step === 'party-start' || command.step === 'party-end');
-  return command.type === 'fulfil' || command.type === 'return' || command.type === 'insurance-refund'
+  return command.type === 'fulfil' || command.type === 'return'
     || (command.type === 'onsite' && command.step === 'setup');
 }
 

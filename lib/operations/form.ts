@@ -55,7 +55,7 @@ export function readOperation(form: FormData): Operation {
     case 'onsite': {
       const step = get('step') as OnsiteStep;
       requireCondition(onsiteSteps.includes(step), 'Choose a party step.');
-      return { id, type: 'onsite', bookingId, step };
+      return { id, type: 'onsite', bookingId, step, remark: get('photoRemark') || undefined, remarkSku: get('photoRemarkSku') || undefined };
     }
     case 'remark': return { id, type: 'remark', bookingId, text: [get('remarkItem') ? `Item: ${get('remarkItem')}` : '', get('remark')].filter(Boolean).join(' · ') };
     case 'return': return { id, type: 'return', bookingId, items: form.getAll('sku').map(value => String(value)).map(sku => ({ sku, quantity: number(`good-${sku}`), damaged: number(`damaged-${sku}`), missing: number(`missing-${sku}`) })) };

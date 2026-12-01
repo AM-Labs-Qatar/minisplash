@@ -63,6 +63,10 @@ export function inspect(hold: Reservation, ops: Operations, rows: Inspection[]) 
   requireCondition(rows.length === equipment.length && new Set(rows.map(row => row.sku)).size === rows.length, 'Inspect every reusable item.');
   for (const row of rows) {
     const expected = equipment.find(item => item.sku === row.sku);
-    requireCondition([row.quantity, row.damaged, row.missing].every(isQuantity) && expected?.quantity === row.quantity + row.damaged + row.missing, `Return quantities for ${row.sku} must add up to the amount dispatched.`);
+    requireCondition(expected, 'The equipment list changed. Reload the booking and check the items again.');
+    const name = getStock(ops, row.sku).name;
+    requireCondition([row.quantity, row.damaged, row.missing].every(isQuantity)
+      && expected.quantity === row.quantity + row.damaged + row.missing,
+      `Check ${name}: ready, damaged and missing must add up to the ${expected.quantity} sent.`);
   }
 }
