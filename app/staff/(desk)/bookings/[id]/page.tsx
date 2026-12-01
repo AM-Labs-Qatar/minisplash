@@ -24,6 +24,20 @@ import { BookingSections } from './booking-sections';
 import { bookingNextAction } from '../next-action';
 import { StatusChip } from '../status-chip';
 
+function customerSelectionGroups(selections: string[]) {
+  const groups = new Map<string, string[]>();
+  const addons: string[] = [];
+  for (const selection of selections) {
+    const separator = selection.indexOf(': ');
+    const label = separator < 0 ? 'Items' : selection.slice(0, separator);
+    const value = separator < 0 ? selection : selection.slice(separator + 2);
+    if (label === 'Add-on') addons.push(value);
+    else groups.set(label, [...groups.get(label) ?? [], value]);
+  }
+  if (addons.length) groups.set('Add-ons', addons);
+  return [...groups];
+}
+
 export default async function BookingDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Partial<BookingFilters>> }) {
   const { id } = await params;
   const { store, principal } = await requireOperationsStaff();
@@ -133,7 +147,18 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           <div><dt>Total</dt><dd><strong>{money(Math.round((booking.quote ?? 0) * 100))}</strong></dd></div>
         </dl>
         {!!booking.chosen?.length && <div className="booking-selections"><h3>Customer selections</h3>
-          <SearchableItems rows={booking.chosen.map((line, index) => ({ id: String(index), text: line, content: <p>{line}</p> }))} />
+          <dl className="booking-selection-groups">
+            {customerSelectionGroups(booking.chosen).map(([label, values]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  {values.length === 1 ? values[0] : (
+                    <ul>{values.map((value, index) => <li key={index}>{value}</li>)}</ul>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>}
       </section>
       }

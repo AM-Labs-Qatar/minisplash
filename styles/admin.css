@@ -52,7 +52,12 @@
 .booking-detail .ops-totals .invoice-balance{font-weight:var(--text-button-weight)}
 .booking-detail .booking-selections{border-radius:9px;background:#f7faf8;padding:8px 10px}
 .booking-detail .booking-selections h3{margin:0 0 5px;font-size:.88rem;color:#244938;font-weight:var(--text-title-weight)}
-.booking-detail .booking-selections p{margin:3px 0;font-size:var(--bd-text, .84rem);line-height:1.4;font-weight:var(--text-body-weight)}
+.booking-selection-groups{margin:0;font-size:var(--bd-text,.84rem);line-height:1.4}
+.booking-selection-groups>div{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr);gap:4px 12px;padding:6px 0;border-top:1px solid #e2ebe6}
+.booking-selection-groups dt{font-weight:var(--text-strong-weight);color:#244938}
+.booking-selection-groups dd{margin:0;overflow-wrap:anywhere}
+.booking-selection-groups ul{margin:0;padding-inline-start:1rem}
+@media(max-width:480px){.booking-selection-groups>div{grid-template-columns:1fr}}
 .booking-detail .ops-grid>.panel#booking-payment,
 .booking-detail .booking-section-panel #booking-payment{border-top-color:#e0c46e}
 .booking-detail .invoice-balance{background:#fff5d5;padding:4px 6px}
