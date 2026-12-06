@@ -3,9 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 const TABS = [
-  { id: 'schedule', hash: 'booking-schedule', label: 'Schedule' },
+  { id: 'delivery', hash: 'delivery-progress', label: 'Delivery & collection' },
   { id: 'payment', hash: 'booking-payment', label: 'Invoice & payments' },
-  { id: 'delivery', hash: 'delivery-progress', label: 'Delivery & return' },
   { id: 'remarks', hash: 'booking-remarks', label: 'Remarks' },
   { id: 'activity', hash: 'booking-activity', label: 'Activity' },
 ] as const;
@@ -15,7 +14,7 @@ type TabId = (typeof TABS)[number]['id'];
 function tabFromHash(hash: string): TabId {
   const clean = hash.replace(/^#/, '');
   const match = TABS.find((tab) => tab.hash === clean || tab.id === clean);
-  return match?.id ?? 'schedule';
+  return match?.id ?? 'delivery';
 }
 
 export function BookingSections({
@@ -36,11 +35,11 @@ export function BookingSections({
   activity: ReactNode;
 }) {
   const tabs = TABS.filter(row => !hidePayment || row.id !== 'payment');
-  const panels: Record<TabId, ReactNode> = { schedule, payment, delivery, remarks, activity };
-  const [tab, setTab] = useState<TabId>('schedule');
+  const panels: Record<TabId, ReactNode> = { payment, delivery, remarks, activity };
+  const [tab, setTab] = useState<TabId>('delivery');
 
   useEffect(() => {
-    const apply = () => { const next = tabFromHash(window.location.hash); setTab(hidePayment && next === 'payment' ? 'schedule' : next); };
+    const apply = () => { const next = tabFromHash(window.location.hash); setTab(hidePayment && next === 'payment' ? 'delivery' : next); };
     apply();
     window.addEventListener('hashchange', apply);
     return () => window.removeEventListener('hashchange', apply);
@@ -55,6 +54,7 @@ export function BookingSections({
 
   return (
     <div className="booking-sections">
+      <div id="booking-schedule" className="booking-section-panel">{schedule}</div>
       {summary}
       <div
         className="pkg-domain-tabs booking-section-tabs"

@@ -34,9 +34,12 @@ const labels = {
   dueDate: ['Due Date', 'تاريخ الاستحقاق'],
   subTotal: ['Sub Total', 'المجموع الفرعي'],
   total: ['Total', 'الإجمالي'],
-  payments: ['Payments after refunds', 'المدفوعات بعد الاسترداد'],
+  payments: ['Payments received', 'المدفوعات المستلمة'],
   credits: ['Credits', 'الأرصدة'],
-  refundDue: ['Refund due', 'المبلغ المسترد'],
+  refundDue: ['Refund due', 'المبلغ المطلوب رده'],
+  refunded: ['Refunds issued', 'المبالغ المستردة'],
+  insuranceRefunded: ['Insurance refunded', 'التأمين المسترد'],
+  insuranceCredit: ['Insurance refund approved', 'استرداد التأمين المعتمد'],
   balanceDue: ['Balance due', 'الرصيد المستحق'],
   included: ['Included', 'مشمول'],
   bookingRef: ['Booking reference', 'مرجع الحجز'],
@@ -286,9 +289,19 @@ export function invoicePdf(
     charges.forEach((charge, index) => chargeRow(charge, index + 1));
     y += 8;
 
+    const insuranceCredit = invoice.entries.filter(entry => entry.type === 'credit' && ['Insurance refund approved', 'Insurance refund'].includes(entry.reference))
+      .reduce((sum, entry) => sum + entry.amount, 0);
+    const refunded = invoice.entries.filter(entry => entry.type === 'refund').reduce((sum, entry) => sum + entry.amount, 0);
+    const paid = billing.paid + refunded;
+    const insuranceRefunded = invoice.entries.filter(entry => entry.type === 'refund' && entry.reference.startsWith('Insurance refund · '))
+      .reduce((sum, entry) => sum + entry.amount, 0);
+    const insurancePending = Math.min(billing.refundDue, Math.max(0, insuranceCredit - insuranceRefunded));
     const ledgerRows: Array<[Pair, string]> = [
-      ...(billing.paid ? [[labels.payments, money(billing.paid)] as [Pair, string]] : []),
-      ...(billing.credited ? [[labels.credits, money(billing.credited)] as [Pair, string]] : []),
+      ...(paid ? [[labels.payments, money(paid)] as [Pair, string]] : []),
+      ...(billing.credited > insuranceCredit ? [[labels.credits, money(billing.credited - insuranceCredit)] as [Pair, string]] : []),
+      ...(insurancePending ? [[labels.insuranceCredit, money(insurancePending)] as [Pair, string]] : []),
+      ...(insuranceRefunded ? [[labels.insuranceRefunded, money(insuranceRefunded)] as [Pair, string]] : []),
+      ...(refunded > insuranceRefunded ? [[labels.refunded, money(refunded - insuranceRefunded)] as [Pair, string]] : []),
       ...(billing.refundDue ? [[labels.refundDue, money(billing.refundDue)] as [Pair, string]] : []),
       [labels.balanceDue, money(billing.balance)],
     ];

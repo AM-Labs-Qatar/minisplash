@@ -15,11 +15,11 @@ export function ItemSearch({ value, onChange, label = 'Search items' }: {
   </label>;
 }
 
-export function SearchableItems({ rows, label }: { rows: { id: string; text: string; content: ReactNode }[]; label?: string }) {
+export function SearchableItems({ rows, label, className }: { className?: string; rows: { id: string; text: string; content: ReactNode }[]; label?: string }) {
   const [query, setQuery] = useState('');
   return <>
     {rows.length > 4 && <ItemSearch value={query} onChange={setQuery} label={label} />}
-    {rows.map(row => <div key={row.id} hidden={!matchesItem(row.text, query)}>{row.content}</div>)}
+    <div className={className}>{rows.map(row => <div key={row.id} hidden={!matchesItem(row.text, query)}>{row.content}</div>)}</div>
     {rows.length > 0 && !rows.some(row => matchesItem(row.text, query)) && <p className="muted">No matching items.</p>}
   </>;
 }

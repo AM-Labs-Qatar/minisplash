@@ -51,16 +51,7 @@ import { clearWizardSession, loadWizardSession, saveWizardSession } from '../../
 import { Icon } from '../ui/icons';
 import { DeliveryPin } from './pin-map';
 
-const PHOTOS = new Set([
-  'water-guns', 'shaded-pool', 'infinity-slide', 'small-minisplash', 'sand-water-table',
-  'shark-pool-with-sprinkler', 'face-painting', 'bubble-machine', 'dinosaur-sprinkler',
-  'bubble-foam-liquid', 'waterfall-wall', 'castle-bounce', 'monster-knockout', 'space-sprinkler',
-  'ball-pit', 'dodge-drench', 'palm-slide', 'little-seesaw', 'corner-house', 'foam-machine',
-  'sunshade-pool', 'turbo-slide', 'rainbow-sprinkler', 'giant-connect-4', 'bouncy-pool',
-  'garden-pool', 'double-water-slide', 'sunglasses-rental', 'candy-pool', 'big-minisplash',
-  'hoop-pool', 'gorilla-sprinkler', 'slide', 'table-2-chairs', 'fb-sport', 'table-6-chairs',
-  'happy-hop', 'roller-coaster',
-]);
+import { originalProductImage } from '../../lib/domain/product-images';
 
 type Choice = string | { name: string; price: number };
 type ItemGroup = {
@@ -1015,13 +1006,7 @@ function omit(draft: WizardDraft, key: string): WizardDraft {
 }
 
 export function productSrc(name: string, images?: AppState["itemImages"]): string | null {
-  if (images && Object.hasOwn(images, name)) return images[name];
-  if (name === 'Bubble Liquid' || name === 'Foam Liquid') return '/assets/bubble-foam-liquid.png';
-  if(name==='Water Filter') return '/assets/water-filter.svg';
-  if (name === 'Music Pool') return '/assets/garden-pool.png';
-  if (/^\d+ kids$/i.test(name) || name === 'Chair Only' || name === 'Table Only') return '/assets/table-6-chairs.png';
-  const slug = name.toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return PHOTOS.has(slug) ? `/assets/${slug}.png` : null;
+  return images?.[name] ?? originalProductImage(name);
 }
 
 function shiftMonth(current: { year: number; month: number }, delta: number): { year: number; month: number } {

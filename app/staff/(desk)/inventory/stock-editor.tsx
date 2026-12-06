@@ -1,5 +1,7 @@
 'use client';
 
+import { customerImage, originalProductImage } from '../../../../lib/domain/product-images';
+
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StockItem } from '../../../../lib/operations/model';
@@ -15,6 +17,8 @@ export type StockEditorItem = Pick<StockItem, 'quantity' | 'purchasePlace' | 'pu
   lowStockAlerts?: boolean;
   archived?: boolean;
   imageUrl?: string;
+  customerImageEdited?: boolean;
+  inventoryPhotos?: string[];
   workbook?: StockItem['workbook'];
 };
 
@@ -25,8 +29,10 @@ export function StockEditor({
   existingSkus = [],
   item,
   packages = [],
+  canEditCustomerPhoto,
 }: {
   version: number;
+  canEditCustomerPhoto: boolean;
   title: string;
   trigger: ReactNode;
   existingSkus?: string[];
@@ -34,6 +40,7 @@ export function StockEditor({
   packages?: {id: string; name: string}[];
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const currentCustomerImage = item && customerImage(item);
   const [open, setOpen] = useState(false);
   const [archived, setArchived] = useState(Boolean(item?.archived));
   const [tab, setTab] = useState('Item');
@@ -94,9 +101,13 @@ export function StockEditor({
                 {skuError && <small className="field-error" role="alert">{skuError}</small>}
               </label>
               <div className="stock-editor-image field full">
-                {item?.imageUrl && <img src={item.imageUrl} width={52} height={52} alt="Current customer image" />}
-                <PhotoField required={!item?.imageUrl && (!item || !archived)}
-                  label={!item?.imageUrl && !archived ? 'Customer image (required)' : 'Customer image'} />
+                {currentCustomerImage && <img src={currentCustomerImage} width={52} height={52} alt="Current customer image" />}
+                {canEditCustomerPhoto ? <>
+                  <PhotoField label="Customer image (optional)" />
+                  {item?.imageUrl && <label className="team-check"><input type="checkbox" name="removeImage" />
+                    {originalProductImage(item.name) ? 'Restore catalog image' : 'Remove customer image'}
+                  </label>}
+                </> : <span>Customer image</span>}
               </div>
             </section>
             <section className="field-grid stock-editor-fields" hidden={tab !== 'Stock'} onInvalidCapture={() => setTab('Stock')}>
@@ -123,6 +134,16 @@ export function StockEditor({
               <label className="field">Purchase price (QAR)<input name="purchasePrice" type="number" min={0} max={100000000} step="0.01" defaultValue={item?.purchasePrice} /></label>
               <label className="field">Date of purchase<input name="purchaseDate" type="date" defaultValue={item?.purchaseDate} /></label>
               <label className="field">Storage location<input name="storageLocation" maxLength={200} defaultValue={item?.storageLocation} /></label>
+              <div className="field full">
+                <strong>Inventory photos</strong>
+                {!!item?.inventoryPhotos?.length && <div className="photo-gallery">{item.inventoryPhotos.map(id => (
+                  <div key={id}>
+                    <img src={`/staff/inventory/photos/${id}`} alt="Inventory item" />
+                    <label className="team-check"><input type="checkbox" name="removeInventoryPhoto" value={id} /> Remove</label>
+                  </div>
+                ))}</div>}
+                <PhotoField label="Add inventory photos" fieldName="inventoryPhoto" multiple maxPhotos={6} />
+              </div>
             </section>
           </OperationForm>
         )}

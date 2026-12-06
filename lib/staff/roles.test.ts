@@ -119,6 +119,10 @@ describe('individual staff access', () => {
       await expect(operate(store, staff, { type: 'remark', bookingId: 'MS-BBBB000002', text: 'Private' })).rejects.toThrow('role cannot');
     }
     await expect(operate(store, supervisor, { type: 'count', sku: 'SLIDE', quantity: 2, expected: 2 })).rejects.toThrow('role cannot');
+    await expect(operate(store, setup, {
+      type: 'stock-details', originalSku: 'SLIDE',
+      item: { sku: 'SLIDE', name: 'Slide', kind: 'equipment', low: 0, imageUrl: '' },
+    })).rejects.toThrow('role cannot');
     await operate(store, setup, { type: 'count', sku: 'SLIDE', quantity: 2, expected: 2 });
     const { state } = await store.load();
     expect(canOperate(setup, { id: randomUUID(), type: 'onsite', bookingId, step: 'party-start' }, state)).toBe(false);
@@ -136,7 +140,8 @@ describe('individual staff access', () => {
     await operate(store, setup, { type: 'fulfil', bookingId, phase: 'packed', packedSkus: ['SLIDE'] });
     await operate(store, setup, { type: 'fulfil', bookingId, phase: 'delivered' });
     await expect(operate(store, supervisor, { type: 'onsite', bookingId, step: 'party-start', photoHash }, jpeg)).rejects.toThrow('preceding');
-    await operate(store, setup, { type: 'onsite', bookingId, step: 'setup' });
+    await expect(operate(store, setup, { type: 'onsite', bookingId, step: 'setup' })).rejects.toThrow('Attach at least one photo to record setup');
+    await operate(store, setup, { type: 'onsite', bookingId, step: 'setup', photoHash }, jpeg);
     await expect(operate(store, supervisor, { type: 'onsite', bookingId, step: 'party-start' })).rejects.toThrow('photo');
     await operate(store, supervisor, { type: 'onsite', bookingId, step: 'party-start', photoHash }, jpeg);
     await expect(operate(store, setup, { type: 'fulfil', bookingId, phase: 'collected' })).rejects.toThrow('event end');

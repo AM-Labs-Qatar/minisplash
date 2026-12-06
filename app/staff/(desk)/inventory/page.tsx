@@ -69,7 +69,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     {focusedStock && <p><a href={active === 'issues' ? '/staff/inventory?section=issues' : '/staff/inventory'}>Show all items</a> · {itemLabel(focusedStock.name)}</p>}
     {view === 'low' && active === 'stock'  && <a className="crumb" href="/staff/inventory">Show all stock</a>}
     {active === 'stock' && <section id="stock-items" className="panel inventory-section">
-      <div className="inventory-stock-heading"><h2>{view === 'archived' ? 'Archived items' : 'Stock counts'}</h2>{view === 'archived' && <a className="button small light" href="/staff/inventory">Active stock</a>}<StockEditor version={version} existingSkus={stockSkus} packages={state.packages} title="Add stock" trigger="Add stock" /></div>
+      <div className="inventory-stock-heading"><h2>{view === 'archived' ? 'Archived items' : 'Stock counts'}</h2>{view === 'archived' && <a className="button small light" href="/staff/inventory">Active stock</a>}<StockEditor canEditCustomerPhoto={principal.role === "management"} version={version} existingSkus={stockSkus} packages={state.packages} title="Add stock" trigger="Add stock" /></div>
       <StockCounts low={view === 'low'} rows={rows.map(item => {
         const name = itemLabel(item.name);
         const categories = inventoryCategories(item);
@@ -78,7 +78,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           categories,
           searchText: `${name} ${item.sku} ${item.workbook?.category ?? ''}`.toLowerCase(),
           cells: <>
-            <th scope="row"><StockEditor version={version} packages={state.packages} existingSkus={stockSkus} title={name} trigger={<span className="inventory-item"><span className="cell-primary">{name}</span><span className="cell-secondary">{item.sku}</span></span>} item={{...item, available: Math.max(0, available(item)), packageIds: packagesFor(item)}} /></th>
+            <th scope="row"><StockEditor canEditCustomerPhoto={principal.role === "management"} version={version} packages={state.packages} existingSkus={stockSkus} title={name} trigger={<span className="inventory-item"><span className="cell-primary">{name}</span><span className="cell-secondary">{item.sku}</span></span>} item={{...item, available: Math.max(0, available(item)), packageIds: packagesFor(item)}} /></th>
             <td><span className="inventory-mobile-label">Packages</span>{(packagesFor(item)).map(id => packageNames.get(id)).filter(Boolean).join(', ') || '—'}</td>
             <td><span className="inventory-mobile-label">Available</span><strong>{Math.max(0, available(item))}</strong></td>
           </>,

@@ -23,12 +23,17 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
     if (command.type === 'schedule') validateSchedule(command.schedule);
     let photo: string | string[] | undefined;
     if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {
-      const photos = form.getAll('photo').filter(Boolean);
-      if (photos.length > (command.type === 'stock-details' ? 1 : 6)) {
+      const customerPhotos = form.getAll('photo').filter(Boolean);
+      const inventoryPhotos = command.type === 'stock-details' ? form.getAll('inventoryPhoto').filter(Boolean) : [];
+      if (command.type === 'stock-details' && customerPhotos.length && principal.role !== 'management') {
+        throw new StoreError('Only management can change customer images.', 403);
+      }
+      const photos = [...customerPhotos, ...inventoryPhotos];
+      if (command.type === 'stock-details' ? customerPhotos.length > 1 || inventoryPhotos.length > 6 : photos.length > 6) {
         throw new StoreError('Too many photos attached.', 400);
       }
-      const limit = photos.length > 1 ? 140_000 : 340_000;
-      const images = photos.map(raw => {
+      const images = photos.map((raw, index) => {
+        const limit = command.type === "stock-details" ? (index < customerPhotos.length ? 340_000 : 100_000) : photos.length > 1 ? 140_000 : 340_000;
         if (typeof raw !== 'string' || raw.length > limit || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
           throw new StoreError('Choose a smaller photo.', 400);
         }
@@ -41,11 +46,13 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
       if (images.length) {
         photo = images.length === 1 ? images[0]! : images;
         command.photoHash = createHash('sha256').update(typeof photo === 'string' ? photo : JSON.stringify(photo)).digest('hex');
-        if (command.type === 'stock-details') command.item.imageUrl = inventoryImagePath(command.id);
+        if (command.type === 'stock-details') {
+          command.inventoryPhotoCount = inventoryPhotos.length;
+          if (customerPhotos.length) command.item.imageUrl = inventoryImagePath(command.id);
+        }
         else if (images.length > 1) command.photoCount = images.length;
       }
     }
-    if (command.type === 'stock-details') command.requireImage = true;
     const expectedRaw = String(form.get('expectedVersion') ?? '').trim();
     const expectedVersion = expectedRaw ? Number(expectedRaw) : undefined;
     if (command.type === 'entry' && command.entry.type === 'refund' && command.entry.paymentId) {
@@ -88,7 +95,7 @@ function enforceWritePermission(command: Operation) {
   if (command.type === 'stock' || command.type === 'movement') {
     throw new StoreError('Update the on-hand quantity from the inventory list.', 403);
   }
-  const payments = command.type === 'entry' || command.type === 'invoice' || command.type === 'insurance-refund';
+  const payments = command.type === 'entry' || command.type === 'invoice' || command.type === 'insurance-refund' || command.type === 'amend-booking';
   const inventory = command.type === 'condition' || command.type === 'import-workbook' || command.type === 'stock-details' || command.type === 'count' || command.type === 'resolve';
   if (payments && process.env.STAFF_PAYMENTS_DISABLED === 'true') {
     throw new StoreError('Your staff account does not have permission for this action.', 403);

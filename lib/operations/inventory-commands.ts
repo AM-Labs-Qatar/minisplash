@@ -7,7 +7,7 @@ import { availableStock, getStock, isQuantity } from './stock';
 export type InventoryCommand =
   | { type: 'condition'; sku: string; counts: StockCondition }
   | { type: 'stock'; item: Omit<StockItem, 'quantity'> }
-  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; quantity?: number; availableQuantity?: number; openingCount?: number; photoHash?: string; requireImage?: boolean }
+  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; quantity?: number; availableQuantity?: number; openingCount?: number; photoHash?: string; inventoryPhotoCount?: number; removeInventoryPhotos?: string[] }
   | { type: 'count'; sku: string; quantity: number; expected: number }
   | { type: 'movement'; sku: string; quantity: number; reason: string; bookingId?: string }
   | { type: 'resolve'; exceptionId: string; reason: string; retire: boolean };
@@ -40,8 +40,8 @@ export function applyInventoryCommand(
       requireCondition(!item.purchaseDate || (/^\d{4}-\d{2}-\d{2}$/.test(item.purchaseDate) && !Number.isNaN(Date.parse(item.purchaseDate))), 'Enter a valid purchase date.');
       requireCondition(!item.packageIds || item.packageIds.every(id => next.packages.some(pkg => pkg.id === id)), 'Choose an existing package.');
       requireCondition(/^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(item.sku) && item.name.trim().length > 0 && item.name.length <= 100 && ['equipment', 'consumable'].includes(item.kind) && isQuantity(item.low), 'Enter a valid SKU, stock name, type and threshold.');
-      if (command.type === 'stock-details' && command.photoHash) {
-        requireCondition(item.imageUrl === inventoryImagePath(command.id), 'The inventory photo reference is invalid.');
+      if (command.type === 'stock-details' && item.imageUrl === inventoryImagePath(command.id) && command.photoHash) {
+        item.customerImageEdited = true;
       } else if (item.imageUrl) {
         const url = URL.canParse(item.imageUrl) ? new URL(item.imageUrl) : null;
         requireCondition(url?.protocol === 'https:' && !url.username && !url.password && item.imageUrl.length <= 2048, 'Enter a public HTTPS image URL.');
@@ -50,18 +50,14 @@ export function applyInventoryCommand(
       if (command.type === 'stock-details') {
         if (!command.originalSku) {
           requireCondition(!ops.stock.some(row => row.sku.toUpperCase() === item.sku), 'That SKU is already in use.', 409);
-          requireCondition(!command.requireImage || Boolean(item.imageUrl), 'Choose a customer image before adding stock.');
           const quantity = command.openingCount ?? 0;
           requireCondition(isQuantity(quantity), 'Enter a valid starting quantity.');
-          ops.stock.push({ ...item, quantity });
+          ops.stock.push({ ...item, quantity, inventoryPhotos: inventoryPhotoIds(command, []) });
           if (quantity) ops.movements.push({ sku: item.sku, quantity, reason: 'Starting stock', actor, at });
           return `Added stock item ${item.sku}`;
         }
         const stock = getStock(ops, command.originalSku);
         requireCondition(!ops.stock.some(row => row !== stock && row.sku.toUpperCase() === item.sku), 'That SKU is already in use.', 409);
-        if (command.requireImage && !(item.archived ?? stock.archived)) {
-          requireCondition(Boolean(item.imageUrl ?? stock.imageUrl), 'Choose a customer image before saving this item.');
-        }
         const oldSku = stock.sku;
         const linkedRows = [
           ...Object.values(ops.recipes).flat(),
@@ -90,6 +86,7 @@ export function applyInventoryCommand(
           ops.movements.push({ sku: item.sku, quantity: change, reason: 'Stock count updated', actor, at });
           stock.quantity = targetQuantity;
         }
+        stock.inventoryPhotos = inventoryPhotoIds(command, stock.inventoryPhotos ?? []);
         Object.assign(stock, item);
         return oldSku === item.sku ? `Edited stock item ${item.sku}` : `Changed SKU from ${oldSku} to ${item.sku}`;
       }
@@ -122,6 +119,8 @@ export function applyInventoryCommand(
       const issue = ops.exceptions.find(row => row.id === command.exceptionId);
       requireCondition(issue && !issue.resolved && command.reason.trim() && command.reason.length <= 160, 'Choose an open issue and enter a resolution.');
       issue.resolved = at;
+      issue.resolution = issue.kind === 'damaged' && command.retire ? 'retired'
+        : command.retire ? 'removed from stock' : 'returned to available stock';
       if (command.retire) {
         const stock = getStock(ops, issue.sku);
         if (issue.kind === 'damaged') {
@@ -139,4 +138,14 @@ export function applyInventoryCommand(
       return '';
     }
   }
+}
+
+function inventoryPhotoIds(command: Extract<InventoryCommand, { type: 'stock-details' }> & { id: string }, existing: string[]): string[] {
+  const remove = command.removeInventoryPhotos ?? [];
+  const count = command.inventoryPhotoCount ?? 0;
+  requireCondition(Number.isInteger(count) && count >= 0 && count <= 6, 'Choose up to six inventory photos.');
+  requireCondition(remove.every(id => existing.includes(id)), 'An inventory photo changed. Reload and try again.', 409);
+  const kept = existing.filter(id => !remove.includes(id));
+  requireCondition(kept.length + count <= 6, 'Keep up to six inventory photos. Remove an existing photo before saving more.');
+  return [...kept, ...Array.from({ length: count }, (_, index) => `${command.id}-stock-${index + 1}`)];
 }

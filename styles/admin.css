@@ -594,7 +594,7 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
 }
 
-.packing-items {display:grid;gap:4px}
+.packing-items,.inspection-items {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .packing-items .packing-item {
   box-sizing:border-box;
   min-height:44px;
@@ -726,6 +726,24 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .booking-location-fact .booking-map-button {justify-self:start;border-radius:999px;display:inline-flex;gap:7px;min-height:44px;margin-top:4px;text-decoration:none}
 .booking-map-button .ui-icon {width:18px;height:18px}
 .booking-visit .booking-photo-remark {flex-basis:100%;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0;color:var(--ink)}
-.ops-inspection .return-counts {grid-template-columns:repeat(2,minmax(0,1fr))}
+.inspection-items .ops-inspection {height:100%;padding:6px 4px}
+.inspection-items .ops-inspection .return-counts {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:3px}
+.inspection-items .return-counts .field {gap:2px;font-size:.72rem}
+.inspection-items .return-counts input {padding:4px 5px}
+.inspection-items .return-counts output {font-size:.75rem}
 .return-counts input {width:100%;min-width:0}
 .return-counts output {grid-column:1/-1;color:var(--muted)}
+
+.booking-amendment {margin-top:14px}
+.booking-amendment summary,.return-report summary {cursor:pointer;font-weight:650}
+.return-report {display:grid;gap:8px;margin-block:16px}
+.booking-detail .return-report h3,.return-report h3,.return-ready {margin:0}
+.return-exception {padding:10px 12px;border:1px solid #e2ebe6;border-radius:10px;background:#fff}
+.return-exception-heading {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.return-badges {display:flex;gap:5px;flex-wrap:wrap}
+.return-badges span {padding:3px 8px;border-radius:999px;font-size:.78rem;font-weight:650}
+.return-badges [data-condition=damaged] {background:#fce7e6;color:#892e26}
+.return-badges [data-condition=missing] {background:#fff1ce;color:#734b08}
+.return-badges [data-condition=ready] {background:#e6f3e9;color:#245c38}
+.return-evidence p {margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.booking-detail .booking-amendment {background:#fff;border:1px solid #dce7df;border-radius:10px;padding:10px 14px}

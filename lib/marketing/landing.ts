@@ -1,3 +1,4 @@
+import { originalProductImage } from '../domain/product-images';
 import { inventoryImagePath } from '../operations/evidence';
 import { customChoiceGroups, packageOffer, type CustomMenu, type PartyPackage } from '../domain/catalog';
 import { formatQar } from '../booking/wizard';
@@ -64,7 +65,7 @@ export function landingModel(state: PublicClubState, locale: AppLocale = 'en'): 
 }
 
 export function packageCoverFor(pkg: PartyPackage, itemImages?: Record<string, string>): string {
-  const image = pkg.coverImageId ? inventoryImagePath(pkg.coverImageId) : pkg.coverItem ? itemImages?.[pkg.coverItem] : undefined;
+  const image = pkg.coverImageId ? inventoryImagePath(pkg.coverImageId) : pkg.coverItem ? itemImages?.[pkg.coverItem] ?? originalProductImage(pkg.coverItem) ?? undefined : undefined;
   return packageCover(pkg.art, image);
 }
 

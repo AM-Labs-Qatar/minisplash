@@ -123,8 +123,7 @@ describe('catalog and inventory', () => {
     expect((await store.load()).state.operations!.reservations[0]?.phase).toBe('reserved');
     await run(store, { ...pack, packedSkus: [slide.sku] });
     await run(store, { type: 'fulfil', bookingId: bookingA, phase: 'delivered' });
-    await run(store, { type: 'onsite', bookingId: bookingA, step: 'setup' });
-    for (const step of ['party-start', 'party-end'] as const) {
+    for (const step of ['setup', 'party-start', 'party-end'] as const) {
       const jpeg = '/9j/2Q==';
       await store.operate({ id: randomUUID(), type: 'onsite', bookingId: bookingA, step, photoHash: createHash('sha256').update(jpeg).digest('hex') }, actor, now, undefined, jpeg);
     }
@@ -182,6 +181,49 @@ describe('billing', () => {
 });
 
 describe('fulfillment', () => {
+  it('updates the reservation and invoice together when management replaces a booking item', () => withStore(async store => {
+    await seedStock(store);
+    await run(store, { type: 'stock', item: { sku: 'CASTLE', name: 'Castle Bounce', kind: 'equipment', low: 0 } });
+    await run(store, { type: 'movement', sku: 'CASTLE', quantity: 1, reason: 'Initial count' });
+    await checkout(store, bookingA, 10);
+    const loaded = await store.load();
+    const booking = loaded.state.bookings.find(row => row.id === bookingA)!;
+    booking.inventorySources = [{ key: 'item:Slide', quantity: 1 }];
+    loaded.state.operations!.recipes['item:Slide'] = [slide];
+    loaded.state.operations!.recipes['item:Castle Bounce'] = [{ sku: 'CASTLE', quantity: 1 }];
+    await store.save(loaded.version, loaded.state);
+    await run(store, { type: 'schedule', bookingId: bookingA, schedule: schedule(10) });
+    await run(store, { type: 'confirm', bookingId: bookingA });
+    const invoiceBefore = (await store.load()).state.operations!.invoices[0]!;
+    await run(store, { type: 'amend-booking', bookingId: bookingA, replace: 'Slide', add: 'Castle Bounce', quantity: 1, priceChange: 5000 });
+    const amended = (await store.load()).state;
+    expect(amended.operations!.reservations[0]!.items).toEqual([{ sku: 'CASTLE', quantity: 1 }]);
+    expect(amended.operations!.invoices[0]).toMatchObject({ number: invoiceBefore.number, total: invoiceBefore.total + 5000 });
+    expect(amended.bookings.find(row => row.id === bookingA)?.quote).toBe((invoiceBefore.total + 5000) / 100);
+    await run(store, { type: 'amend-booking', bookingId: bookingA, replace: '', add: 'Slide', quantity: 1, priceChange: 0 });
+    await run(store, { type: 'amend-booking', bookingId: bookingA, replace: 'Castle Bounce', add: '', quantity: 1, priceChange: -5000 });
+    const revised = (await store.load()).state.operations!;
+    expect(revised.reservations[0]!.items).toContainEqual(slide);
+    expect(revised.reservations[0]!.items.some(item => item.sku === 'CASTLE')).toBe(false);
+    expect(revised.invoices[0]).toMatchObject({ number: invoiceBefore.number, total: invoiceBefore.total });
+  }));
+
+  it('records a partial insurance refund on the invoice exactly once', () => withStore(async store => {
+    await checkout(store, bookingA, 10);
+    const loaded = await store.load();
+    loaded.state.bookings.find(row => row.id === bookingA)!.status = 'Completed';
+    await store.save(loaded.version, loaded.state);
+    const invoice = (await store.load()).state.operations!.invoices[0]!;
+    const balance = invoiceBalance(invoice, date(10)).balance;
+    if (balance) await run(store, { type: 'entry', bookingId: bookingA, entry: { type: 'payment', method: 'Cash', reference: 'Test cash', amount: balance } });
+    await expect(run(store, { type: 'insurance-refund', bookingId: bookingA, amount: 25001 })).rejects.toThrow('original insurance charge');
+    await run(store, { type: 'insurance-refund', bookingId: bookingA, amount: 10000 });
+    await run(store, { type: 'insurance-refund', bookingId: bookingA, amount: 10000 });
+    const updated = (await store.load()).state.operations!.invoices[0]!;
+    expect(invoiceBalance(updated, date(10))).toMatchObject({ credited: 10000, paid: invoice.total - 10000, refundDue: 0, balance: 0 });
+    expect(updated.entries.filter(entry => entry.type === 'refund')).toMatchObject([{ amount: 10000 }]);
+  }));
+
   it('names the invalid schedule field and preserves the booking', () => withStore(async store => {
     await seedStock(store);
     await checkout(store, bookingA, 10);
@@ -247,8 +289,7 @@ describe('fulfillment', () => {
     await run(store, dispatch, dispatchId, delivery);
     await expect(run(store, dispatch, randomUUID(), delivery)).rejects.toThrow('preceding fulfillment');
     await expect(run(store, { type: 'fulfil', bookingId: bookingA, phase: 'collected' })).rejects.toThrow('event end');
-    await run(store, { type: 'onsite', bookingId: bookingA, step: 'setup' });
-    for (const step of ['party-start', 'party-end'] as const) {
+    for (const step of ['setup', 'party-start', 'party-end'] as const) {
       const jpeg = '/9j/2Q==';
       await store.operate({ id: randomUUID(), type: 'onsite', bookingId: bookingA, step, photoHash: createHash('sha256').update(jpeg).digest('hex') }, actor, now, undefined, jpeg);
     }

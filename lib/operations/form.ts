@@ -29,7 +29,7 @@ export function readOperation(form: FormData): Operation {
     case 'import-workbook': return { id, type: 'import-workbook' };
     case 'stock': return { id, type: 'stock', item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low') } };
     case 'stock-details': return {
-      id, type: 'stock-details', originalSku: get('originalSku') || undefined,
+      id, type: 'stock-details', removeInventoryPhotos: form.getAll('removeInventoryPhoto').map(String), originalSku: get('originalSku') || undefined,
       quantity: form.has('quantity') ? number('quantity') : undefined,
       availableQuantity: form.has('availableQuantity') ? number('availableQuantity') : undefined,
       openingCount: form.has('openingCount') ? number('openingCount') : undefined,
@@ -59,10 +59,16 @@ export function readOperation(form: FormData): Operation {
     }
     case 'remark': return { id, type: 'remark', bookingId, text: [get('remarkItem') ? `Item: ${get('remarkItem')}` : '', get('remark')].filter(Boolean).join(' · ') };
     case 'return': return { id, type: 'return', bookingId, items: form.getAll('sku').map(value => String(value)).map(sku => ({ sku, quantity: number(`good-${sku}`), damaged: number(`damaged-${sku}`), missing: number(`missing-${sku}`) })) };
+    case 'amend-booking': {
+      const change = get('priceChange');
+      requireCondition(/^-?\d{1,6}(?:\.\d{1,2})?$/.test(change), 'Enter a price adjustment in QAR, including zero if the price stays the same.');
+      return { id, type: 'amend-booking', bookingId, replace: get('replaceItem'), add: get('addItem'),
+        quantity: number('amendQuantity'), priceChange: Math.round(Number(change) * 100) };
+    }
     case 'insurance-refund': {
-      const status = get('insuranceStatus');
-      requireCondition(status === 'refunded' || status === 'not-refunded', 'Choose an insurance refund status.');
-      return { id, type: 'insurance-refund', bookingId, status };
+      const raw = get('insuranceAmount');
+      requireCondition(/^\d{1,7}(?:\.\d{1,2})?$/.test(raw), 'Enter the insurance refund amount in QAR.');
+      return { id, type: 'insurance-refund', bookingId, amount: Math.round(Number(raw) * 100) };
     }
     case 'invoice': return { id, type: 'invoice', bookingId, due: get('due') };
     case 'entry': {

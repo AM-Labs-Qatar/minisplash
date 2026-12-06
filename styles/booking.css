@@ -470,7 +470,7 @@ a.cell-stack:hover .cell-primary{text-decoration:underline}
 .ops-list li { margin-block: 7px; }
 .ops-totals { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 14px 0; }
 .ops-totals dd { margin: 0; font-weight: var(--text-strong-weight); }
-.ops-entries details, .ops-ledger { border-top: 1px solid var(--line); padding-block: 10px; }
+.ops-entries, .ops-ledger { border-top: 1px solid var(--line); padding-block: 10px; }
 .operations-desk summary { cursor: pointer; font-weight: 700; }
 .ops-inspection { border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
 .ops-inspection .field-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }

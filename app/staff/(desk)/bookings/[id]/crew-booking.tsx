@@ -9,6 +9,7 @@ import { OperationForm } from '../../operation-form';
 import { PhotoField } from '../../photo-field';
 import { BookingLocation } from './booking-location';
 import { PhotoRemarkFields } from './photo-remark-fields';
+import { ReturnReport } from './return-report';
 import { ReturnCounts } from './return-counts';
 import { PackingChecklist } from './packing-checklist';
 import { PackingProgress } from './packing-progress';
@@ -44,15 +45,28 @@ export function CrewBookingDetail({ booking, state, version, staff }: { booking:
       {active && hold && !actionReady && <p>{hold.phase === 'reserved' ? setup ? 'Waiting for Management to save the delivery schedule.' : 'Waiting for the Setup team to pack, arrive and finish setup.' : hold.phase === 'packed' ? 'Waiting for the Setup team to record arrival.' : onsite === 'setup' ? 'Waiting for the Setup team to finish setup.' : onsite ? 'Waiting for the Event supervisor to record event start and end.' : hold.phase === 'returned' ? 'Equipment inspection saved.' : 'Your steps are complete.'}</p>}
       <PackingProgress packing={setup && phase === 'packed'} deliveredNext={setup && phase === 'delivered'}>
         {setup && phase === 'packed' && hold && <PackingChecklist key={JSON.stringify(hold.items)} bookingId={booking.id} operationId={randomUUID()} version={version} items={hold.items.map(row => ({...row,name:stockName(row.sku)}))} />}
-        {setup && phase && phase !== 'packed' && <OperationForm id={randomUUID()} version={version} bookingId={booking.id} operation="fulfil" label={phase === 'delivered' ? 'Record arrival' : 'Mark collected'}><input type="hidden" name="phase" value={phase} /></OperationForm>}
+        {setup && phase === 'delivered' && <OperationForm id={randomUUID()} version={version} bookingId={booking.id} operation="fulfil" label="Record arrival">
+          <input type="hidden" name="phase" value="delivered" />
+        </OperationForm>}
+        {setup && phase === 'collected' && hold && <PackingChecklist
+          key="collection"
+          phase="collected"
+          bookingId={booking.id}
+          operationId={randomUUID()}
+          version={version}
+          items={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment')
+            .map(row => ({ ...row, name: stockName(row.sku) }))}
+        />}
       </PackingProgress>
-      {active && ownOnsite && <OperationForm key={ownOnsite} id={randomUUID()} version={version} bookingId={booking.id} operation="onsite" label={`Record ${onsiteLabels[ownOnsite].toLowerCase()}`}><input type="hidden" name="step" value={ownOnsite} /><PhotoField multiple required={ownOnsite !== 'setup'} label={`${onsiteLabels[ownOnsite]} photos${ownOnsite === 'setup' ? ' (optional)' : ' (required)'}`} /><PhotoRemarkFields items={hold?.items.map(row => ({ sku: row.sku, name: stockName(row.sku) })) ?? []} /></OperationForm>}
+      {active && ownOnsite && <OperationForm key={ownOnsite} id={randomUUID()} version={version} bookingId={booking.id} operation="onsite" label={`Record ${onsiteLabels[ownOnsite].toLowerCase()}`}><input type="hidden" name="step" value={ownOnsite} /><PhotoField multiple required label={`${onsiteLabels[ownOnsite]} photos (required)`} /><PhotoRemarkFields items={hold?.items.map(row => ({ sku: row.sku, name: stockName(row.sku) })) ?? []} /></OperationForm>}
       {setup && active && hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={booking.id} operation="return" label="Save equipment inspection">
         <p className="muted">Enter damaged or missing counts. Ready is calculated automatically.</p>
-        {hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row =>
+        <div className="inspection-items">{hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row =>
           <ReturnCounts key={row.sku} {...row} name={stockName(row.sku)} />
-        )}
+        )}</div>
       </OperationForm>}
+      {hold?.inspection && <ReturnReport rows={hold.inspection} issues={ops.exceptions.filter(issue => issue.bookingId === booking.id)}
+        visit={Object.values(booking.visit ?? {})} remarks={booking.remarks ?? []} stockName={stockName} gallery={gallery} />}
     </section>
     <details className="panel"><summary>Equipment &amp; completed steps</summary>
       <ul className="ops-list">{hold?.items.map(row => <li key={row.sku}>{stockName(row.sku)} <strong>× {row.quantity}</strong></li>)}</ul>

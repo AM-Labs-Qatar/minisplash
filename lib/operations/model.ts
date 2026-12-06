@@ -5,7 +5,7 @@ export type Quantity = { sku: string; quantity: number };
 export type Source = { key: string; quantity: number };
 export const STOCK_CONDITIONS = ['damaged', 'repair', 'retired'] as const;
 export type StockCondition = Record<(typeof STOCK_CONDITIONS)[number], number>;
-export type StockItem = { purchasePlace?: string; purchasePrice?: number; purchaseDate?: string; storageLocation?: string; packageIds?: string[]; sku: string; name: string; kind: StockKind; quantity: number; low: number; lowStockAlerts?: boolean; archived?: boolean; imageUrl?: string; conditionCounts?: StockCondition; workbook?: { category: string; listed: string; condition: string; notes: string; codes?: string[] } };
+export type StockItem = { purchasePlace?: string; purchasePrice?: number; purchaseDate?: string; storageLocation?: string; packageIds?: string[]; sku: string; name: string; kind: StockKind; quantity: number; low: number; lowStockAlerts?: boolean; archived?: boolean; imageUrl?: string; customerImageEdited?: boolean; inventoryPhotos?: string[]; conditionCounts?: StockCondition; workbook?: { category: string; listed: string; condition: string; notes: string; codes?: string[] } };
 export type Schedule = { eventTime: string; delivery: string; collection: string };
 export type Reservation = {
   bookingId: string;
@@ -57,6 +57,7 @@ export type Exception = {
   quantity: number;
   kind: 'damaged' | 'missing';
   resolved?: string;
+  resolution?: string;
 };
 export type Activity = { id: string; actor: string; at: string; text: string; bookingId?: string };
 export type Operations = {

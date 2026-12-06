@@ -330,7 +330,7 @@ export async function ensureDemoRequest(store: ClubStore): Promise<void> {
 
   // 3) Confirmed with stock reserved
   await advance('MS-BBB2220002', async () => {
-    if (!(await bookOne('MS-BBB2220002', 'mini', 10, party(3, 'Lusail')))) return;
+    if (!(await bookOne('MS-BBB2220002', 'mini', 10, party(3, 'Lusail Marina')))) return;
     await run(op({ type: 'schedule', bookingId: 'MS-BBB2220002', schedule: scheduleFor(10) }));
     await run(op({ type: 'confirm', bookingId: 'MS-BBB2220002' }));
   });

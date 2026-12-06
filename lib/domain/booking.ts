@@ -98,9 +98,28 @@ type GroupConfig = {
   options: Array<string | { name: string }>;
 };
 
-const DELIVERY_AREAS: Record<'inside' | 'outside', string[]> = {
-  inside: ['Al Bidda','Al Dafna','Al Hilal','Al Mamoura','Al Mansoura','Al Markhiya','Al Mirqab','Al Muntazah','Al Nasr','Al Sadd','Al Salata','Al Thumama','Bin Mahmoud','Bin Omran','Corniche','Duhail','Legtaifiya','Madinat Khalifa','Msheireb','Najma','Nuaija','Old Airport','Onaiza','Rawdat Al Khail','The Pearl','Umm Ghuwailina','West Bay','Other Doha'],
-  outside: ['Abu Hamour','Abu Nakhla','Ain Khaled','Al Aziziyah','Al Gharrafa','Al Kharaitiyat','Al Khor','Al Rayyan','Al Ruwais','Al Sakhama','Al Shahaniya','Al Soudan','Al Waab','Al Wakrah','Al Wukair','Dukhan','Education City','Lusail','Mesaieed','Muaither','Rawdat Al Hamama','Simaisma','Umm Al Amad','Umm Qarn','Umm Salal Ali','Umm Salal Mohammed','Outside Doha'],
+const DELIVERY_CATEGORIES = {
+  A: [
+    "Al Sadd", "Bin Mahmoud", "Msheireb", "Al Mirqab", "Najma", "Al Mansoura", "Al Doha Al Jadeeda",
+    "Umm Ghuwailina", "Ras Abu Aboud", "Old Airport", "Al Hilal", "Fereej Bin Mahmoud", "Fereej Abdul Aziz", "Fereej Al Nasr", "Fereej Al Soudan", "Fereej Bin Omran", "Fereej Al Ali", "Al Waab", "Aspire Zone", "Al Aziziyah", "Mesaimeer", "Abu Hamour", "Ain Khaled", "Al Mamoura", "West Bay", "Al Dafna",
+    "Onaiza", "Katara", "The Pearl", "Legtaifiya", "Lusail Marina", "Fox Hills", "Madinat Khalifa North", "Madinat Khalifa South",
+  ],
+  B: [
+    "Al Wakrah", "Al Wukair", "Al Mashaf", "Ezdan Village Wakrah", "Barwa Village", "Barwa Al Baraha",
+    "Umm Salal Ali", "Umm Salal Mohammed", "Al Kheesa", "Izghawa", "Al Egla", "Rawdat Al Hamama", "Al Duhail", "Al Markhiya", "Hazm Al Markhiya", "Leabaib", "Umm Lekhba", "Wadi Al Banat", "Old Al Rayyan", "New Al Rayyan", "Al Luqta", "Al Gharrafa", "Muaither", "Al Shahaniya Town",
+  ],
+  C: [
+    "Al Khor", "Al Thakhira", "Ras Laffan Housing", "Mesaieed City", "Mesaieed Industrial Area", "Birkat Al Awamer", "Sealine Entrance", "Al Karaana", "Al Jemailiya", "Dukhan Camp", "Umm Bab", "Al Sheehaniya", "Al Rekayat",
+  ],
+  D: [
+    "Al Ruwais", "Abu Dhalouf", "Al Ghariya", "Fuwairit", "Al Ghuwairiya", "Ras Laffan Industrial City",
+    "Al Zubarah", "Al Jumail", "Dukhan Town", "Abu Samra Border", "Sealine Resort Area", "Inland Sea (Khor Al Adaid)", "Al Rekayat (Mall of Qatar)", "Al Utouriya",
+  ],
+};
+
+const DELIVERY_AREAS = {
+  inside: [...DELIVERY_CATEGORIES.A, ...DELIVERY_CATEGORIES.B, "Other Doha"],
+  outside: [...DELIVERY_CATEGORIES.C, ...DELIVERY_CATEGORIES.D, "Outside Doha"],
 };
 
 function clone<T>(value: T): T {

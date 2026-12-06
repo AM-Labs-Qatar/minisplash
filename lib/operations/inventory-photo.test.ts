@@ -41,3 +41,21 @@ it('publishes an uploaded inventory image and replaces it without storing bytes 
     store.close();
   }
 });
+
+it('saves multiple private stock photos without requiring or publishing a customer image', async () => {
+  const store = createMemoryStore();
+  try {
+    const photos = ['/9j/2Q==', '/9j/2Q=='];
+    const id = randomUUID();
+    const saved = await store.operate({
+      id, type: 'stock-details', item: { sku: 'SLIDE', name: 'Slide', kind: 'equipment', low: 0 },
+      openingCount: 1, inventoryPhotoCount: 2, photoHash: createHash('sha256').update(JSON.stringify(photos)).digest('hex'),
+    }, 'Staff', undefined, undefined, photos);
+    const ids = saved.state.operations!.stock[0]!.inventoryPhotos!;
+    expect(ids).toEqual([id + '-stock-1', id + '-stock-2']);
+    expect(await store.getInventoryPhoto(ids[0]!)).toBe(photos[0]);
+    expect(JSON.stringify(publicState(saved.state))).not.toContain(id);
+  } finally {
+    store.close();
+  }
+});

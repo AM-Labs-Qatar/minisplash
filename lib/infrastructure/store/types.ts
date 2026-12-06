@@ -1,3 +1,4 @@
+import { customerImage, originalProductImage } from '../../domain/product-images';
 import type { BookingCrew, StaffIdentity, StaffUser } from '../../staff/roles';
 import type { BookingRemark, BookingVisit } from '../../operations/evidence';
 import { ADDONS, GAMES } from '../../domain/catalog';
@@ -29,7 +30,7 @@ export type ClubBooking = StoredBooking & {
   crew?: BookingCrew;
   visit?: BookingVisit;
   remarks?: BookingRemark[];
-  insuranceRefund?: { status: 'refunded' | 'not-refunded'; actor: string; at: string };
+  insuranceRefund?: { status: 'refunded' | 'not-refunded' | 'approved'; amount?: number; actor: string; at: string };
   inventorySources?: Source[];
   inventoryOverride?: Quantity[];
 };
@@ -160,7 +161,8 @@ export function publicState(state: ClubState): PublicClubState {
   for (const name of publicNames) {
     const mapped = state.operations?.recipes[`item:${name}`]?.map(part => bySku.get(part.sku)) ?? [];
     const primary = mapped.find(item => item?.name === name) ?? byName.get(name) ?? mapped[0];
-    if (primary?.imageUrl) images.set(name, primary.imageUrl);
+    const image = primary?.name === name ? customerImage(primary) : primary?.imageUrl || originalProductImage(name);
+    if (image && (primary?.imageUrl || name === "Castle Bounce")) images.set(name, image);
   }
   return {
     ...(images.size ? { itemImages: Object.fromEntries(images) } : {}),

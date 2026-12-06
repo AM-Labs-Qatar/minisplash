@@ -1,5 +1,7 @@
 'use client';
 
+import { customerImage } from '../../../../lib/domain/product-images';
+
 import { useEffect, useMemo, useState } from 'react';
 import { blankPackage, type CustomMenu, type PartyPackage } from '../../../../lib/domain/catalog';
 import type { Quantity, StockItem } from '../../../../lib/operations/model';
@@ -45,14 +47,11 @@ export function PackageEditor({
       .map(([source]) => source.slice(5)),
   ])];
   const coverOptions = (() => {
-    const rows = stock
-      .filter((item) => !item.archived && item.imageUrl)
-      .map((item) => ({ name: item.name, imageUrl: item.imageUrl! }));
-    for (const pkg of packages) {
-      if (!pkg.coverItem || rows.some((row) => row.name === pkg.coverItem)) continue;
-      const fallback = stock.find((item) => item.name === pkg.coverItem && item.imageUrl);
-      if (fallback?.imageUrl) rows.push({ name: fallback.name, imageUrl: fallback.imageUrl });
-    }
+    const rows = stock.flatMap(item => {
+      const imageUrl = customerImage(item);
+      return imageUrl && (!item.archived || packages.some(pkg => pkg.coverItem === item.name))
+        ? [{ name: item.name, imageUrl }] : [];
+    });
     return rows.sort((a, b) => a.name.localeCompare(b.name));
   })();
   const [selected, setSelected] = useState(tabForSource(initialSource, packages, custom) ?? packages[0]?.id ?? 'pricing');

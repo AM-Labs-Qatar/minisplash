@@ -1,7 +1,7 @@
 import { chairOptionLabel } from '../domain/catalog';
 import type { Invoice, Source } from './model';
 
-const accountCharge = /^(?:refundable insurance|insurance|package discount|service and staff|delivery to .+)$/i;
+const accountCharge = /^(?:refundable insurance|insurance|package discount|service and staff|delivery to .+|booking change: .+)$/i;
 
 function itemNames(invoice: Invoice, sources: Source[]) {
   const counts = new Map<string, number>();

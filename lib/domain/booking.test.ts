@@ -1,3 +1,4 @@
+import { deliveryChoices } from './booking';
 import { describe, expect, it } from 'vitest';
 import { ADDONS, CUSTOM } from './catalog';
 import {
@@ -162,4 +163,14 @@ describe('booking domain', () => {
     expect(parseIsoDate('2026-02-31')).toBeNull();
     expect(parseIsoDate('2026-11-08T00:00:00Z')).toBeNull();
   });
+});
+
+
+it('uses the supplied A/B and C/D delivery classifications', () => {
+  const [inside, outside] = deliveryChoices(freshState().custom);
+  expect(inside).toMatchObject({ zone: 'inside', fee: 100 });
+  expect(inside?.areas).toEqual(expect.arrayContaining(['Abu Hamour', 'Al Wakrah', 'Lusail Marina', 'Old Al Rayyan']));
+  expect(outside).toMatchObject({ zone: 'outside', fee: 150 });
+  expect(outside?.areas).toEqual(expect.arrayContaining(['Mesaieed Industrial Area', 'Al Khor', 'Sealine Resort Area', 'Al Ruwais']));
+  expect(inside?.areas.some(area => outside?.areas.includes(area))).toBe(false);
 });

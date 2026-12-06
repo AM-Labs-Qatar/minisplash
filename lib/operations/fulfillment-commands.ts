@@ -123,14 +123,12 @@ export function applyFulfillmentCommand(
       const visit = booking.visit ??= {};
       const next = onsiteSteps.find(step => !visit[step]);
       requireCondition(next === command.step, 'Complete the preceding party step first.', 409);
-      if (command.step === 'party-start' || command.step === 'party-end') {
-        requireCondition(command.photoHash, 'Attach at least one photo to record the event start or end.');
-      }
+      requireCondition(command.photoHash, `Attach at least one photo to record ${onsiteLabels[command.step].toLowerCase()}.`);
       const note = command.remark?.trim();
       requireCondition(!note || note.length <= 1500, 'Keep the photo remark within 1,500 characters.');
       requireCondition(!command.remarkSku || hold.items.some(row => row.sku === command.remarkSku), 'Choose an item from this booking.');
       const remark = [command.remarkSku ? getStock(ops, command.remarkSku).name : '', note].filter(Boolean).join(' · ');
-      visit[command.step] = { id: command.id, at, actor, ...(remark ? { remark } : {}), photo: Boolean(command.photoHash), ...(command.photoCount ? { photoCount: command.photoCount } : {}) };
+      visit[command.step] = { id: command.id, at, actor, ...(remark ? { remark } : {}), ...(command.remarkSku ? { remarkSku: command.remarkSku } : {}), photo: Boolean(command.photoHash), ...(command.photoCount ? { photoCount: command.photoCount } : {}) };
       return `Recorded ${onsiteLabels[command.step].toLowerCase()}`;
     }
     case 'remark': {

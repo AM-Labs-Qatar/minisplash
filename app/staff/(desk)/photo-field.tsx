@@ -32,7 +32,7 @@ async function preparePhoto(file: File, limit: number): Promise<string> {
   }
 }
 
-export function PhotoField({ label, multiple = false, required = false, buttonLabel }: { label: string; multiple?: boolean; required?: boolean; buttonLabel?: string }) {
+export function PhotoField({ label, multiple = false, required = false, buttonLabel, fieldName = "photo", maxPhotos = MAX_PHOTOS }: { label: string; multiple?: boolean; required?: boolean; buttonLabel?: string; fieldName?: string; maxPhotos?: number }) {
   const [photos, setPhotos] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const preparing = useRef(false);
@@ -47,9 +47,9 @@ export function PhotoField({ label, multiple = false, required = false, buttonLa
     const files = Array.from(input.files ?? []);
     input.value = '';
     if (preparing.current || !files.length) return;
-    const slots = multiple ? MAX_PHOTOS - photos.length : 1;
+    const slots = multiple ? maxPhotos - photos.length : 1;
     if (files.length > slots) {
-      setStatus(multiple ? `Choose up to ${slots} more photos (six total).` : 'Choose one photo.');
+      setStatus(multiple ? `Choose up to ${slots} more photos (${maxPhotos} total).` : 'Choose one photo.');
       return;
     }
     preparing.current = true;
@@ -61,7 +61,7 @@ export function PhotoField({ label, multiple = false, required = false, buttonLa
       let failed = 0;
       for (const file of files) {
         try {
-          prepared.push(await preparePhoto(file, multiple ? 140_000 : 340_000));
+          prepared.push(await preparePhoto(file, fieldName === "inventoryPhoto" ? 100_000 : multiple ? 140_000 : 340_000));
         } catch {
           failed++;
         }
@@ -78,16 +78,16 @@ export function PhotoField({ label, multiple = false, required = false, buttonLa
   return <fieldset className="photo-picker">
     <legend>{label}</legend>
     <div className="photo-picker-actions">
-      <button type="button" className="button small light" disabled={multiple && photos.length >= MAX_PHOTOS} onClick={() => busyInput.current?.click()}>{buttonLabel ?? (multiple ? 'Add photos' : 'Choose image')}</button>
-        <input className="native-photo-input" aria-label="Select image file" ref={busyInput} aria-required={required || undefined} type="file" accept="image/*" multiple={multiple} disabled={multiple && photos.length >= MAX_PHOTOS} onChange={event => void addPhotos(event)} />
+      <button type="button" className="button small light" disabled={multiple && photos.length >= maxPhotos} onClick={() => busyInput.current?.click()}>{buttonLabel ?? (multiple ? 'Add photos' : 'Choose image')}</button>
+        <input className="native-photo-input" aria-label="Select image file" ref={busyInput} aria-required={required || undefined} type="file" accept="image/*" multiple={multiple} disabled={multiple && photos.length >= maxPhotos} onChange={event => void addPhotos(event)} />
     </div>
     {multiple && photos.length > 0 && <p className="muted photo-batch-help">Review your photos. They upload together when you save.</p>}
     {photos.length > 0 && <div className={multiple ? "photo-gallery photo-batch-gallery" : "photo-gallery"}>{photos.map((jpeg, index) => <div key={index}>
-      <input type="hidden" name="photo" value={jpeg} />
+      <input type="hidden" name={fieldName} value={jpeg} />
       <img src={`data:image/jpeg;base64,${jpeg}`} alt={`Selected photo ${index + 1}`} />
       <button type="button" className="button small light" aria-label={`Remove photo ${index + 1}`}
         onClick={() => { if (!preparing.current) setPhotos(current => current.filter((_, i) => i !== index)); }}>Remove</button>
     </div>)}</div>}
-    <small role="status">{status || (multiple ? `${photos.length} of ${MAX_PHOTOS} photos` : '')}</small>
+    <small role="status">{status || (multiple ? `${photos.length} of ${maxPhotos} photos` : '')}</small>
   </fieldset>;
 }

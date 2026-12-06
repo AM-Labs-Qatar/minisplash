@@ -15,6 +15,7 @@ import { SearchableItems } from '../../item-search';
 import { PhotoField } from '../../photo-field';
 import { BookingLocation } from './booking-location';
 import { PhotoRemarkFields } from './photo-remark-fields';
+import { ReturnReport } from './return-report';
 import { ReturnCounts } from './return-counts';
 import { BookingPhotoGallery } from './photo-gallery';
 import { ScheduleFields } from './schedule-fields';
@@ -48,6 +49,12 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const setup = management || principal.role === 'setup-team';
   const ops = state.operations ?? emptyOperations();
   const hold = ops.reservations.find(row => row.bookingId === id && row.phase !== 'released');
+  const editableItems = management && booking.inventorySources && !booking.inventoryOverride &&
+    ['Requested', 'Confirmed'].includes(booking.status) && (!hold || hold.phase === 'reserved') && booking.date >= today();
+  const mappedItems = editableItems ? Object.entries(ops.recipes)
+    .filter(([key, parts]) => key.startsWith('item:') && parts.every(part => ops.stock.some(stock => stock.sku === part.sku && !stock.archived)))
+    .map(([key]) => key.slice(5)).sort((a, b) => a.localeCompare(b)) : [];
+  const bookedItems = [...new Set(booking.inventorySources?.map(row => row.key.slice(5)) ?? [])];
   const invoices = ops.invoices.filter(row => row.bookingId === id);
   const invoice = invoices.at(-1);
   const billing = invoice && invoiceBalance(invoice, today());
@@ -118,6 +125,18 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       <a className="button small dark" href={nextAction[2]}>Open next step</a>
     </section>}
     {management && <BookingAssignment booking={booking} state={state} version={version} />}
+    {editableItems && (bookedItems.length > 0 || mappedItems.length > 0) && <details className="booking-amendment">
+      <summary>Edit booking items</summary>
+      <OperationForm key={version} id={randomUUID()} version={version} bookingId={id} operation="amend-booking" label="Save booking & invoice">
+        <div className="field-grid">
+          <label className="field">Item to remove or replace<select name="replaceItem"><option value="">Keep existing items</option>{bookedItems.map(name => <option key={name}>{name}</option>)}</select></label>
+          <label className="field">Item to add<select name="addItem" defaultValue=""><option value="">No new item</option>{mappedItems.map(name => <option key={name}>{name}</option>)}</select></label>
+          <label className="field">Quantity<input name="amendQuantity" type="number" min={1} max={100} step={1} defaultValue={1} required /></label>
+          <label className="field">Price adjustment (QAR)<input name="priceChange" type="number" step="0.01" min={-100000} max={100000} placeholder="0 for no price change" required /></label>
+        </div>
+        <p className="muted">Enter the total price difference. Use a negative amount to lower the invoice.</p>
+      </OperationForm>
+    </details>}
     <BookingSections
       hidePayment={!management}
       summary={
@@ -146,7 +165,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           {booking.notes && <div><dt>Customer notes</dt><dd>{booking.notes}</dd></div>}
           <div><dt>Total</dt><dd><strong>{money(Math.round((booking.quote ?? 0) * 100))}</strong></dd></div>
         </dl>
-        {!!booking.chosen?.length && <div className="booking-selections"><h3>Customer selections</h3>
+        {!!booking.chosen?.length && <div className="booking-selections"><h3>{booking.chosen.some(line => line.startsWith("Booking changes: ")) ? "Original selections and changes" : "Customer selections"}</h3>
           <dl className="booking-selection-groups">
             {customerSelectionGroups(booking.chosen).map(([label, values]) => (
               <div key={label}>
@@ -160,6 +179,8 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             ))}
           </dl>
         </div>}
+
+
       </section>
       }
       schedule={
@@ -176,7 +197,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       </section>
       }
       delivery={
-      <section className="panel"><h2>Delivery &amp; return</h2>
+      <section className="panel"><h2>Delivery &amp; collection</h2>
         {!hold && <p className="muted">Confirm the booking to reserve stock here.</p>}
         {hold && <ol className="booking-visit">
           {Object.entries(onsiteLabels).map(([key, label]) => {
@@ -197,15 +218,22 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           version={version}
           items={hold.items.map(row => ({ ...row, name: stockName(row.sku) }))}
         />}
-        {setup && next && next !== 'packed' && <OperationForm key={next} id={randomUUID()} version={version} bookingId={id} operation="fulfil"
-          label={next === 'delivered' ? 'Mark delivered · record arrival' : 'Mark collected'}>
-          <input type="hidden" name="phase" value={next} />
-          {next === 'collected' && hold?.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => <label className="team-check" key={row.sku}><input type="checkbox" name="collectedSku" value={row.sku} required />{stockName(row.sku)} × {row.quantity} collected</label>)}
+        {setup && next === 'delivered' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="fulfil" label="Record arrival">
+          <input type="hidden" name="phase" value="delivered" />
         </OperationForm>}
+        {setup && next === 'collected' && hold && <PackingChecklist
+          key="collection"
+          phase="collected"
+          bookingId={id}
+          operationId={randomUUID()}
+          version={version}
+          items={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment')
+            .map(row => ({ ...row, name: stockName(row.sku) }))}
+        />}
         </PackingProgress>
         {onsite && (management || (principal.role === 'setup-team' ? onsite === 'setup' : onsite !== 'setup')) && <OperationForm key={onsite} id={randomUUID()} version={version} bookingId={id} operation="onsite" label={`Record ${onsiteLabels[onsite].toLowerCase()}`}>
           <input type="hidden" name="step" value={onsite} />
-          <PhotoField multiple required={onsite !== 'setup'} label={`${onsiteLabels[onsite]} photos${onsite === 'setup' ? ' (optional)' : ' (required)'}`} />
+          <PhotoField multiple required label={`${onsiteLabels[onsite]} photos (required)`} />
           <PhotoRemarkFields items={hold?.items.map(row => ({ sku: row.sku, name: stockName(row.sku) })) ?? []} />
         </OperationForm>}
         {!!hold?.items.length && next !== 'packed' && <details>
@@ -218,26 +246,30 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         </details>}
         {setup && hold?.phase === 'collected' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="return" label="Save inspected return">
           <p className="muted">Enter damaged or missing counts. Ready is calculated automatically.</p>
-          <SearchableItems label="Search return items" rows={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => ({
+          <SearchableItems className="inspection-items" label="Search return items" rows={hold.items.filter(row => ops.stock.find(item => item.sku === row.sku)?.kind === 'equipment').map(row => ({
             id: row.sku,
             text: `${stockName(row.sku)} ${row.sku}`,
             content: <ReturnCounts {...row} name={stockName(row.sku)} />,
           }))} />
         </OperationForm>}
-        {hold?.inspection && <ul className="ops-list">{hold.inspection.map(row => <li key={row.sku}>{stockName(row.sku)} · {row.quantity} ready, {row.damaged} damaged, {row.missing} missing</li>)}</ul>}
+        {hold?.inspection && <ReturnReport rows={hold.inspection} issues={ops.exceptions.filter(issue => issue.bookingId === id)}
+          visit={Object.values(visit)} remarks={booking.remarks ?? []} stockName={stockName} gallery={gallery} />}
         {management && (hold?.phase === 'returned' || booking.status === 'Completed') && <section id="booking-insurance">
           <h3>Refundable insurance{insuranceAmount > 0 && ` · ${money(insuranceAmount)}`}</h3>
-          {insuranceRefund && <p className="muted">Recorded by {insuranceRefund.actor} · {timestamp(insuranceRefund.at)} Qatar</p>}
-          <OperationForm id={randomUUID()} version={version} bookingId={id} operation="insurance-refund" label="Save refund status">
-            <label className="field">Insurance refund status
-              <select name="insuranceStatus" defaultValue={insuranceRefund?.status ?? ''} required>
-                <option value="" disabled>Not recorded</option>
-                <option value="refunded">Refunded</option>
-                <option value="not-refunded">Not refunded</option>
-              </select>
-            </label>
-            <small className="muted">Record whether the insurance was returned to the customer. Use the payment workflow to issue any refund.</small>
-          </OperationForm>
+          {insuranceRefund && <p className="muted">
+            {insuranceRefund.status === 'approved'
+              ? `${money(insuranceRefund.amount ?? 0)} approved`
+              : insuranceRefund.status === 'refunded' ? insuranceRefund.amount === undefined ? 'Refund recorded' : `${money(insuranceRefund.amount)} refunded` : 'No refund'}
+            {' · '}{insuranceRefund.actor} · {timestamp(insuranceRefund.at)} Qatar
+          </p>}
+          {insuranceRefund?.status !== 'refunded' && (insuranceRefund?.amount === undefined || insuranceRefund.status === 'approved') && insuranceAmount > 0 &&
+            <OperationForm id={randomUUID()} version={version} bookingId={id} operation="insurance-refund" label="Save insurance decision">
+              <label className="field">Amount refunded (QAR)
+                <input name="insuranceAmount" type="number" min="0" max={(insuranceAmount / 100).toFixed(2)} step="0.01" required
+                  readOnly={insuranceRefund?.status === 'approved'} defaultValue={insuranceRefund?.status === 'approved' ? ((insuranceRefund.amount ?? 0) / 100).toFixed(2) : undefined} />
+              </label>
+              <small className="muted">Enter 0 for no refund. If you returned money to the customer, enter the amount sent.</small>
+            </OperationForm>}
         </section>}
         {management && booking.status === 'Confirmed' && hold?.phase === 'returned' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="complete" label="Complete booking" />}
         {hold?.phase === 'returned' && <p>Equipment available after {formatQatarDateTime(hold.until)} Qatar</p>}
@@ -255,19 +287,20 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             <StatusChip kind="payment" value={billing.status} />
             <a className="button small light" href={`/staff/invoices/${invoice.number}?from=booking`}>View invoice</a>
           </div>
-          <dl className="ops-totals"><dt>Invoiced</dt><dd>{money(invoice.total)}</dd><dt>Paid after refunds</dt><dd>{money(billing.paid)}</dd><dt>Credits</dt><dd>{money(billing.credited)}</dd><dt className="invoice-balance">Balance due</dt><dd className="invoice-balance">{money(billing.balance)}</dd>{billing.refundDue > 0 && <><dt>Refund due</dt><dd>{money(billing.refundDue)}</dd></>}</dl>
-          {billing.voided && <p className="muted">This invoice is closed and no payment is due on it. The booking status is shown separately above.</p>}
-          {!billing.voided && <div className="ops-entries">
-            {(['payment', 'credit', 'refund', 'void'] as const).filter(type => type !== 'payment' || billing.balance > 0).map(type => <details key={type}><summary>{type === 'void' ? 'Void invoice' : `Record ${type}`}</summary>
-              <OperationForm version={version} id={randomUUID()} bookingId={id} operation="entry" label={type === 'void' ? 'Void invoice' : `Save ${type}`}>
-                <input type="hidden" name="entryType" value={type} />
-                {type !== 'void' && <label className="field">Amount (QAR)<input name="amount" type="number" min="0.01" step="0.01" required readOnly={type === 'payment' && Boolean(ops.workbookUsage)} defaultValue={type === 'payment' && ops.workbookUsage ? (billing.balance / 100).toFixed(2) : undefined} /></label>}
-                {type === 'payment' && <label className="field">Method<select name="method">{['Cash', 'Bank transfer', 'Card terminal', 'Other'].map(method => <option key={method}>{method}</option>)}</select></label>}
-                {type === 'refund' && <label className="field">Original payment<select name="paymentId" required><option value="">Select payment</option>{invoice.entries.filter(row => row.type === 'payment').map(row => <option key={row.id} value={row.id}>{row.method} · {row.reference} · {money(row.amount)}</option>)}</select></label>}
-                <label className="field">{type === 'payment' || type === 'refund' ? 'Reference' : 'Reason'}<input name="reference" required maxLength={160} /></label>
-              </OperationForm>
-            </details>)}
-          </div>}
+          <dl className="ops-totals">
+            <dt>Invoice total</dt><dd>{money(invoice.total)}</dd>
+            <dt>Payments received</dt><dd>{money(invoice.entries.filter(entry => entry.type === 'payment').reduce((sum, entry) => sum + entry.amount, 0))}</dd>
+            {insuranceRefund?.status === 'refunded' && insuranceRefund.amount !== undefined && <><dt>Insurance refunded</dt><dd>{money(insuranceRefund.amount)}</dd></>}
+            <dt className="invoice-balance">Balance due</dt><dd className="invoice-balance">{money(billing.balance)}</dd>
+          </dl>
+          {!billing.voided && billing.balance > 0 && <details className="ops-entries"><summary>Record a cash or card payment</summary>
+            <OperationForm version={version} id={randomUUID()} bookingId={id} operation="entry" label="Save payment">
+              <input type="hidden" name="entryType" value="payment" />
+              <label className="field">Amount received (QAR)<input name="amount" type="number" min="0.01" max={(billing.balance / 100).toFixed(2)} step="0.01" required readOnly={Boolean(ops.workbookUsage)} defaultValue={(billing.balance / 100).toFixed(2)} /></label>
+              <label className="field">Method<select name="method"><option>Cash</option><option>Card terminal</option></select></label>
+              <label className="field">Reference<input name="reference" required maxLength={160} /></label>
+            </OperationForm>
+          </details>}
         </>}
         {(!invoice || billing?.voided) && booking.status !== 'Cancelled' && <OperationForm id={randomUUID()} version={version} bookingId={id} operation="invoice" label="Issue invoice"><label className="field">Due date<input type="date" name="due" required min={today()} defaultValue={booking.date >= today() ? booking.date : today()} /></label></OperationForm>}
       </section>

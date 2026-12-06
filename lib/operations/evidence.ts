@@ -4,7 +4,7 @@ export const onsiteLabels = {
   arrival: 'Arrival', setup: 'Setup', 'party-start': 'Party start', 'party-end': 'Party end', collection: 'Collection',
 } as const;
 
-export type BookingEvidence = { id: string; at: string; actor: string; photo?: boolean; photoCount?: number; remark?: string };
+export type BookingEvidence = { id: string; at: string; actor: string; photo?: boolean; photoCount?: number; remark?: string; remarkSku?: string };
 export type BookingVisit = Partial<Record<keyof typeof onsiteLabels, BookingEvidence>>;
 export type BookingRemark = BookingEvidence & { text: string };
 

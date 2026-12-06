@@ -27,6 +27,8 @@ export function assertBookingAccess(staff: StaffIdentity, booking: ClubBooking |
 
 export function canOperate(staff: StaffIdentity, command: Operation, state: ClubState): boolean {
   if (staff.role === 'management') return true;
+  if ((command.type === 'stock-details' || command.type === 'stock') &&
+      (command.item.imageUrl !== undefined || command.item.customerImageEdited !== undefined)) return false;
   if (staff.role === 'setup-team' && ['stock', 'stock-details', 'count', 'movement', 'condition', 'resolve', 'recipe', 'buffers', 'import-workbook'].includes(command.type)) return true;
   if (!('bookingId' in command) || !command.bookingId) return false;
   const booking = state.bookings.find(row => row.id === command.bookingId);

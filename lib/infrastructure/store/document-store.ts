@@ -94,13 +94,20 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
         const next = applyOperation(current.state, command, actor, now);
         if (next === current.state) return current;
         if (command.type === 'onsite' || command.type === 'remark' || command.type === 'stock-details') {
-          if ((Array.isArray(photo) && (command.type === 'stock-details' || photo.length !== command.photoCount || photo.length < 2 || photo.length > 6))
+          const photos = Array.isArray(photo) ? photo : photo ? [photo] : [];
+          const customerPhoto = command.type === 'stock-details' && command.item.imageUrl === inventoryImagePath(command.id);
+          const expectedPhotos = command.type === 'stock-details' ? Number(customerPhoto) + (command.inventoryPhotoCount ?? 0) : command.photoCount ?? Number(Boolean(photo));
+          if (photos.length !== expectedPhotos
             || Boolean(photo) !== Boolean(command.photoHash)
             || (photo && createHash('sha256').update(typeof photo === 'string' ? photo : JSON.stringify(photo)).digest('hex') !== command.photoHash)) {
             throw new StoreError('The photo could not be saved.', 400);
           }
           if (command.type === 'stock-details') {
-            if (typeof photo === 'string') await tx.run('INSERT INTO inventory_photo (id, jpeg) VALUES (?, ?)', [command.id, photo]);
+            for (const [index, jpeg] of photos.entries()) {
+              const id = customerPhoto && index === 0 ? command.id : `${command.id}-stock-${index + (customerPhoto ? 0 : 1)}`;
+              await tx.run('INSERT INTO inventory_photo (id, jpeg) VALUES (?, ?)', [id, jpeg]);
+            }
+            for (const id of command.removeInventoryPhotos ?? []) await tx.run('DELETE FROM inventory_photo WHERE id = ?', [id]);
             if (command.item.imageUrl !== undefined && command.originalSku) {
               const previousImage = current.state.operations?.stock.find(item => item.sku === command.originalSku)?.imageUrl;
               const previousId = previousImage?.split('/').at(-1);
@@ -109,7 +116,6 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
               }
             }
           } else if (photo) {
-            const photos = typeof photo === 'string' ? [photo] : photo;
             for (const [index, jpeg] of photos.entries()) {
               await tx.run('INSERT INTO booking_photo (booking_id, id, jpeg) VALUES (?, ?, ?)', [command.bookingId, bookingPhotoId(command.id, index), jpeg]);
             }

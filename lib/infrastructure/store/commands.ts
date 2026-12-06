@@ -1,3 +1,4 @@
+import { customerImage } from '../../domain/product-images';
 import { bookingDaySchedule, customerStock } from '../../operations/customer-stock';
 import { buildReservation } from '../../operations/fulfillment';
 import { emptyOperations } from '../../operations/model';
@@ -147,7 +148,7 @@ export function applyAdmin(state: ClubState, input: AdminRequest): ClubState {
   }
   for (const pkg of input.packages) {
     const previous = state.packages.find(item => item.id === pkg.id);
-    if (pkg.coverItem && pkg.coverItem !== previous?.coverItem && !ops.stock.some(item => item.name === pkg.coverItem && item.imageUrl)) {
+    if (pkg.coverItem && pkg.coverItem !== previous?.coverItem && !ops.stock.some(item => item.name === pkg.coverItem && customerImage(item))) {
       throw new StoreError('Choose a cover image from Inventory.', 400);
     }
     const before = previous ? packageBenefits(previous) : [];
