@@ -187,7 +187,8 @@ describe('individual staff access', () => {
     expect(() => editStaffAccount(state, { ...user, role: 'owner' }, manager)).toThrow('valid role');
     expect(() => editStaffAccount(state, { ...user, username: 'owner' }, manager, 'owner')).toThrow('already in use');
     expect(() => editStaffAccount(state, { ...user }, { ...supervisor, role: 'management' })).toThrow('account changed');
-    await expect(hashStaffPassword('short')).rejects.toThrow('12');
+    await expect(hashStaffPassword('short')).rejects.toThrow('6');
+    await expect(hashStaffPassword('123456')).resolves.toMatch(/^scrypt:/);
     await expect(operate(store, manager, { type: 'assign-crew', bookingId, supervisors: [state.staffUsers![1]!.id], setup: [] })).rejects.toThrow('matching role');
   }));
 });

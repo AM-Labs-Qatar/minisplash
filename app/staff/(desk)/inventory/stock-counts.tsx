@@ -32,7 +32,7 @@ export function StockCounts({ rows, low }: { rows: { searchText: string; sku: st
     <div className="table-wrap inventory-counts-wrap inventory-records" hidden={!matches.length}>
       <table className="table inventory-counts" role="table">
         <colgroup><col /><col className="inventory-free-column" /><col className="inventory-count-column" /></colgroup>
-        <thead><tr><th scope="col">Item</th><th scope="col">Packages</th><th scope="col">Available</th></tr></thead>
+        <thead><tr><th scope="col">Item</th><th scope="col">Packages</th><th scope="col">Total stock</th></tr></thead>
         <tbody role="rowgroup">{rows.map(row => <tr role="row" key={row.sku} hidden={!visible.has(row.sku)} onClick={event => {
           const target = event.target;
           if (!(target instanceof Element) || !event.currentTarget.contains(target) || target.closest('button, a, input, select, textarea, label')) return;

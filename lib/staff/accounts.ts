@@ -7,14 +7,14 @@ import { isStaffRole, type StaffIdentity, type StaffUser } from './roles';
 
 const scrypt = promisify(scryptCallback);
 export async function hashStaffPassword(password: string): Promise<string> {
-  if (password.length < 12 || password.length > 200) throw new StoreError('Use a password between 12 and 200 characters.', 400);
+  if (password.length < 6) throw new StoreError('Use at least 6 characters.', 400);
   const salt = randomBytes(16).toString('hex');
   const hash = await scrypt(password, salt, 64) as Buffer;
   return `scrypt:${salt}:${hash.toString('hex')}`;
 }
 export async function verifyStaffPassword(password: string, stored: string): Promise<boolean> {
   const match = /^scrypt:([a-f0-9]{32}):([a-f0-9]{128})$/.exec(stored);
-  if (!match || password.length > 200) return false;
+  if (!match) return false;
   const hash = await scrypt(password, match[1]!, 64) as Buffer;
   return timingSafeEqual(hash, Buffer.from(match[2]!, 'hex'));
 }

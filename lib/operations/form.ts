@@ -25,13 +25,12 @@ export function readOperation(form: FormData): Operation {
   };
   switch (get('operation')) {
     case 'assign-crew': return { id, type: 'assign-crew', bookingId, supervisors: form.getAll('supervisor').map(String), setup: form.getAll('setupMember').map(String) };
-    case 'condition': return { id, type: 'condition', sku: get('sku').toUpperCase(), counts: { damaged: number('damaged'), repair: number('repair'), retired: number('retired') } };
+    case 'condition': return { id, type: 'condition', sku: get('sku').toUpperCase(), counts: { damaged: number('damaged'), repair: number('repair'), retired: number('retired') }, remark: form.has('conditionRemark') ? get('conditionRemark') : undefined };
     case 'import-workbook': return { id, type: 'import-workbook' };
     case 'stock': return { id, type: 'stock', item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low') } };
     case 'stock-details': return {
       id, type: 'stock-details', removeInventoryPhotos: form.getAll('removeInventoryPhoto').map(String), originalSku: get('originalSku') || undefined,
       quantity: form.has('quantity') ? number('quantity') : undefined,
-      availableQuantity: form.has('availableQuantity') ? number('availableQuantity') : undefined,
       openingCount: form.has('openingCount') ? number('openingCount') : undefined,
       item: { sku: get('sku').toUpperCase(), name: get('name'), kind: get('kind') as StockKind, low: number('low'), ...(form.has('inventorySettings') ? { purchasePlace: get('purchasePlace'), purchasePrice: get('purchasePrice') ? number('purchasePrice') : undefined, purchaseDate: get('purchaseDate'), storageLocation: get('storageLocation'), packageIds: form.getAll('packageId').map(String), lowStockAlerts: get('lowStockAlerts') === 'on', archived: get('archived') === 'on' } : {}), ...(form.has('removeImage') ? { imageUrl: '' } : {}) },
     };

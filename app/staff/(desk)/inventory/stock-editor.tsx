@@ -9,7 +9,6 @@ import { PhotoField } from '../photo-field';
 import { OperationForm } from '../operation-form';
 
 export type StockEditorItem = Pick<StockItem, 'quantity' | 'purchasePlace' | 'purchasePrice' | 'purchaseDate' | 'storageLocation' | 'packageIds'> & {
-  available?: number;
   sku: string;
   name: string;
   kind: 'equipment' | 'consumable';
@@ -121,7 +120,7 @@ export function StockEditor({
                 </label>
               </div>
               <fieldset className="full"><legend>Packages</legend>{packages.map(pkg => <label className="team-check" key={pkg.id}><input name="packageId" type="checkbox" value={pkg.id} defaultChecked={item?.packageIds?.includes(pkg.id)} />{pkg.name}</label>)}</fieldset>
-              {item && <label className="field">Available stock<input name="availableQuantity" type="number" min={0} max={1000000} required defaultValue={item.available ?? item.quantity} /></label>}
+              {item && <label className="field">Total stock<input name="quantity" type="number" min={0} max={1000000} required defaultValue={item.quantity} /></label>}
               {!item && (
                 <label className="field">
                   Starting stock count

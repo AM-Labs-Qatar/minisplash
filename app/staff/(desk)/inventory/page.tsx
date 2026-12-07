@@ -78,9 +78,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           categories,
           searchText: `${name} ${item.sku} ${item.workbook?.category ?? ''}`.toLowerCase(),
           cells: <>
-            <th scope="row"><StockEditor canEditCustomerPhoto={principal.role === "management"} version={version} packages={state.packages} existingSkus={stockSkus} title={name} trigger={<span className="inventory-item"><span className="cell-primary">{name}</span><span className="cell-secondary">{item.sku}</span></span>} item={{...item, available: Math.max(0, available(item)), packageIds: packagesFor(item)}} /></th>
+            <th scope="row"><StockEditor canEditCustomerPhoto={principal.role === "management"} version={version} packages={state.packages} existingSkus={stockSkus} title={name} trigger={<span className="inventory-item"><span className="cell-primary">{name}</span><span className="cell-secondary">{item.sku}</span></span>} item={{...item, packageIds: packagesFor(item)}} /></th>
             <td><span className="inventory-mobile-label">Packages</span>{(packagesFor(item)).map(id => packageNames.get(id)).filter(Boolean).join(', ') || '—'}</td>
-            <td><span className="inventory-mobile-label">Available</span><strong>{Math.max(0, available(item))}</strong></td>
+            <td><span className="inventory-mobile-label">Total stock</span><strong>{item.quantity}</strong></td>
           </>,
         };
       })} />
@@ -112,7 +112,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           {conditionRows.map(({ item, counts, held, totals }) =>
             <RecordDialog key={item.sku} title={itemLabel(item.name)} className="condition-record"
               trigger={<>
-                <span className="condition-record-name"><strong>{itemLabel(item.name)}</strong><small>{item.sku} · {Math.max(0, available(item))} available</small></span>
+                <span className="condition-record-name"><strong>{itemLabel(item.name)}</strong><small>{item.sku} · {item.quantity} total</small></span>
                 <span className="inventory-badges">{conditionFilters.slice(1).map(([key, label]) =>
                   key !== 'all' && (key !== 'missing' || totals.missing > 0) &&
                   <span className="inventory-category" data-condition={key} key={key}>{totals[key]} {label}</span>
@@ -123,6 +123,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 <input type="hidden" name="sku" value={item.sku} />
                 {!!held && <p className="muted">{held} held for return reports.</p>}
                 <ConditionFields total={item.quantity} held={held} initial={counts} />
+                <label className="field">Condition remarks
+                  <textarea name="conditionRemark" rows={3} maxLength={1500} defaultValue={item.conditionRemark} />
+                </label>
               </OperationForm>
             </RecordDialog>
           )}

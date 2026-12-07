@@ -5,9 +5,9 @@ import type { Operations, StockItem, StockCondition } from './model';
 import { availableStock, getStock, isQuantity } from './stock';
 
 export type InventoryCommand =
-  | { type: 'condition'; sku: string; counts: StockCondition }
+  | { type: 'condition'; sku: string; counts: StockCondition; remark?: string }
   | { type: 'stock'; item: Omit<StockItem, 'quantity'> }
-  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; quantity?: number; availableQuantity?: number; openingCount?: number; photoHash?: string; inventoryPhotoCount?: number; removeInventoryPhotos?: string[] }
+  | { type: 'stock-details'; item: Omit<StockItem, 'quantity'>; originalSku?: string; quantity?: number; openingCount?: number; photoHash?: string; inventoryPhotoCount?: number; removeInventoryPhotos?: string[] }
   | { type: 'count'; sku: string; quantity: number; expected: number }
   | { type: 'movement'; sku: string; quantity: number; reason: string; bookingId?: string }
   | { type: 'resolve'; exceptionId: string; reason: string; retire: boolean };
@@ -26,10 +26,13 @@ export function applyInventoryCommand(
       const stock = getStock(ops, command.sku);
       const counts = Object.values(command.counts);
       requireCondition(counts.every(isQuantity) && counts.reduce((sum, count) => sum + count, 0) <= stock.quantity, 'Condition counts cannot exceed total stock.');
+      const remark = command.remark?.trim();
+      requireCondition(remark === undefined || remark.length <= 1500, 'Keep the condition remark within 1,500 characters.');
       const before = availableStock(ops, stock, now, Infinity, now);
       stock.conditionCounts = command.counts;
       requireCondition(availableStock(ops, stock, now, Infinity, now) >= Math.min(0, before),
         'These counts would take stock away from an existing reservation or open issue.', 409);
+      if (remark !== undefined) stock.conditionRemark = remark;
       return `Updated ${stock.sku}: ${command.counts.damaged} damaged, ${command.counts.repair} in repair, ${command.counts.retired} retired`;
     }
     case 'stock-details':
@@ -68,23 +71,19 @@ export function applyInventoryCommand(
           ...ops.exceptions,
         ];
         requireCondition(stock.kind === item.kind || !fulfillmentRows.some(row => row.sku === oldSku), 'Stock type cannot change after this item has been reserved or inspected.', 409);
+        const targetQuantity = command.quantity;
+        if (targetQuantity !== undefined && targetQuantity !== stock.quantity) {
+          requireCondition(isQuantity(targetQuantity), 'Enter a valid total stock count.');
+          const change = targetQuantity - stock.quantity;
+          requireCondition(change > 0 || availableStock(ops, stock, now, Infinity, now) + change >= 0,
+            'Total stock cannot be lower than the units marked damaged, in repair, retired, held for return reports, or reserved. Review Item condition and reservations.', 409);
+          ops.movements.push({ sku: oldSku, quantity: change, reason: 'Stock count updated', actor, at });
+          stock.quantity = targetQuantity;
+        }
         if (oldSku !== item.sku) {
           for (const row of [...linkedRows, ...fulfillmentRows, ...ops.movements, ...ops.workbookUsage ?? []]) {
             if (row.sku === oldSku) row.sku = item.sku;
           }
-        }
-        let targetQuantity = command.quantity;
-        if (command.availableQuantity !== undefined) {
-          requireCondition(isQuantity(command.availableQuantity), 'Enter a valid available count.');
-          const free = Math.max(0, availableStock(ops, stock, now, now + 1, now));
-          targetQuantity = stock.quantity + command.availableQuantity - free;
-        }
-        if (targetQuantity !== undefined && targetQuantity !== stock.quantity) {
-          requireCondition(isQuantity(targetQuantity), 'Enter a valid stock count.');
-          const change = targetQuantity - stock.quantity;
-          requireCondition(change > 0 || availableStock(ops, stock, now, Infinity, now) + change >= 0, 'Adjustment would remove reserved or quarantined stock.', 409);
-          ops.movements.push({ sku: item.sku, quantity: change, reason: 'Stock count updated', actor, at });
-          stock.quantity = targetQuantity;
         }
         stock.inventoryPhotos = inventoryPhotoIds(command, stock.inventoryPhotos ?? []);
         Object.assign(stock, item);

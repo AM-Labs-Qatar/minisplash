@@ -15,7 +15,7 @@ export function StaffAccountForm({ version, user }: { version: number; user?: St
       <label className="field">Name<input name="name" defaultValue={user?.name} maxLength={80} required autoComplete="off" /></label>
       <label className="field">Username<input name="username" defaultValue={user?.username} minLength={3} maxLength={40} pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,39}" required autoCapitalize="none" autoCorrect="off" autoComplete="off" /></label>
       <label className="field">Role<select name="role" defaultValue={user?.role ?? 'setup-team'}>{STAFF_ROLES.map(role => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}</select></label>
-      <label className="field">{user ? 'New password' : 'Password'}<input name="password" type="password" minLength={12} maxLength={200} required={!user} placeholder={user ? 'Keep current' : undefined} autoComplete="new-password" /></label>
+      <label className="field">{user ? 'New password' : 'Password'}<input name="password" type="password" minLength={6} required={!user} placeholder={user ? 'Keep current' : undefined} autoComplete="new-password" /></label>
     </div>
     <label className="team-check"><input type="checkbox" name="enabled" defaultChecked={user?.enabled ?? true} /> Account active</label>
     {result && <p role={result.ok ? 'status' : 'alert'} className={`notice${result.ok ? '' : ' warn'}`}>{result.message}</p>}

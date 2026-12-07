@@ -12,8 +12,12 @@ it('persists item purchasing, storage and package labels with a stock adjustment
   await store.operate({id:randomUUID(),type:'stock-details',originalSku:item.sku,quantity:7,item:{...item,purchasePlace:'Doha shop',purchasePrice:120.50,purchaseDate:'2026-11-30',storageLocation:'Shelf A',packageIds:[packageId]}},'Manager');
   const {state} = await store.load();
   expect(state.operations!.stock.find(row => row.sku===item.sku)).toMatchObject({quantity:7,purchasePlace:'Doha shop',purchasePrice:120.50,storageLocation:'Shelf A',packageIds:[packageId]});
-  await store.operate({id:randomUUID(),type:'stock-details',originalSku:item.sku,availableQuantity:8,item:{...item}},'Manager');
-  expect((await store.load()).state.operations!.stock.find(row => row.sku===item.sku)?.quantity).toBe(8);
+  await store.operate({id:randomUUID(),type:'condition',sku:item.sku,counts:{damaged:0,repair:0,retired:2},remark:'Two units retired.'},'Manager');
+  await store.operate({id:randomUUID(),type:'stock-details',originalSku:item.sku,quantity:4,item},'Manager');
+  expect((await store.load()).state.operations!.stock.find(row => row.sku===item.sku)).toMatchObject({
+    quantity:4, conditionCounts:{damaged:0,repair:0,retired:2}, conditionRemark:'Two units retired.',
+  });
+  await expect(store.operate({id:randomUUID(),type:'stock-details',originalSku:item.sku,quantity:1,item},'Manager')).rejects.toThrow('Total stock cannot be lower');
   expect(state.operations!.movements.at(-1)).toMatchObject({quantity:2,actor:'Manager'});
   await expect(store.operate({id:randomUUID(),type:'stock-details',originalSku:item.sku,item:{...item,purchasePrice:-1}},'Manager')).rejects.toThrow('purchase price');
   await expect(store.operate({id:randomUUID(),type:'stock-details',originalSku:item.sku,item:{...item,packageIds:['unknown']}},'Manager')).rejects.toThrow('existing package');
