@@ -12,7 +12,7 @@ const invoiceAssets = ['./node_modules/@fontsource/noto-sans-arabic/files/*arabi
 
 const nextConfig: NextConfig = {
   agentRules: false,
-  serverExternalPackages: ['pdfkit'],
+  serverExternalPackages: ['pdfkit', 'exceljs'],
   outputFileTracingIncludes: {
     '/staff/pdf-worker': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs'],
     '/staff/invoices/*/pdf': invoiceAssets,
