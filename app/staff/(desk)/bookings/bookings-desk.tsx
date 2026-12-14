@@ -11,14 +11,12 @@ function labelPhase(phase: string): string {
 }
 
 export function BookingsDesk({
-  management = true,
   initialFilters,
   rows,
   requested,
   confirmed,
   blocks,
 }: {
-  management?: boolean;
   initialFilters: BookingFilters;
   rows: BookingRow[];
   requested: number;
