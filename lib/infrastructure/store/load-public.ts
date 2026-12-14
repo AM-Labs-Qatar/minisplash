@@ -1,5 +1,6 @@
 import { applyDemoStockHeadroom, seedCatalogStock } from '../../operations/catalog-stock';
 import { clubForLanding } from '../../marketing/landing';
+import { enforceAppDatabase, assertAppDatabase } from '../env-guard';
 import { createMemoryStore } from './memory-store';
 import { createTursoStore } from './turso-store';
 import { publicState, type ClubStore, type PublicClubState } from './types';
@@ -28,6 +29,7 @@ async function ensureCatalogSeeded(store: ClubStore, env: NodeJS.ProcessEnv = pr
 
 function openSharedClub(env: NodeJS.ProcessEnv = process.env): SharedClub {
   if (!globalForClub.__minisplashClub) {
+    assertAppDatabase({ appEnv: env.APP_ENV, databaseUrl: env.TURSO_DATABASE_URL });
     const store = usesTurso(env)
       ? createTursoStore(
           {
@@ -39,12 +41,19 @@ function openSharedClub(env: NodeJS.ProcessEnv = process.env): SharedClub {
       : createMemoryStore(true);
     globalForClub.__minisplashClub = {
       store,
-      catalogReady: ensureCatalogSeeded(store, env).catch((error) => {
-        console.error('Mini Splash catalog stock seed failed', error instanceof Error ? error.name : 'Unknown error');
-      }),
+      catalogReady: prepareCatalog(store, env),
     };
   }
   return globalForClub.__minisplashClub;
+}
+
+async function prepareCatalog(store: ClubStore, env: NodeJS.ProcessEnv): Promise<void> {
+  await enforceAppDatabase(env);
+  try {
+    await ensureCatalogSeeded(store, env);
+  } catch (error) {
+    console.error('Mini Splash catalog stock seed failed', error instanceof Error ? error.name : 'Unknown error');
+  }
 }
 
 export async function loadPublicClub(store: ClubStore, showFixture = false): Promise<PublicClubState> {

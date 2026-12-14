@@ -1,5 +1,9 @@
-import { setTimeout } from 'node:timers/promises';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { clearTimeout, setTimeout as startTimer } from 'node:timers';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createClient, type Client, type Transaction } from '@libsql/client';
+import { databaseHost } from '../database-url';
 import { createDocumentStore, type SqlDriver, type SqlTx, type SqlValue } from './document-store';
 import { StoreError, type ClubStore } from './types';
 
@@ -27,6 +31,50 @@ function isRemote(url: string): boolean {
   return /^(libsql|https?|wss?):/i.test(url);
 }
 
+const MARKER_READ_MS = 5000;
+
+export type MarkerRead = { ok: true; marker: string | null } | { ok: false; host: string };
+
+export async function readEnvMarker(url: string, authToken?: string): Promise<MarkerRead> {
+  const host = databaseHost(url);
+  const remote = isRemote(url);
+  const client = createClient({
+    url,
+    intMode: 'number',
+    timeout: MARKER_READ_MS,
+    ...(remote && authToken ? { authToken } : {}),
+  });
+  let timer: ReturnType<typeof startTimer> | undefined;
+  const read = selectMarker(client);
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = startTimer(() => reject(new Error('timeout')), MARKER_READ_MS);
+    });
+    const marker = await Promise.race([read, timeout]);
+    return { ok: true, marker };
+  } catch {
+    return { ok: false, host };
+  } finally {
+    if (timer) clearTimeout(timer);
+    read.catch(() => undefined);
+    try {
+      client.close();
+    } catch {
+      // A failed close must not replace the read result.
+    }
+  }
+}
+
+async function selectMarker(client: Client): Promise<string | null> {
+  const schema = readFileSync(join(process.cwd(), 'lib/infrastructure/store/schema.sql'), 'utf8');
+  const statement = schema.match(/CREATE TABLE IF NOT EXISTS env_marker \([^;]*\);/);
+  if (!statement) throw new Error('env_marker statement missing');
+  await client.execute(statement[0].replace(/;\s*$/, ''));
+  const result = await client.execute('SELECT environment FROM env_marker WHERE id = 1');
+  const value = result.rows[0]?.environment;
+  return value == null ? null : String(value);
+}
+
 class LibsqlDriver implements SqlDriver {
   constructor(private readonly client: Client, private readonly local: boolean) {}
 
@@ -50,7 +98,7 @@ class LibsqlDriver implements SqlDriver {
         const busy = error instanceof Error && 'code' in error && error.code === 'SQLITE_BUSY';
         if (!busy) throw error;
         if (attempt >= 5) throw new StoreError('The database is busy. Retry this action.', 409);
-        await setTimeout(20 * (attempt + 1));
+        await delay(20 * (attempt + 1));
       }
     }
   }

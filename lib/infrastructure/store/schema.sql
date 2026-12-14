@@ -31,3 +31,8 @@ CREATE TABLE IF NOT EXISTS inventory_photo (
   id TEXT PRIMARY KEY NOT NULL,
   jpeg TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS env_marker (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  environment TEXT NOT NULL CHECK (environment IN ('dev', 'prod'))
+);
