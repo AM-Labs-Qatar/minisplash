@@ -1,20 +1,16 @@
+import { PaymentConfigError } from './config-error';
 import { demoGateway } from './demo-gateway';
 import type { PaymentGateway } from './gateway';
+import { sadadGateway } from './sadad-gateway';
 
-export type { CheckoutSession, GatewayPaymentEvent, MoneyCapture, PaymentGateway } from './gateway';
+export type { CheckoutSession, GatewayPaymentEvent, MoneyCapture, PaymentForm, PaymentGateway } from './gateway';
 export { captureAmount } from './gateway';
+export { PaymentConfigError };
 
-export class PaymentConfigError extends Error {
-  constructor(readonly code: 'APP_ENV_INVALID' | 'SADAD_REQUIRED') {
-    super(code);
-    this.name = 'PaymentConfigError';
-  }
-}
-
-/** `dev` is the in-process mock. `prod` never uses it. */
+/** `dev` is the in-process mock. `prod` is Sadad when the merchant id, secret, and public origin are set. */
 export function paymentGateway(env: NodeJS.ProcessEnv = process.env): PaymentGateway {
   const mode = env.APP_ENV?.trim();
   if (mode === 'dev') return demoGateway();
-  if (mode === 'prod') throw new PaymentConfigError('SADAD_REQUIRED');
+  if (mode === 'prod') return sadadGateway(env);
   throw new PaymentConfigError('APP_ENV_INVALID');
 }

@@ -1,14 +1,22 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { BookedClub, BookingReceipt, ClubStore } from '../infrastructure/store/types';
 import { invoiceBalance, type Invoice } from '../operations/model';
-import { captureAmount, paymentGateway, type GatewayPaymentEvent } from './index';
+import { filsFromQuoteQar } from './sadad/sadad';
+import { captureAmount, paymentGateway, type GatewayPaymentEvent, type PaymentForm } from './index';
 
 const CARD_ONLINE = 'Card online';
 
 export type SettledCheckout = {
   receipt: BookingReceipt;
-  /** Present when the customer must finish on the hosted gateway page. */
+  /** Present when the customer must finish on a hosted page that has a URL. */
   payUrl?: string;
+  /** Present when the customer browser must POST the Sadad form. */
+  payForm?: PaymentForm;
+};
+
+export type CheckoutContact = {
+  mobile: string;
+  language: string;
 };
 
 /** Industry path: issue invoice → gateway session → ledger payment (webhook or demo complete). */
@@ -16,6 +24,7 @@ export async function settleCheckoutPayment(
   store: ClubStore,
   booked: BookedClub,
   urls: { successUrl: string; cancelUrl: string },
+  contact: CheckoutContact = { mobile: '', language: 'en' },
 ): Promise<SettledCheckout> {
   const booking = booked.state.bookings.find((row) => row.id === booked.receipt.id);
   if (!booking) {
@@ -25,6 +34,27 @@ export async function settleCheckoutPayment(
   const existing = booked.state.operations?.invoices.filter((row) => row.bookingId === booking.id).at(-1);
   if (existing && existing.entries.some((row) => row.type === 'payment' && row.method === CARD_ONLINE)) {
     return { receipt: receiptFromInvoice(booked.receipt, existing) };
+  }
+
+  const gateway = paymentGateway();
+  if (gateway.provider === 'sadad') {
+    const amount = captureAmount(filsFromQuoteQar(booking.quote ?? 0));
+    const session = await gateway.createCheckout({
+      amount,
+      currency: 'QAR',
+      bookingId: booking.id,
+      invoiceNumber: existing?.number ?? '',
+      customerEmail: booking.email ?? '',
+      description: booking.packageName ?? booking.id,
+      successUrl: urls.successUrl,
+      cancelUrl: urls.cancelUrl,
+      mobile: contact.mobile,
+      language: contact.language,
+    });
+    return {
+      receipt: { ...booked.receipt, payment: 'Pending' },
+      ...(session.form ? { payForm: session.form } : {}),
+    };
   }
 
   const due = booking.date;
@@ -39,7 +69,6 @@ export async function settleCheckoutPayment(
     return { receipt: { ...booked.receipt, payment: 'Unpaid' } };
   }
 
-  const gateway = paymentGateway();
   const amount = captureAmount(invoice.total);
   const session = await gateway.createCheckout({
     amount,

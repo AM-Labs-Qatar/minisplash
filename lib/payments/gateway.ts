@@ -9,13 +9,25 @@ export type MoneyCapture = {
   description: string;
   successUrl: string;
   cancelUrl: string;
+  /** Draft phone. Sadad launch strips non-digits. */
+  mobile?: string;
+  /** `ar` becomes `arb` inside the Sadad launch. Any other value stays English. */
+  language?: string;
+};
+
+export type PaymentForm = {
+  action: 'https://sadadqa.com/webpurchase';
+  method: 'POST';
+  fields: Record<string, string>;
 };
 
 export type CheckoutSession = {
   id: string;
-  provider: 'demo';
-  /** Hosted checkout URL when the customer must leave the site. */
+  provider: 'demo' | 'sadad';
+  /** Hosted checkout URL when the customer must leave the site. Sadad uses a form post instead. */
   url: string | null;
+  /** Present when the customer browser must POST the payment. Absent for the dev mock. */
+  form?: PaymentForm;
   amount: number;
   currency: 'QAR';
   bookingId: string;
@@ -42,7 +54,7 @@ export type RefundRequest = {
 };
 
 export interface PaymentGateway {
-  readonly provider: 'demo';
+  readonly provider: 'demo' | 'sadad';
   createCheckout(input: MoneyCapture): Promise<CheckoutSession>;
   /** Dev mock completes a session without leaving the site. */
   completeCheckout?(sessionId: string): Promise<GatewayPaymentEvent>;
