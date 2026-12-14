@@ -111,10 +111,61 @@ export type LoginFailureRow = {
   windowStarted: number;
 };
 
+export type PaymentAttemptStatus = 'started' | 'processing' | 'failed' | 'paid';
+
+export type PaymentAttemptRecord = {
+  bookingId: string;
+  provider: 'demo' | 'sadad';
+  amountFils: number;
+  status: PaymentAttemptStatus;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type PaymentEventRecord = {
+  eventKey: string;
+  bookingId: string;
+  channel: 'callback' | 'webhook' | 'demo';
+  outcome: string;
+  amountFils: number | null;
+  reference: string;
+  flag: 'amount_mismatch' | 'manual_refund' | null;
+  createdAt: number;
+};
+
+export type PaymentSettlementInput =
+  | { channel: 'demo'; book: { expectedVersion: number; input: BookingRequest }; now: number }
+  | {
+      channel: 'callback' | 'webhook';
+      bookingId: string;
+      eventKey: string;
+      reference: string;
+      outcome: 'paid' | 'failed';
+      attempt: PaymentAttemptStatus;
+      amountFils: number | null;
+      now: number;
+    };
+
+export type PaymentSettlementResult =
+  | {
+      ok: true;
+      version: number;
+      confirm: string;
+      receipt: BookingReceipt;
+      settled: boolean;
+      duplicate: boolean;
+      flagged: 'amount_mismatch' | 'manual_refund' | null;
+    }
+  | { ok: false; status: number; message: string };
+
 export type ClubStore = {
   load(): Promise<ClubSnapshot>;
   save(expectedVersion: number, state: ClubState): Promise<ClubSnapshot>;
   book(expectedVersion: number, input: BookingRequest): Promise<BookedClub>;
+  settlePayment(input: PaymentSettlementInput): Promise<PaymentSettlementResult>;
+  ensurePaymentAttempt(input: { bookingId: string; provider: 'demo' | 'sadad'; amountFils: number; now: number }): Promise<void>;
+  listPaymentAttempts(): Promise<PaymentAttemptRecord[]>;
+  listPaymentEvents(bookingId?: string): Promise<PaymentEventRecord[]>;
   setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot>;
   operate(command: Operation, actor: string, now?: number, expectedVersion?: number, photo?: string | string[], principal?: StaffIdentity): Promise<ClubSnapshot>;
   getInventoryPhoto(id: string): Promise<string | null>;

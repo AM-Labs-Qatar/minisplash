@@ -34,8 +34,9 @@ export async function checkoutBooking(
   if (limitKey !== undefined && !allowCheckout(limitKey)) {
     return { ok: false, status: 429, message: 'Too many checkout attempts. Try again shortly.' };
   }
+  let gateway;
   try {
-    paymentGateway();
+    gateway = paymentGateway();
   } catch (error) {
     if (error instanceof PaymentConfigError) {
       return { ok: false, status: 503, message: 'Card payment is not available.' };
@@ -43,19 +44,22 @@ export async function checkoutBooking(
     throw error;
   }
   try {
-    const booked = await writeBooking(store, raw);
-    const origin = urls ?? { successUrl: '/', cancelUrl: '/' };
-    const settled = await settleCheckoutPayment(store, booked, origin, {
-      mobile: raw.draft.tel?.[0] ?? '',
-      language: requestLanguage(raw),
-    });
-    return {
-      ok: true,
-      receipt: settled.receipt,
-      confirm: booked.confirm,
-      ...(settled.payUrl ? { payUrl: settled.payUrl } : {}),
-      ...(settled.payForm ? { payForm: settled.payForm } : {}),
-    };
+    if (gateway.provider === 'sadad') {
+      const booked = await writeBooking(store, raw);
+      const origin = urls ?? { successUrl: '/', cancelUrl: '/' };
+      const settled = await settleCheckoutPayment(store, booked, origin, {
+        mobile: raw.draft.tel?.[0] ?? '',
+        language: requestLanguage(raw),
+      });
+      return {
+        ok: true,
+        receipt: settled.receipt,
+        confirm: booked.confirm,
+        ...(settled.payUrl ? { payUrl: settled.payUrl } : {}),
+        ...(settled.payForm ? { payForm: settled.payForm } : {}),
+      };
+    }
+    return await demoCheckout(store, raw);
   } catch (error) {
     if (error instanceof StoreError) return { ok: false, status: error.status, message: error.message };
     if (error instanceof PaymentConfigError) return { ok: false, status: 503, message: 'Card payment is not available.' };
@@ -110,6 +114,25 @@ function confirmMatches(expected: string | undefined, presented: string | undefi
   const left = createHash('sha256').update(expected).digest();
   const right = createHash('sha256').update(presented).digest();
   return timingSafeEqual(left, right);
+}
+
+async function demoCheckout(store: ClubStore, input: BookingRequest): Promise<CheckoutResult> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const snapshot = await store.load();
+    try {
+      const settled = await store.settlePayment({
+        channel: 'demo',
+        book: { expectedVersion: snapshot.version, input },
+        now: Date.now(),
+      });
+      if (!settled.ok) return settled;
+      return { ok: true, receipt: settled.receipt, confirm: settled.confirm };
+    } catch (error) {
+      if (error instanceof StaleVersionError && attempt === 0) continue;
+      throw error;
+    }
+  }
+  throw new StaleVersionError();
 }
 
 async function writeBooking(store: ClubStore, input: BookingRequest): Promise<BookedClub> {
