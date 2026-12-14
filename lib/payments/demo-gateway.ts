@@ -3,7 +3,7 @@ import type { CheckoutSession, GatewayPaymentEvent, MoneyCapture, PaymentGateway
 
 const sessions = new Map<string, CheckoutSession & { paymentRef: string }>();
 
-/** Local / CI gateway: same automation path as Stripe, no external charge. */
+/** Dev mock. Posts the ledger entry without an external charge. */
 export function demoGateway(): PaymentGateway {
   return {
     provider: 'demo',

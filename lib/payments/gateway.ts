@@ -13,7 +13,7 @@ export type MoneyCapture = {
 
 export type CheckoutSession = {
   id: string;
-  provider: 'demo' | 'stripe';
+  provider: 'demo';
   /** Hosted checkout URL when the customer must leave the site. */
   url: string | null;
   amount: number;
@@ -42,9 +42,9 @@ export type RefundRequest = {
 };
 
 export interface PaymentGateway {
-  readonly provider: 'demo' | 'stripe';
+  readonly provider: 'demo';
   createCheckout(input: MoneyCapture): Promise<CheckoutSession>;
-  /** Demo (and tests) may complete a session without a hosted redirect. */
+  /** Dev mock completes a session without leaving the site. */
   completeCheckout?(sessionId: string): Promise<GatewayPaymentEvent>;
   refund(input: RefundRequest): Promise<GatewayPaymentEvent>;
   parseWebhook(rawBody: string, signature: string | null): Promise<GatewayPaymentEvent | null>;
