@@ -17,6 +17,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
       - run: npm run build
       - run: node scripts/scan-client-secrets.mjs
       - run: npm audit --omit=dev --audit-level=high
