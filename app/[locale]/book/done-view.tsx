@@ -8,10 +8,11 @@ import { catalogLabel } from '../../../lib/i18n/catalog';
 import { displayPayment } from '../../../lib/i18n/wizard-display';
 import { ConfirmationInvoice } from './confirmation-invoice';
 
-export function DoneView({ receipt, invoice, locale = 'en' }: {
+export function DoneView({ receipt, invoice, locale = 'en', notice }: {
   receipt: BookingReceipt | null;
   invoice?: { number: string; token?: string };
   locale?: AppLocale;
+  notice?: 'failed';
 }) {
   const home = withLocale('/', locale);
   const copy = messages(locale);
@@ -28,13 +29,14 @@ export function DoneView({ receipt, invoice, locale = 'en' }: {
     );
   }
   const awaiting = receipt.payment === 'Awaiting payment' || receipt.payment === 'Pending' || receipt.payment === 'Unpaid';
+  const failed = notice === 'failed' && awaiting;
   return (
     <main id="main-content" tabIndex={-1} className="booking wrap">
       <div className="panel success">
         <span className="badge">
-          <Icon name="check" /> {receipt.payment === 'Simulated' ? done.demoPaid : awaiting ? done.bookingReceived : done.paymentReceived}
+          <Icon name="check" /> {failed ? done.paymentFailed : receipt.payment === 'Simulated' ? done.demoPaid : awaiting ? done.bookingReceived : done.paymentReceived}
         </span>
-        <h1>{awaiting ? done.bookingReceived : receipt.confirmed && receipt.payment === 'Simulated' ? done.demoConfirmed : done.bookingConfirmed}</h1>
+        <h1>{failed ? done.paymentFailed : awaiting ? done.bookingReceived : receipt.confirmed && receipt.payment === 'Simulated' ? done.demoConfirmed : done.bookingConfirmed}</h1>
         <p>
           <strong>{catalogLabel(locale, receipt.packageName)}</strong>, <time dateTime={receipt.date}>{formatPartyDate(receipt.date, locale)}</time>
         </p>

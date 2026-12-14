@@ -212,6 +212,7 @@ type Messages = {
     unavailableBody: string;
     demoPaid: string;
     bookingReceived: string;
+    paymentFailed: string;
     paymentReceived: string;
     demoConfirmed: string;
     bookingConfirmed: string;
@@ -476,6 +477,7 @@ const en = {
     unavailableBody: 'This confirmation link is invalid or expired.',
     demoPaid: 'Demo payment successful',
     bookingReceived: 'Booking received',
+    paymentFailed: 'Payment failed',
     paymentReceived: 'Payment received',
     demoConfirmed: 'Demo booking confirmed',
     bookingConfirmed: 'Booking confirmed',
@@ -740,6 +742,7 @@ const ar = {
     unavailableBody: 'رابط التأكيد هذا غير صالح أو انتهت صلاحيته.',
     demoPaid: 'نجح الدفع التجريبي',
     bookingReceived: 'تم استلام الحجز',
+    paymentFailed: 'فشل الدفع',
     paymentReceived: 'تم استلام الدفع',
     demoConfirmed: 'تم تأكيد الحجز التجريبي',
     bookingConfirmed: 'تم تأكيد الحجز',

@@ -67,38 +67,11 @@ export async function settleCheckoutPayment(
 }
 
 export async function applyGatewayEvent(store: ClubStore, event: GatewayPaymentEvent): Promise<{ ok: true } | { ok: false; message: string }> {
-  // Terminal failure: acknowledge so the provider does not retry forever.
-  if (event.kind === 'failed') return { ok: true };
+  if (event.kind !== 'refunded') return { ok: true };
   const snapshot = await store.load();
   const invoice = snapshot.state.operations?.invoices.find((row) => row.number === event.invoiceNumber && row.bookingId === event.bookingId);
   if (!invoice) return { ok: false, message: 'Invoice was not found for this payment.' };
 
-  if (event.kind === 'paid') {
-    const already = invoice.entries.some(
-      (row) => row.type === 'payment' && row.method === CARD_ONLINE && row.reference === (event.paymentReference ?? event.sessionId),
-    );
-    if (already) return { ok: true };
-    const balance = invoiceBalance(invoice, invoice.issued).balance;
-    const amount = Math.min(event.amount, balance);
-    if (amount <= 0) return { ok: true };
-    await store.operate(
-      {
-        id: uuidFromGatewayId(event.id),
-        type: 'entry',
-        bookingId: event.bookingId,
-        entry: {
-          type: 'payment',
-          amount,
-          method: CARD_ONLINE,
-          reference: event.paymentReference ?? event.sessionId,
-        },
-      },
-      'gateway',
-    );
-    return { ok: true };
-  }
-
-  // refunded
   const payment = invoice.entries.find(
     (row) => row.type === 'payment' && row.method === CARD_ONLINE && row.reference === event.paymentReference,
   );
