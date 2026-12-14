@@ -3,7 +3,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createClient } from '@libsql/client';
+import { DatabaseSync } from 'node:sqlite';
 import { chromium } from '@playwright/test';
 
 const root = process.cwd();
@@ -50,7 +50,7 @@ async function launch() {
   }
   if (!(await portFree(port))) throw new Error(`Refusing to launch. Port ${port} is already in use.`);
   mkdirSync(verifyDir, { recursive: true });
-  await prepareFileDatabase(databaseUrl);
+  prepareFileDatabase();
   const logFd = openSync(logPath, 'w');
   const env = { ...process.env, APP_ENV: 'dev', TURSO_DATABASE_URL: databaseUrl };
   delete env.TURSO_AUTH_TOKEN;
@@ -69,7 +69,7 @@ async function launch() {
   writeFileSync(runPath, JSON.stringify(run, null, 2));
   try {
     await waitUntilReady(baseUrl, child.pid);
-    await applyScratchStock(databaseUrl);
+    applyScratchStock();
     await waitUntilBookable(baseUrl, child.pid);
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'The book page was not ready.';
@@ -91,7 +91,7 @@ async function doctor() {
   if (page.status !== 200 || !body.includes('Choose a date')) {
     throw new Error(`The book page is not usable (HTTP ${page.status}).`);
   }
-  const marker = await readMarker(databaseUrl);
+  const marker = readMarker();
   if (marker === 'prod') throw new Error('Refusing to drive. The file database marker is prod.');
   if (marker !== 'dev') throw new Error('The file database marker is not dev.');
   if (run.appEnv !== 'dev') throw new Error('The recorded APP_ENV is not dev.');
@@ -150,7 +150,7 @@ async function drive(name) {
     await page.screenshot({ path: join(evidenceDir, 'done.png'), fullPage: true });
     const aria = await page.locator('main').ariaSnapshot();
     writeFileSync(join(evidenceDir, 'done.aria.txt'), aria);
-    const stored = await readStoredBooking(databaseUrl, reference);
+    const stored = readStoredBooking(reference);
     const pageUrl = new URL(page.url());
     pageUrl.search = '';
     const evidence = {
@@ -179,41 +179,40 @@ function cleanup() {
   console.log('Cleanup removed the verification server and the scratch database.');
 }
 
-async function prepareFileDatabase(url) {
-  const client = createClient({ url });
+function openScratch() {
+  const db = new DatabaseSync(databasePath);
+  db.exec('PRAGMA busy_timeout = 3000');
+  return db;
+}
+
+function prepareFileDatabase() {
+  const db = openScratch();
   try {
-    await client.execute(markerStatement());
-    const existing = await client.execute('SELECT environment FROM env_marker WHERE id = 1');
-    const marker = existing.rows[0]?.environment;
+    db.exec(markerStatement());
+    const marker = db.prepare('SELECT environment FROM env_marker WHERE id = 1').get()?.environment;
     if (marker === 'prod') throw new Error('Refusing to launch. The file database marker is prod.');
-    if (marker == null) await client.execute("INSERT INTO env_marker (id, environment) VALUES (1, 'dev')");
+    if (marker == null) db.prepare("INSERT INTO env_marker (id, environment) VALUES (1, 'dev')").run();
     else if (String(marker) !== 'dev') throw new Error('Refusing to launch. The file database marker is not dev.');
   } finally {
-    client.close();
+    db.close();
   }
 }
 
-async function readMarker(url) {
-  const client = createClient({ url });
+function readMarker() {
+  const db = openScratch();
   try {
-    const result = await client.execute('SELECT environment FROM env_marker WHERE id = 1');
-    const marker = result.rows[0]?.environment;
+    const marker = db.prepare('SELECT environment FROM env_marker WHERE id = 1').get()?.environment;
     return marker == null ? null : String(marker);
   } finally {
-    client.close();
+    db.close();
   }
 }
 
-async function readStoredBooking(url, reference) {
-  const client = createClient({ url });
+function readStoredBooking(reference) {
+  const db = openScratch();
   try {
-    let body;
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const result = await client.execute('SELECT body FROM club_document WHERE id = 1');
-      body = result.rows[0]?.body;
-      if (typeof body === 'string' && body.includes(reference)) break;
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    }
+    const row = db.prepare('SELECT body FROM club_document WHERE id = 1').get();
+    const body = row?.body == null ? undefined : String(row.body);
     if (typeof body !== 'string') throw new Error('The file database has no club document.');
     const state = JSON.parse(body);
     const booking = state.bookings?.find((row) => row.id === reference);
@@ -228,7 +227,7 @@ async function readStoredBooking(url, reference) {
       ledger: { type: ledger.type, method: ledger.method, amount: ledger.amount },
     };
   } finally {
-    client.close();
+    db.close();
   }
 }
 
@@ -331,35 +330,31 @@ async function waitForBookPage(url, pid, ready, label) {
   throw new Error(`The book page had no ${label} (${last}). ${safeServerFailure()}`);
 }
 
-async function applyScratchStock(url) {
-  const client = createClient({ url });
+function applyScratchStock() {
+  const db = openScratch();
   try {
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const tx = await client.transaction('write');
-      try {
-        const result = await tx.execute('SELECT body FROM club_document WHERE id = 1');
-        const body = result.rows[0]?.body;
-        if (typeof body !== 'string') throw new Error('The scratch database has no club document yet.');
-        const state = JSON.parse(body);
-        const stock = state.operations?.stock;
-        if (!Array.isArray(stock) || stock.length === 0) throw new Error('The scratch database has no catalog stock yet.');
-        for (const item of stock) {
-          if (item.kind === 'equipment' && item.quantity < 10) item.quantity = 10;
-          if (item.kind === 'consumable' && item.quantity < 40) item.quantity = 40;
-        }
-        await tx.execute({ sql: 'UPDATE club_document SET body = ? WHERE id = 1', args: [JSON.stringify(state)] });
-        await tx.commit();
-        return;
-      } catch (error) {
-        const busy = error instanceof Error && 'code' in error && error.code === 'SQLITE_BUSY';
-        if (!busy || attempt === 4) throw error;
-        await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
-      } finally {
-        tx.close();
-      }
+    db.exec('BEGIN IMMEDIATE');
+    const row = db.prepare('SELECT body FROM club_document WHERE id = 1').get();
+    const body = row?.body == null ? undefined : String(row.body);
+    if (typeof body !== 'string') throw new Error('The scratch database has no club document yet.');
+    const state = JSON.parse(body);
+    const stock = state.operations?.stock;
+    if (!Array.isArray(stock) || stock.length === 0) throw new Error('The scratch database has no catalog stock yet.');
+    for (const item of stock) {
+      if (item.kind === 'equipment' && item.quantity < 10) item.quantity = 10;
+      if (item.kind === 'consumable' && item.quantity < 40) item.quantity = 40;
     }
+    db.prepare('UPDATE club_document SET body = ? WHERE id = 1').run(JSON.stringify(state));
+    db.exec('COMMIT');
+  } catch (error) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // The transaction may already be closed.
+    }
+    throw error;
   } finally {
-    client.close();
+    db.close();
   }
 }
 
