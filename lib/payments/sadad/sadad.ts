@@ -144,8 +144,10 @@ export function buildSadadLaunch(input: SadadLaunchInput): SadadLaunch {
   }
   const origin = absoluteOrigin(input.origin);
   const amount = formatSadadAmount(input.amountFils);
+  const callback = new URL('/api/payments/callback', origin.base);
+  if (input.language === 'ar') callback.searchParams.set('lang', 'ar');
   const fields: Record<string, string> = {
-    CALLBACK_URL: `${origin.base}/api/payments/callback`,
+    CALLBACK_URL: callback.toString(),
     MOBILE_NO: typeof input.mobile === 'string' ? input.mobile.replace(/\D/g, '') : '',
     ORDER_ID: input.orderId,
     SADAD_WEBCHECKOUT_PAGE_LANGUAGE: input.language === 'ar' ? 'arb' : 'eng',
@@ -241,7 +243,7 @@ function verify(
       reference,
       outcome: status.outcome,
       attempt: status.attempt,
-      eventKey: `${spec.channel}:${reference}`,
+      eventKey: `${spec.channel}:${reference}:${status.outcome}`,
     },
   };
 }

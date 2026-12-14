@@ -17,9 +17,9 @@ export async function handlePaymentCallback(
   const fields = await readPostedFields(request);
   try {
     const gateway = paymentGateway(env);
-    if (!isSadadGateway(gateway)) return callbackPage(env, await resultPath(store, orderIdFrom(fields), true));
+    if (!isSadadGateway(gateway)) return callbackPage(env, await resultPath(store, orderIdFrom(fields), true, requestLocale(request)));
     const verified = gateway.verifyCallback(fields);
-    if (!verified.ok) return callbackPage(env, await resultPath(store, orderIdFrom(fields), true));
+    if (!verified.ok) return callbackPage(env, await resultPath(store, orderIdFrom(fields), true, requestLocale(request)));
     const fact = verified.fact;
     try {
       await store.settlePayment({
@@ -33,12 +33,12 @@ export async function handlePaymentCallback(
         now: Date.now(),
       });
     } catch {
-      return callbackPage(env, await resultPath(store, fact.orderId, true));
+      return callbackPage(env, await resultPath(store, fact.orderId, true, requestLocale(request)));
     }
     const declined = fact.outcome === 'failed' && fact.attempt === 'failed';
-    return callbackPage(env, await resultPath(store, fact.orderId, declined));
+    return callbackPage(env, await resultPath(store, fact.orderId, declined, requestLocale(request)));
   } catch {
-    return callbackPage(env, await resultPath(store, orderIdFrom(fields), true));
+    return callbackPage(env, await resultPath(store, orderIdFrom(fields), true, requestLocale(request)));
   }
 }
 
@@ -114,17 +114,26 @@ function callbackPage(env: NodeJS.ProcessEnv, path: string): Response {
   });
 }
 
-async function resultPath(store: ClubStore, orderId: string | null, failed: boolean): Promise<string> {
-  const fallback = failed ? '/?pay=failed' : '/';
+async function resultPath(store: ClubStore, orderId: string | null, failed: boolean, locale: 'en' | 'ar'): Promise<string> {
+  const prefix = locale === 'ar' ? '/ar' : '';
+  const fallback = failed ? `${prefix}/?pay=failed` : `${prefix}/`;
   if (!orderId || !BOOKING_ID.test(orderId)) return fallback;
   try {
     const booking = (await store.load()).state.bookings.find((row) => row.id === orderId);
     const packageId = booking?.packageId;
     if (typeof packageId !== 'string' || !PACKAGE_ID.test(packageId)) return fallback;
-    const path = `/book/${packageId}/done/${orderId}`;
+    const path = `${prefix}/book/${packageId}/done/${orderId}`;
     return failed ? `${path}?pay=failed` : path;
   } catch {
     return fallback;
+  }
+}
+
+function requestLocale(request: Request): 'en' | 'ar' {
+  try {
+    return new URL(request.url).searchParams.get('lang') === 'ar' ? 'ar' : 'en';
+  } catch {
+    return 'en';
   }
 }
 

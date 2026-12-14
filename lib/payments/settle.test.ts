@@ -60,7 +60,7 @@ function notice(
   return {
     channel,
     bookingId,
-    eventKey: `${channel}:${reference}`,
+    eventKey: `${channel}:${reference}:${outcome}`,
     reference,
     outcome,
     attempt,
@@ -196,6 +196,7 @@ describe('payment settle', () => {
       });
       expect(result.payForm?.fields.ORDER_ID).toBe('MS-AAA1110001');
       expect(result.payForm?.fields.SADAD_WEBCHECKOUT_PAGE_LANGUAGE).toBe('arb');
+      expect(result.payForm?.fields.CALLBACK_URL).toBe('https://preview.example.test/api/payments/callback?lang=ar');
       expect(result.payForm?.fields.signature).toMatch(/^[a-f0-9]{64}$/);
       expect(JSON.stringify(result)).not.toContain('test-secret');
       expect(result.receipt.payment).toBe('Pending');
@@ -375,6 +376,23 @@ describe('payment settle', () => {
       } finally {
         store.close();
       }
+    }
+  });
+
+  it('settles a later paid callback after a failed callback for the same transaction', async () => {
+    const store = createMemoryStore();
+    try {
+      useSadad();
+      expect((await checkoutBooking(store, party())).ok).toBe(true);
+      await store.settlePayment(notice('callback', 'txn-upgrade', 'failed', 'processing', 125000));
+      expect(await cardPayments(store)).toHaveLength(0);
+      const paid = await store.settlePayment(notice('callback', 'txn-upgrade', 'paid', 'paid', 125000));
+      expect(paid.ok && paid.settled).toBe(true);
+      await store.settlePayment(notice('callback', 'txn-upgrade', 'paid', 'paid', 125000));
+      expect(await cardPayments(store)).toHaveLength(1);
+      expect((await store.listPaymentAttempts())[0]?.status).toBe('paid');
+    } finally {
+      store.close();
     }
   });
 

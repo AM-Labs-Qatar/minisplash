@@ -84,8 +84,8 @@ function webhookBody(extra: Record<string, unknown> = {}, status = '3'): Record<
   return { ...fields, checksumhash: sadadChecksum(secret, fields) };
 }
 
-function formRequest(fields: Record<string, string>): Request {
-  return new Request('https://preview.example.test/api/payments/callback', {
+function formRequest(fields: Record<string, string>, url = 'https://preview.example.test/api/payments/callback'): Request {
+  return new Request(url, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(fields).toString(),
@@ -175,6 +175,26 @@ describe('payment return', () => {
       expect(html).not.toContain(fields.checksumhash);
       expect(await store.listPaymentEvents(bookingId)).toHaveLength(0);
       expect(await cardCount(store)).toBe(0);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('returns an Arabic callback to the Arabic booking page', async () => {
+    const store = createMemoryStore();
+    try {
+      useSadad();
+      expect((await checkoutBooking(store, party())).ok).toBe(true);
+      const response = await handlePaymentCallback(
+        formRequest(callbackBody(), 'https://preview.example.test/api/payments/callback?lang=ar'),
+        store,
+        sadadEnv,
+      );
+      const location = response.headers.get('location') ?? '';
+      expect(response.status).toBe(200);
+      expect(location).toContain(`/ar/book/mini/done/${bookingId}`);
+      expect(location).not.toContain('pay=failed');
+      expect(await cardCount(store)).toBe(1);
     } finally {
       store.close();
     }

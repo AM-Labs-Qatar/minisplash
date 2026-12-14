@@ -168,8 +168,10 @@ describe('Sadad launch form', () => {
     expect(form.fields.signature).toBe(launchHex);
   });
 
-  it('uses Arabic checkout language arb', () => {
-    expect(launch({ language: 'ar' }).fields.SADAD_WEBCHECKOUT_PAGE_LANGUAGE).toBe('arb');
+  it('uses Arabic checkout language arb and returns to the Arabic site', () => {
+    const fields = launch({ language: 'ar' }).fields;
+    expect(fields.SADAD_WEBCHECKOUT_PAGE_LANGUAGE).toBe('arb');
+    expect(fields.CALLBACK_URL).toBe('https://preview.example.test/api/payments/callback?lang=ar');
   });
 
   it('rejects a bad origin, empty credentials, and a non-positive amount without echoing the secret', () => {
@@ -223,7 +225,7 @@ describe('Sadad callback verification', () => {
         reference: 'txn-9',
         outcome: 'paid',
         attempt: 'paid',
-        eventKey: 'callback:txn-9',
+        eventKey: 'callback:txn-9:paid',
       },
     });
   });
@@ -270,7 +272,7 @@ describe('Sadad callback verification', () => {
         reference: 'txn-9',
         outcome: 'failed',
         attempt: 'processing',
-        eventKey: 'callback:txn-9',
+        eventKey: 'callback:txn-9:failed',
       },
     });
   });
@@ -317,7 +319,7 @@ describe('Sadad callback verification', () => {
       fact: {
         orderId: 'MS-PRIMARY',
         reference: 'sadad-callback:MS-PRIMARY',
-        eventKey: 'callback:sadad-callback:MS-PRIMARY',
+        eventKey: 'callback:sadad-callback:MS-PRIMARY:paid',
       },
     });
     expect(
@@ -411,7 +413,7 @@ describe('Sadad webhook verification', () => {
           reference: 'txn-9',
           outcome: 'paid',
           attempt: 'paid',
-          eventKey: 'webhook:txn-9',
+          eventKey: 'webhook:txn-9:paid',
         },
       });
     }
@@ -471,7 +473,7 @@ describe('Sadad webhook verification', () => {
         reference: 'txn-9',
         outcome: 'paid',
         attempt: 'paid',
-        eventKey: 'webhook:txn-9',
+        eventKey: 'webhook:txn-9:paid',
       },
     });
     expect(JSON.stringify(result)).not.toContain(message);
@@ -513,7 +515,7 @@ describe('Sadad webhook verification', () => {
         reference: 'sadad-webhook:MS-AABBCCDDEE',
         outcome: 'paid',
         attempt: 'paid',
-        eventKey: 'webhook:sadad-webhook:MS-AABBCCDDEE',
+        eventKey: 'webhook:sadad-webhook:MS-AABBCCDDEE:paid',
       },
     });
   });
