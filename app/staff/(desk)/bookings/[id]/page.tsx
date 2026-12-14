@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { isInsuranceLine, today } from '../../../../../lib/domain/booking';
 import { formatQatarDateTime, formatQatarTime } from '../../../../../lib/domain/qatar-time';
 import { emptyOperations, invoiceBalance, money } from '../../../../../lib/operations/model';
+import { SADAD_REFUND_INSTRUCTION, unrefundedCardPayments } from '../../../../../lib/payments/refund-mark';
 import { staffDate } from '../../../../../lib/staff/desk';
 import { OperationForm } from '../../operation-form';
 import { bookingFilters, bookingQuery, bookingRow, visibleBookings, type BookingFilters } from '../booking-list';
@@ -58,6 +59,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const invoices = ops.invoices.filter(row => row.bookingId === id);
   const invoice = invoices.at(-1);
   const billing = invoice && invoiceBalance(invoice, today());
+  const cardRefunds = invoice && !billing?.voided ? unrefundedCardPayments(invoice.entries) : [];
   const schedule = booking.schedule;
   const insuranceAmount = (invoice?.lines ?? booking.lines)?.filter(isInsuranceLine)
     .reduce((sum, line) => sum + Math.round((line.amount ?? 0) * 100), 0) ?? 0;
@@ -281,6 +283,18 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         {(booking.payment === 'Pending' || booking.payment === 'Awaiting payment') && !(billing && billing.paid > 0) && (
           <p className="muted">Awaiting card payment.</p>
         )}
+        {cardRefunds.map((card) => (
+          <div key={card.id}>
+            <p>{SADAD_REFUND_INSTRUCTION}</p>
+            <OperationForm version={version} id={randomUUID()} bookingId={id} operation="entry" label="Mark refunded">
+              <input type="hidden" name="entryType" value="refund" />
+              <input type="hidden" name="paymentId" value={card.id} />
+              <input type="hidden" name="amount" value={(card.remaining / 100).toFixed(2)} />
+              <input type="hidden" name="method" value="Card online" />
+              <input type="hidden" name="reference" value={card.reference} />
+            </OperationForm>
+          </div>
+        ))}
         {invoice && billing && <>
           <div className="invoice-toolbar">
             <div><strong>{invoice.number}</strong><br /><small>Issued {invoice.issued} · Due {invoice.due}</small></div>

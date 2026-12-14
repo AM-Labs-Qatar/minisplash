@@ -15,11 +15,16 @@ import {
   type PackageEdit,
 } from '../../../lib/staff/desk';
 import { sharedClubStore } from '../../../lib/infrastructure/store/load-public';
-import type { AvailabilityRequest, ClubSnapshot, DaySnapshot } from '../../../lib/infrastructure/store/types';
+import type { AvailabilityRequest, ClubSnapshot, DaySnapshot, PaymentAttemptRecord } from '../../../lib/infrastructure/store/types';
 
 export type DeskFormState = { ok: true; message: string } | { ok: false; status: number; message: string } | null;
 
 async function requireStaff(): Promise<void> { await requireManagement(); }
+
+export async function loadPaymentAttempts(): Promise<PaymentAttemptRecord[]> {
+  await requireStaff();
+  return sharedClubStore().listPaymentAttempts();
+}
 
 export async function loadStaffDesk(): Promise<ClubSnapshot> {
   await requireStaff();

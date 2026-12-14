@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import type { Addon, CustomMenu, PartyPackage } from '../../lib/domain/catalog';
 import { chairOptionLabel, customChoiceGroups, GAMES, packageBenefits } from '../../lib/domain/catalog';
 import { placeBooking } from '../../app/book/actions';
+import { followPaymentResult, type PaymentDocument } from '../../lib/booking/pay-form';
 import {
   addonField,
   addonMenu,
@@ -218,15 +219,17 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
     const id = idRef.current ?? newBookingId(crypto.getRandomValues(new Uint8Array(5)));
     idRef.current = id;
     try {
-      const result = await placeBooking({ id, packageId: pkg.id, date, draft, total: lockedTotal });
+      const result = await placeBooking({ id, packageId: pkg.id, date, draft, total: lockedTotal, language: locale });
       if (!result.ok) {
         setMessage(result.message);
         return;
       }
-      if (result.payUrl) {
-        window.location.assign(result.payUrl);
+      const followed = followPaymentResult(result, document as unknown as PaymentDocument, (url) => window.location.assign(url));
+      if (followed === 'stay') {
+        setMessage(messages('en').wizard.errors.paymentFailed);
         return;
       }
+      if (followed !== 'done') return;
       const secret = encodeURIComponent(result.confirm);
       clearWizardSession();
       router.push(`${withLocale(`/book/${pkg.id}/done/${result.receipt.id}`, locale)}?c=${secret}`);

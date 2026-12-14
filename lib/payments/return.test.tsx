@@ -14,12 +14,16 @@ import { formatSadadAmount, sadadChecksum } from './sadad/sadad';
 const secret = 'test-secret';
 const bookingId = 'MS-AAA1110001';
 
-const sadadEnv: NodeJS.ProcessEnv = {
+function env(values: Record<string, string | undefined>): NodeJS.ProcessEnv {
+  return { NODE_ENV: 'test', ...values } as NodeJS.ProcessEnv;
+}
+
+const sadadEnv = env({
   APP_ENV: 'prod',
   SADAD_MERCHANT_ID: 'MID-TEST',
   SADAD_SECRET_KEY: secret,
   SADAD_PUBLIC_ORIGIN: 'https://preview.example.test',
-};
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -239,7 +243,7 @@ describe('payment return', () => {
       const wrong = await handlePaymentWebhook(
         jsonRequest('https://preview.example.test/api/payments/webhook', '{}'),
         store,
-        { APP_ENV: 'staging' },
+        env({ APP_ENV: 'staging' }),
       );
       expect(wrong.status).toBe(500);
       expect(await wrong.text()).toBe('{"status":"error"}');
@@ -247,11 +251,11 @@ describe('payment return', () => {
       const missing = await handlePaymentWebhook(
         jsonRequest('https://preview.example.test/api/payments/webhook', JSON.stringify(webhookBody())),
         store,
-        { APP_ENV: 'prod' },
+        env({ APP_ENV: 'prod' }),
       );
       expect(missing.status).toBe(500);
       expect(await missing.text()).toBe('{"status":"error"}');
-      const callback = await handlePaymentCallback(formRequest(callbackBody()), store, { APP_ENV: 'prod' });
+      const callback = await handlePaymentCallback(formRequest(callbackBody()), store, env({ APP_ENV: 'prod' }));
       expect(callback.status).toBe(200);
       expect(callback.headers.get('cache-control')).toBe('no-store');
       expect(await callback.text()).not.toContain(secret);
@@ -285,7 +289,7 @@ describe('payment return', () => {
       const unknown = await handlePaymentWebhook(
         jsonRequest('https://preview.example.test/api/payments/webhook', '{}'),
         store,
-        { APP_ENV: 'dev' },
+        env({ APP_ENV: 'dev' }),
       );
       expect(unknown.status).toBe(400);
       expect(await unknown.json()).toEqual({ ok: false, code: 'UNRECOGNIZED_EVENT' });
@@ -305,7 +309,7 @@ describe('payment return', () => {
           }),
         }),
         store,
-        { APP_ENV: 'dev' },
+        env({ APP_ENV: 'dev' }),
       );
       expect(paid.status).toBe(200);
       expect(await paid.json()).toEqual({ ok: true });
