@@ -9,6 +9,7 @@ import { requireOperationsStaff } from '../../../lib/operations/access';
 import type { Operation } from '../../../lib/operations/commands';
 import { readOperation } from '../../../lib/operations/form';
 import { validateSchedule } from '../../../lib/operations/fulfillment';
+import { SADAD_REFUND_INSTRUCTION } from '../../../lib/payments/refund-mark';
 import { refundCardPayment } from '../../../lib/payments/settle';
 import { StoreError } from '../../../lib/infrastructure/store/types';
 import type { DeskFormState } from './actions';
@@ -68,7 +69,7 @@ export async function runOperation(_state: DeskFormState, form: FormData): Promi
         });
         if (!result.ok) return { ok: false, status: 409, message: result.message };
         revalidatePath('/staff', 'layout');
-        return { ok: true, message: 'Card refund sent and recorded.' };
+        return { ok: true, message: SADAD_REFUND_INSTRUCTION };
       }
     }
     await store.operate(command, actor, Date.now(), Number.isSafeInteger(expectedVersion) ? expectedVersion : undefined, photo, principal);

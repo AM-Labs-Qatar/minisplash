@@ -1,9 +1,7 @@
 import { customerImage } from '../../domain/product-images';
-import { bookingDaySchedule, customerStock } from '../../operations/customer-stock';
-import { buildReservation } from '../../operations/fulfillment';
+import { customerStock } from '../../operations/customer-stock';
 import { emptyOperations } from '../../operations/model';
 import { packageStockOptions } from '../../operations/package-stock';
-import { demand } from '../../operations/stock';
 import { randomBytes } from 'node:crypto';
 import { packageBenefits } from '../../domain/catalog';
 import {POLICY_VERSION} from '../../domain/customer-policy';
@@ -91,17 +89,6 @@ export function applyBooking(state: ClubState, input: BookingRequest): BookingOu
     eventTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(view.get('eventTime') ?? '') ? view.get('eventTime')! : undefined,
     ...fields,
   };
-  const ops = next.operations;
-  if (ops?.workbookUsage) {
-    // The demo simulates one full charge. Reserve atomically with the booking.
-    const now = Date.now();
-    const hold = buildReservation(next, ops, booking, bookingDaySchedule(date, booking.eventTime), demand(booking, ops), now);
-    ops.reservations.push(hold);
-    booking.stockTracked = true;
-    booking.status = 'Confirmed';
-    receipt.confirmed = true;
-    ops.activity.push({ id: id + ':checkout', at: new Date(now).toISOString(), actor: 'Website', text: 'Full payment simulated and stock reserved', bookingId: id });
-  }
   next.bookings.push(booking);
   return { state: next, receipt, confirm, changed: true };
 }

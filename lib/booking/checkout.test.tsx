@@ -58,7 +58,7 @@ describe('checkout payment automation', () => {
       expect(JSON.stringify(loaded.state)).toContain(first.confirm);
       expect(JSON.stringify(publicState(loaded.state))).not.toContain(first.confirm);
       const after = await store.load();
-      expect(after.version).toBeGreaterThanOrEqual(3);
+      expect(after.version).toBeGreaterThanOrEqual(2);
       expect(after.state.bookings.map((booking) => booking.id)).toEqual(['MS-AABBCCDDEE']);
       expect(after.state.operations?.invoices[0]?.entries[0]).toMatchObject({ type: 'payment', method: 'Card online' });
     } finally {

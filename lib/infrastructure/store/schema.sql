@@ -36,3 +36,23 @@ CREATE TABLE IF NOT EXISTS env_marker (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   environment TEXT NOT NULL CHECK (environment IN ('dev', 'prod'))
 );
+
+CREATE TABLE IF NOT EXISTS payment_attempt (
+  booking_id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL CHECK (provider IN ('demo', 'sadad')),
+  amount_fils INTEGER NOT NULL CHECK (amount_fils > 0),
+  status TEXT NOT NULL CHECK (status IN ('started', 'processing', 'failed', 'paid')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payment_event (
+  event_key TEXT PRIMARY KEY,
+  booking_id TEXT NOT NULL,
+  channel TEXT NOT NULL CHECK (channel IN ('callback', 'webhook', 'demo')),
+  outcome TEXT NOT NULL,
+  amount_fils INTEGER,
+  reference TEXT NOT NULL,
+  flag TEXT,
+  created_at INTEGER NOT NULL
+);

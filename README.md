@@ -2,7 +2,7 @@
 
 One Next.js app serves the customer booking site and the staff desk. Import this repository into one Vercel project. Set the project root directory to the repository root so Vercel builds the Next.js app.
 
-Customers book a package, pay by card (Stripe when configured; otherwise a local demo gateway), and receive an invoice on the ledger. Staff sign in to manage availability, packages, inventory, bookings, and invoices.
+Customers book a package and pay by card. `APP_ENV=dev` uses an in-process mock. `APP_ENV=prod` uses Sadad. They receive an invoice on the ledger. Staff sign in to manage availability, packages, inventory, bookings, and invoices.
 
 ## Run the app
 
@@ -23,7 +23,7 @@ Copy `.env.example` to `.env.local`. Replace the placeholders. Do not commit rea
 
 | Name | Role |
 | --- | --- |
-| `APP_ENV` | `dev` or `prod`. Startup refuses a missing value or a database marker that differs. |
+| `APP_ENV` | `dev` or `prod`. Startup refuses a missing value or a database marker that differs. Dev uses the in-process mock. Prod uses Sadad when the three Sadad variables below are set, and refuses checkout when any of them is empty. |
 | `TURSO_DATABASE_URL` | LibSQL URL for the club database. Omit it to use in-memory data. |
 | `TURSO_AUTH_TOKEN` | Token for a remote Turso database. Required when the URL is remote. |
 | `STAFF_USERNAME` | Staff sign-in name. Used with `STAFF_PASSWORD` unless the hash below is set. |
@@ -31,9 +31,10 @@ Copy `.env.example` to `.env.local`. Replace the placeholders. Do not commit rea
 | `STAFF_CREDENTIAL_SHA256` | Optional 64-character hex SHA-256 of `username:password`. When this is valid hex, it replaces the username and password pair. |
 | `STAFF_PAYMENTS_DISABLED` | When `true`, blocks staff invoice/ledger writes. |
 | `STAFF_STOCK_DISABLED` | When `true`, blocks staff stock count/resolve writes. |
-| `STRIPE_SECRET_KEY` | Optional. Enables Stripe Checkout. |
-| `STRIPE_WEBHOOK_SECRET` | Required with the Stripe secret for `/api/payments/webhook`. |
 | `PAYMENT_DEPOSIT_PERCENT` | Optional 1–100. Amount charged at checkout (default 100). |
+| `SADAD_MERCHANT_ID` | Sadad merchant id. Required in prod. Leave empty in dev. |
+| `SADAD_SECRET_KEY` | Sadad checksum secret. Required in prod. Leave empty in dev. The server does not send this value to the browser. |
+| `SADAD_PUBLIC_ORIGIN` | Public site origin Sadad uses for the callback, such as `https://minisplash.example`. Required in prod. Leave empty in dev. |
 
 Dahneem sets the real Turso database and the staff values on the Vercel project. This repository only ships placeholders.
 

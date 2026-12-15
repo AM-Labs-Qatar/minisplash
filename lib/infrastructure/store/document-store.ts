@@ -7,6 +7,7 @@ import { applyOperation } from '../../operations/commands';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { freshState } from '../../domain/booking';
+import { applyVerifiedPayment, captureForQuote, factFromSettlement, payableAmount, receiptFor } from '../../payments/apply-payment';
 import { applyAdmin, applyAvailability, applyBooking } from './commands';
 import {
   assertVersion,
@@ -21,6 +22,11 @@ import {
   type ClubState,
   type ClubStore,
   type LoginFailureRow,
+  type PaymentAttemptRecord,
+  type PaymentAttemptStatus,
+  type PaymentEventRecord,
+  type PaymentSettlementInput,
+  type PaymentSettlementResult,
 } from './types';
 
 const schemaSql = readFileSync(join(process.cwd(), 'lib/infrastructure/store/schema.sql'), 'utf8');
@@ -29,6 +35,7 @@ export type SqlValue = string | number | bigint | null;
 
 export type SqlTx = {
   get(sql: string, args?: readonly SqlValue[]): Promise<Record<string, unknown> | undefined>;
+  all(sql: string, args?: readonly SqlValue[]): Promise<Record<string, unknown>[]>;
   run(sql: string, args?: readonly SqlValue[]): Promise<number>;
 };
 
@@ -79,6 +86,25 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
         await persist(tx, expectedVersion, outcome.state);
         return { state: outcome.state, version: expectedVersion + 1, receipt: outcome.receipt, confirm: outcome.confirm };
       });
+    },
+    async settlePayment(input: PaymentSettlementInput): Promise<PaymentSettlementResult> {
+      return inTx((tx) => settlePaymentTx(tx, input));
+    },
+    async ensurePaymentAttempt(input): Promise<void> {
+      if (!payableAmount(input.amountFils)) throw new StoreError('Invalid payment amount.', 400);
+      await inTx(async (tx) => {
+        await tx.run(
+          `INSERT OR IGNORE INTO payment_attempt (booking_id, provider, amount_fils, status, created_at, updated_at)
+           VALUES (?, ?, ?, 'started', ?, ?)`,
+          [input.bookingId, input.provider, input.amountFils, input.now, input.now],
+        );
+      });
+    },
+    async listPaymentAttempts(): Promise<PaymentAttemptRecord[]> {
+      return inTx((tx) => readAttempts(tx));
+    },
+    async listPaymentEvents(bookingId?: string): Promise<PaymentEventRecord[]> {
+      return inTx((tx) => readEvents(tx, bookingId));
     },
     async setAvailability(expectedVersion: number, input: AvailabilityRequest): Promise<ClubSnapshot> {
       return replace(expectedVersion, (state) => applyAvailability(state, input));
@@ -285,6 +311,80 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
     }
     return { state, version };
   }
+
+  async function settlePaymentTx(tx: SqlTx, input: PaymentSettlementInput): Promise<PaymentSettlementResult> {
+    const current = await readOrSeed(tx);
+    let state = current.state;
+    let wroteBooking = false;
+    if (input.channel === 'demo') {
+      const outcome = applyBooking(current.state, input.book.input);
+      if (outcome.changed && current.version !== input.book.expectedVersion) throw new StaleVersionError();
+      state = outcome.state;
+      wroteBooking = outcome.changed;
+    }
+    const bookingId = input.channel === 'demo' ? input.book.input.id : input.bookingId;
+    const booking = state.bookings.find((row) => row.id === bookingId);
+    if (!booking) return { ok: false, status: 404, message: 'Booking was not found.' };
+    const confirm = typeof booking.confirmToken === 'string' ? booking.confirmToken : '';
+
+    let attempt = await readAttempt(tx, bookingId);
+    if (!attempt && input.channel === 'demo') {
+      const amount = captureForQuote(booking.quote ?? 0);
+      if (!payableAmount(amount)) return { ok: false, status: 409, message: 'Card payment is not available.' };
+      await insertAttempt(tx, bookingId, 'demo', amount, input.now);
+      attempt = await readAttempt(tx, bookingId);
+    }
+    if (!attempt) {
+      if (input.channel === 'demo') throw new StoreError('Card payment is not available.', 500);
+      return { ok: true, version: current.version, confirm, receipt: receiptFor(booking, booking.payment ?? 'Pending'), settled: false, duplicate: false, flagged: null };
+    }
+
+    const fact = factFromSettlement(input, bookingId, attempt.amountFils);
+    const amountFils = fact.amountFils;
+    if (!payableAmount(amountFils)) {
+      return { ok: true, version: current.version, confirm, receipt: receiptFor(booking, booking.payment ?? 'Pending'), settled: false, duplicate: false, flagged: null };
+    }
+
+    const decision = applyVerifiedPayment(state, fact, attempt);
+    const inserted = decision.recordEvent ? await insertEvent(tx, { ...fact, amountFils }, decision.flagged) : 0;
+    if (decision.recordEvent && inserted === 0) {
+      const saved = current.state.bookings.find((row) => row.id === bookingId) ?? booking;
+      const paid = Boolean(current.state.operations?.invoices.some((invoice) =>
+        invoice.bookingId === bookingId && invoice.entries.some((row) => row.type === 'payment' && row.method === 'Card online'),
+      ));
+      return {
+        ok: true,
+        version: current.version,
+        confirm: typeof saved.confirmToken === 'string' ? saved.confirmToken : confirm,
+        receipt: receiptFor(saved, paid || saved.payment === 'Payment received' ? (paid ? 'Card online' : 'Payment received') : (saved.payment ?? 'Pending')),
+        settled: paid,
+        duplicate: true,
+        flagged: null,
+      };
+    }
+
+    if (decision.nextStatus !== attempt.status) {
+      await tx.run('UPDATE payment_attempt SET status = ?, updated_at = ? WHERE booking_id = ?', [decision.nextStatus, fact.now, bookingId]);
+    }
+
+    let version = current.version;
+    const nextState = decision.changed ? decision.state : state;
+    if (wroteBooking || decision.changed) {
+      const expected = wroteBooking && input.channel === 'demo' ? input.book.expectedVersion : current.version;
+      await persist(tx, expected, nextState);
+      version = expected + 1;
+    }
+    const saved = nextState.bookings.find((row) => row.id === bookingId) ?? booking;
+    return {
+      ok: true,
+      version,
+      confirm,
+      receipt: receiptFor(saved, decision.customerPayment),
+      settled: decision.settled,
+      duplicate: false,
+      flagged: decision.flagged,
+    };
+  }
 }
 
 async function persist(tx: SqlTx, expectedVersion: number, state: ClubState): Promise<void> {
@@ -326,6 +426,87 @@ function assertSessionTag(secretTag: string): void {
 
 function assertSessionTime(value: number): void {
   if (!Number.isInteger(value) || value < 0) throw new StoreError('Invalid staff session.', 400);
+}
+
+const ATTEMPT_STATUSES = new Set(['started', 'processing', 'failed', 'paid']);
+
+async function readAttempt(tx: SqlTx, bookingId: string): Promise<PaymentAttemptRecord | null> {
+  const row = await tx.get(
+    'SELECT booking_id, provider, amount_fils, status, created_at, updated_at FROM payment_attempt WHERE booking_id = ?',
+    [bookingId],
+  );
+  if (!row || (row.provider !== 'demo' && row.provider !== 'sadad') || !ATTEMPT_STATUSES.has(String(row.status))) return null;
+  const amountFils = integerValue(row.amount_fils);
+  const createdAt = integerValue(row.created_at);
+  const updatedAt = integerValue(row.updated_at);
+  if (amountFils == null || createdAt == null || updatedAt == null) return null;
+  return {
+    bookingId,
+    provider: row.provider,
+    amountFils,
+    status: String(row.status) as PaymentAttemptStatus,
+    createdAt,
+    updatedAt,
+  };
+}
+
+async function readAttempts(tx: SqlTx): Promise<PaymentAttemptRecord[]> {
+  const rows = await tx.all('SELECT booking_id, provider, amount_fils, status, created_at, updated_at FROM payment_attempt ORDER BY created_at');
+  const attempts: PaymentAttemptRecord[] = [];
+  for (const row of rows) {
+    if (typeof row.booking_id !== 'string') continue;
+    const attempt = await readAttempt(tx, row.booking_id);
+    if (attempt) attempts.push(attempt);
+  }
+  return attempts;
+}
+
+async function readEvents(tx: SqlTx, bookingId?: string): Promise<PaymentEventRecord[]> {
+  const rows = await tx.all(
+    bookingId
+      ? 'SELECT event_key, booking_id, channel, outcome, amount_fils, reference, flag, created_at FROM payment_event WHERE booking_id = ? ORDER BY created_at'
+      : 'SELECT event_key, booking_id, channel, outcome, amount_fils, reference, flag, created_at FROM payment_event ORDER BY created_at',
+    bookingId ? [bookingId] : [],
+  );
+  const events: PaymentEventRecord[] = [];
+  for (const row of rows) {
+    if (typeof row.event_key !== 'string' || typeof row.booking_id !== 'string' || typeof row.reference !== 'string') continue;
+    if (row.channel !== 'callback' && row.channel !== 'webhook' && row.channel !== 'demo') continue;
+    const createdAt = integerValue(row.created_at);
+    if (createdAt == null) continue;
+    const amountFils = row.amount_fils == null ? null : integerValue(row.amount_fils);
+    events.push({
+      eventKey: row.event_key,
+      bookingId: row.booking_id,
+      channel: row.channel,
+      outcome: String(row.outcome),
+      amountFils,
+      reference: row.reference,
+      flag: row.flag === 'amount_mismatch' || row.flag === 'manual_refund' ? row.flag : null,
+      createdAt,
+    });
+  }
+  return events;
+}
+
+async function insertAttempt(tx: SqlTx, bookingId: string, provider: 'demo' | 'sadad', amountFils: number, now: number): Promise<void> {
+  await tx.run(
+    `INSERT OR IGNORE INTO payment_attempt (booking_id, provider, amount_fils, status, created_at, updated_at)
+     VALUES (?, ?, ?, 'started', ?, ?)`,
+    [bookingId, provider, amountFils, now, now],
+  );
+}
+
+async function insertEvent(
+  tx: SqlTx,
+  fact: { eventKey: string; bookingId: string; channel: string; outcome: string; amountFils: number; reference: string; now: number },
+  flag: 'amount_mismatch' | 'manual_refund' | null,
+): Promise<number> {
+  return tx.run(
+    `INSERT OR IGNORE INTO payment_event (event_key, booking_id, channel, outcome, amount_fils, reference, flag, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [fact.eventKey, fact.bookingId, fact.channel, fact.outcome, fact.amountFils, fact.reference, flag, fact.now],
+  );
 }
 
 function integerValue(value: unknown): number | null {

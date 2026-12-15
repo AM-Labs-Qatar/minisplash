@@ -13,11 +13,12 @@ export default async function DonePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; packageId: string; id: string }>;
-  searchParams: Promise<{ c?: string | string[] }>;
+  searchParams: Promise<{ c?: string | string[]; pay?: string | string[] }>;
 }) {
   const { id, locale: rawLocale, packageId } = await params;
   const locale = requireLocale(rawLocale);
   const query = await searchParams;
+  const notice = query.pay === 'failed' ? 'failed' : undefined;
   const fromLink = typeof query.c === 'string' ? query.c : undefined;
   const fromCookie = (await cookies()).get(BOOKING_CONFIRM_COOKIE)?.value;
   const store = sharedClubStore();
@@ -28,7 +29,7 @@ export default async function DonePage({
   } : undefined;
   return (
     <BookFrame locale={locale} pathname={`/book/${packageId}/done/${id}`}>
-      <DoneView receipt={confirmation?.receipt ?? null} invoice={invoice} locale={locale} />
+      <DoneView receipt={confirmation?.receipt ?? null} invoice={invoice} locale={locale} notice={notice} />
     </BookFrame>
   );
 }

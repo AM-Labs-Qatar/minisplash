@@ -3,14 +3,15 @@ import { formatQatarDateTime } from '../../../../lib/domain/qatar-time';
 import { emptyOperations, hasLowStockAlert, invoiceBalance, money } from '../../../../lib/operations/model';
 import { availableStock } from '../../../../lib/operations/stock';
 import { staffDate, staffMoney } from '../../../../lib/staff/desk';
-import { loadStaffDesk } from '../actions';
+import { stuckSadadBookings } from '../../../../lib/payments/stuck';
+import { loadPaymentAttempts, loadStaffDesk } from '../actions';
 import { bookingNextAction } from '../bookings/next-action';
 import { StatusChip } from '../bookings/status-chip';
 
 export const metadata = { title: 'Overview · Staff desk' };
 
 export default async function StaffOverview() {
-  const { state } = await loadStaffDesk();
+  const [{ state }, attempts] = await Promise.all([loadStaffDesk(), loadPaymentAttempts()]);
   const ops = state.operations ?? emptyOperations();
   const date = today();
   const now = Date.now();
@@ -70,6 +71,7 @@ export default async function StaffOverview() {
     </li>
   );
   const activity = ops.activity.slice().reverse().slice(0, 8);
+  const stuck = stuckSadadBookings(state.bookings, attempts, now);
 
   return (
     <div className="operations-desk overview-desk">
@@ -95,6 +97,24 @@ export default async function StaffOverview() {
           </>
         ) : <p className="empty">No booking actions pending.</p>}
       </section>
+
+      {stuck.length > 0 && (
+        <section className="panel overview-panel" aria-labelledby="stuck-payments">
+          <div className="overview-panel-head">
+            <h2 id="stuck-payments">Stuck card payments <span className="attention-count">{stuck.length}</span></h2>
+          </div>
+          <ul className="attention-list">
+            {stuck.map((booking) => (
+              <li key={booking.id}>
+                <a href={`/staff/bookings/${booking.id}`}>
+                  <strong>{booking.name || booking.id}</strong>
+                  <span>{booking.id} · {staffDate(booking.date)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="overview-grid">
         <section className="panel staff-bookings overview-panel">

@@ -212,6 +212,7 @@ type Messages = {
     unavailableBody: string;
     demoPaid: string;
     bookingReceived: string;
+    paymentFailed: string;
     paymentReceived: string;
     demoConfirmed: string;
     bookingConfirmed: string;
@@ -412,7 +413,7 @@ const en = {
     invoiceOnSuccess: 'Invoice issued on success',
     payAmount: 'Pay {amount}',
     backToCheckout: 'Back to checkout',
-    gatewayNote: 'Card payment creates your invoice automatically. Without Stripe keys, test mode posts the same ledger entry the webhook would.',
+    gatewayNote: 'Card payment creates your invoice automatically.',
     buildYourOwn: 'Build your own',
     insurancePlus: '+ {amount} insurance',
     offerPrice: 'Offer price {price}',
@@ -476,6 +477,7 @@ const en = {
     unavailableBody: 'This confirmation link is invalid or expired.',
     demoPaid: 'Demo payment successful',
     bookingReceived: 'Booking received',
+    paymentFailed: 'Payment failed',
     paymentReceived: 'Payment received',
     demoConfirmed: 'Demo booking confirmed',
     bookingConfirmed: 'Booking confirmed',
@@ -676,7 +678,7 @@ const ar = {
     invoiceOnSuccess: 'تُصدر الفاتورة عند نجاح الدفع',
     payAmount: 'ادفع {amount}',
     backToCheckout: 'العودة إلى المراجعة',
-    gatewayNote: 'الدفع بالبطاقة ينشئ فاتورتك تلقائياً. بدون مفاتيح Stripe، وضع التجربة يسجّل نفس القيد الذي يسجّله الدفع الحقيقي.',
+    gatewayNote: 'الدفع بالبطاقة ينشئ فاتورتك تلقائياً.',
     buildYourOwn: 'صمّم باقتك',
     insurancePlus: '+ {amount} تأمين',
     offerPrice: 'سعر العرض {price}',
@@ -740,6 +742,7 @@ const ar = {
     unavailableBody: 'رابط التأكيد هذا غير صالح أو انتهت صلاحيته.',
     demoPaid: 'نجح الدفع التجريبي',
     bookingReceived: 'تم استلام الحجز',
+    paymentFailed: 'فشل الدفع',
     paymentReceived: 'تم استلام الدفع',
     demoConfirmed: 'تم تأكيد الحجز التجريبي',
     bookingConfirmed: 'تم تأكيد الحجز',

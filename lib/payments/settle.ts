@@ -1,21 +1,30 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import type { BookedClub, BookingReceipt, ClubStore } from '../infrastructure/store/types';
 import { invoiceBalance, type Invoice } from '../operations/model';
-import { captureAmount, paymentGateway, type GatewayPaymentEvent } from './index';
+import { filsFromQuoteQar } from './sadad/sadad';
+import { captureAmount, paymentGateway, type GatewayPaymentEvent, type PaymentForm } from './index';
 
 const CARD_ONLINE = 'Card online';
 
 export type SettledCheckout = {
   receipt: BookingReceipt;
-  /** Present when the customer must finish on the hosted gateway page. */
+  /** Present when the customer must finish on a hosted page that has a URL. */
   payUrl?: string;
+  /** Present when the customer browser must POST the Sadad form. */
+  payForm?: PaymentForm;
 };
 
-/** Industry path: issue invoice → gateway session → ledger payment (webhook or demo complete). */
+export type CheckoutContact = {
+  mobile: string;
+  language: string;
+};
+
+/** Sadad checkout stores an attempt and returns the browser form. Demo settlement lives on the store. */
 export async function settleCheckoutPayment(
   store: ClubStore,
   booked: BookedClub,
   urls: { successUrl: string; cancelUrl: string },
+  contact: CheckoutContact = { mobile: '', language: 'en' },
 ): Promise<SettledCheckout> {
   const booking = booked.state.bookings.find((row) => row.id === booked.receipt.id);
   if (!booking) {
@@ -27,82 +36,42 @@ export async function settleCheckoutPayment(
     return { receipt: receiptFromInvoice(booked.receipt, existing) };
   }
 
-  const due = booking.date;
-  await store.operate(
-    { id: randomUUID(), type: 'invoice', bookingId: booking.id, due },
-    'gateway',
-  );
-
-  const afterInvoice = await store.load();
-  const invoice = afterInvoice.state.operations?.invoices.filter((row) => row.bookingId === booking.id).at(-1);
-  if (!invoice) {
-    return { receipt: { ...booked.receipt, payment: 'Unpaid' } };
-  }
-
   const gateway = paymentGateway();
-  const amount = captureAmount(invoice.total);
-  const session = await gateway.createCheckout({
-    amount,
-    currency: 'QAR',
-    bookingId: booking.id,
-    invoiceNumber: invoice.number,
-    customerEmail: booking.email ?? '',
-    description: `${invoice.packageName} · ${invoice.number}`,
-    successUrl: urls.successUrl,
-    cancelUrl: urls.cancelUrl,
-  });
-
-  if (session.url) {
+  if (gateway.provider === 'sadad') {
+    const amount = captureAmount(filsFromQuoteQar(booking.quote ?? 0));
+    await store.ensurePaymentAttempt({
+      bookingId: booking.id,
+      provider: 'sadad',
+      amountFils: amount,
+      now: Date.now(),
+    });
+    const session = await gateway.createCheckout({
+      amount,
+      currency: 'QAR',
+      bookingId: booking.id,
+      invoiceNumber: existing?.number ?? '',
+      customerEmail: booking.email ?? '',
+      description: booking.packageName ?? booking.id,
+      successUrl: urls.successUrl,
+      cancelUrl: urls.cancelUrl,
+      mobile: contact.mobile,
+      language: contact.language,
+    });
     return {
-      receipt: { ...booked.receipt, payment: 'Awaiting payment' },
-      payUrl: session.url,
+      receipt: { ...booked.receipt, payment: 'Pending' },
+      ...(session.form ? { payForm: session.form } : {}),
     };
   }
 
-  if (!gateway.completeCheckout) {
-    return { receipt: { ...booked.receipt, payment: 'Awaiting payment' } };
-  }
-
-  const event = await gateway.completeCheckout(session.id);
-  await applyGatewayEvent(store, event);
-  const settled = await store.load();
-  const live = settled.state.operations?.invoices.filter((row) => row.bookingId === booking.id).at(-1);
-  return { receipt: live ? receiptFromInvoice(booked.receipt, live) : { ...booked.receipt, payment: CARD_ONLINE } };
+  return { receipt: { ...booked.receipt, payment: booked.receipt.payment } };
 }
 
 export async function applyGatewayEvent(store: ClubStore, event: GatewayPaymentEvent): Promise<{ ok: true } | { ok: false; message: string }> {
-  // Terminal failure: acknowledge so the provider does not retry forever.
-  if (event.kind === 'failed') return { ok: true };
+  if (event.kind !== 'refunded') return { ok: true };
   const snapshot = await store.load();
   const invoice = snapshot.state.operations?.invoices.find((row) => row.number === event.invoiceNumber && row.bookingId === event.bookingId);
   if (!invoice) return { ok: false, message: 'Invoice was not found for this payment.' };
 
-  if (event.kind === 'paid') {
-    const already = invoice.entries.some(
-      (row) => row.type === 'payment' && row.method === CARD_ONLINE && row.reference === (event.paymentReference ?? event.sessionId),
-    );
-    if (already) return { ok: true };
-    const balance = invoiceBalance(invoice, invoice.issued).balance;
-    const amount = Math.min(event.amount, balance);
-    if (amount <= 0) return { ok: true };
-    await store.operate(
-      {
-        id: uuidFromGatewayId(event.id),
-        type: 'entry',
-        bookingId: event.bookingId,
-        entry: {
-          type: 'payment',
-          amount,
-          method: CARD_ONLINE,
-          reference: event.paymentReference ?? event.sessionId,
-        },
-      },
-      'gateway',
-    );
-    return { ok: true };
-  }
-
-  // refunded
   const payment = invoice.entries.find(
     (row) => row.type === 'payment' && row.method === CARD_ONLINE && row.reference === event.paymentReference,
   );

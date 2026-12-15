@@ -38,6 +38,10 @@ class NodeSqliteTx implements SqlTx {
     return this.db.prepare(sql).get(...args);
   }
 
+  async all(sql: string, args: readonly SqlValue[] = []): Promise<Record<string, unknown>[]> {
+    return this.db.prepare(sql).all(...args);
+  }
+
   async run(sql: string, args: readonly SqlValue[] = []): Promise<number> {
     return Number(this.db.prepare(sql).run(...args).changes);
   }

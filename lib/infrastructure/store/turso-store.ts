@@ -112,12 +112,17 @@ class LibsqlTx implements SqlTx {
   constructor(private readonly transaction: Transaction) {}
 
   async get(sql: string, args: readonly SqlValue[] = []): Promise<Record<string, unknown> | undefined> {
+    const rows = await this.all(sql, args);
+    return rows[0];
+  }
+
+  async all(sql: string, args: readonly SqlValue[] = []): Promise<Record<string, unknown>[]> {
     const result = await this.transaction.execute({ sql, args: args.slice() });
-    const row = result.rows[0];
-    if (!row) return undefined;
-    const record: Record<string, unknown> = {};
-    for (const column of result.columns) record[column] = row[column];
-    return record;
+    return result.rows.map((row) => {
+      const record: Record<string, unknown> = {};
+      for (const column of result.columns) record[column] = row[column];
+      return record;
+    });
   }
 
   async run(sql: string, args: readonly SqlValue[] = []): Promise<number> {

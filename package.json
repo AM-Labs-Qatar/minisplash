@@ -5,7 +5,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "vitest run --reporter=verbose",
+    "test": "APP_ENV=dev vitest run --reporter=verbose",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },
