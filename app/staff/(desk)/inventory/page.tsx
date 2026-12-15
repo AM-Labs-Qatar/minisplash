@@ -1,12 +1,11 @@
 import { redirect } from 'next/navigation';
 import { requireOperationsStaff } from '../../../../lib/operations/access';
 import { randomUUID } from 'node:crypto';
-import { chairOptionLabel, chairOptionQuantity } from '../../../../lib/domain/catalog';
+import { chairOptionLabel } from '../../../../lib/domain/catalog';
 import { formatQatarDateTime } from '../../../../lib/domain/qatar-time';
 import { emptyOperations } from '../../../../lib/operations/model';
 import { inventoryCategories } from '../../../../lib/operations/inventory-categories';
 import { availableStock } from '../../../../lib/operations/stock';
-import { loadStaffDesk } from '../actions';
 import { RecordDialog } from '../record-dialog';
 import { OperationForm } from '../operation-form';
 import { InventoryUsage } from './usage';

@@ -48,7 +48,6 @@ export default async function StaffOverview() {
     .sort((a, b) => a.invoice.due.localeCompare(b.invoice.due))
     .slice(0, 8);
 
-  const overdueCount = ops.invoices.filter((invoice) => invoiceBalance(invoice, date).overdue).length;
   const lowStock = ops.stock
     .filter((item) => hasLowStockAlert(item, availableStock(ops, item, now, now + 1, now)))
     .slice(0, 6);

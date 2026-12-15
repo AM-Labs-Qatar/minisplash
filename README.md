@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:3000. Without `TURSO_DATABASE_URL`, the app keeps club data in memory for that process. Set the staff variables below before you open `/staff/login`.
+Open http://127.0.0.1:3000. Set `APP_ENV` to `dev`. Without `TURSO_DATABASE_URL`, the app keeps club data in memory for that process. Set the staff variables below before you open `/staff/login`.
 
 To check the production build locally, run `npm run build`, then `npm start`.
 
@@ -23,6 +23,7 @@ Copy `.env.example` to `.env.local`. Replace the placeholders. Do not commit rea
 
 | Name | Role |
 | --- | --- |
+| `APP_ENV` | `dev` or `prod`. Startup refuses a missing value or a database marker that differs. |
 | `TURSO_DATABASE_URL` | LibSQL URL for the club database. Omit it to use in-memory data. |
 | `TURSO_AUTH_TOKEN` | Token for a remote Turso database. Required when the URL is remote. |
 | `STAFF_USERNAME` | Staff sign-in name. Used with `STAFF_PASSWORD` unless the hash below is set. |

@@ -5,3 +5,7 @@ out/
 .env
 .env.*
 !.env.example
+test-results/
+playwright-report/
+blob-report/
+.verify/

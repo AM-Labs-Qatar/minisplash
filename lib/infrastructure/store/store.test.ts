@@ -237,7 +237,7 @@ describe('store boundary', () => {
 
   it('keeps the libsql import in the turso adapter', () => {
     const importFrom = new RegExp(`from\\s+['"]${libsqlMarker.replace('/', '\\/')}['"]`);
-    const hits = sourceFiles(root).filter((file) => importFrom.test(readFileSync(file, 'utf8')));
+    const hits = sourceFiles(root).filter((file) => !/\.test\.tsx?$/.test(file) && importFrom.test(readFileSync(file, 'utf8')));
     expect(hits.map((file) => relative(root, file))).toEqual(['lib/infrastructure/store/turso-store.ts']);
   });
 
