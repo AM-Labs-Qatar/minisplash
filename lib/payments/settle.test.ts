@@ -10,6 +10,8 @@ import { today } from '../domain/booking';
 import { invoiceBalance } from '../operations/model';
 import { CHECKOUT_ATTEMPT_LIMIT } from './checkout-limit';
 import { captureAmount } from './gateway';
+import { unrefundedCardPayments } from './refund-mark';
+import { refundCardPayment } from './settle';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -341,7 +343,7 @@ describe('payment settle', () => {
     }
   });
 
-  it('flags a cancelled booking for a manual refund and tells the customer the payment was received', async () => {
+  it('records a paid notice on a cancelled booking in the ledger so staff can refund it', async () => {
     const store = createMemoryStore();
     try {
       useSadad();
@@ -350,11 +352,70 @@ describe('payment settle', () => {
       const result = await store.settlePayment(notice('webhook', 'txn-cancel', 'paid', 'paid', 125000));
       expect(result.ok && result.flagged).toBe('manual_refund');
       expect(result.ok && result.receipt.payment).toBe('Payment received');
-      expect(await cardPayments(store)).toHaveLength(0);
+      await store.settlePayment(notice('callback', 'txn-cancel', 'paid', 'paid', 125000));
+      const cards = await cardPayments(store);
+      expect(cards).toEqual([expect.objectContaining({ amount: 125000 })]);
+      const invoice = (await store.load()).state.operations!.invoices.at(-1)!;
+      expect(unrefundedCardPayments(invoice.entries)).toHaveLength(1);
+      const refund = await refundCardPayment(store, { bookingId, paymentId: cards[0]!.id, amount: 125000, reason: 'Booking cancelled' });
+      expect(refund.ok).toBe(true);
       const saved = await store.load();
+      expect(unrefundedCardPayments(saved.state.operations!.invoices.at(-1)!.entries)).toEqual([]);
       expect(saved.state.bookings[0]?.status).toBe('Cancelled');
       expect(saved.state.bookings[0]?.payment).toBe('Payment received');
       expect(saved.state.operations?.activity.some((row) => row.text === 'Payment received on a cancelled booking. Refund in the Sadad portal, then mark refunded.')).toBe(true);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('records a paid notice when an overlapping booking took the last stock and flags it for a refund', async () => {
+    const store = createMemoryStore(true);
+    try {
+      useSadad();
+      await store.operate({ id: randomUUID(), type: 'import-workbook' }, 'Staff');
+      const first = 'MS-AAA1110001';
+      const second = 'MS-BBB2220002';
+      expect((await checkoutBooking(store, party(first))).ok).toBe(true);
+      // A second pending booking for the same date and the same last units of stock,
+      // with its own Sadad form open, as when staff entered it by hand.
+      const one = await store.load();
+      const two = structuredClone(one.state);
+      two.bookings.push({ ...structuredClone(two.bookings[0]!), id: second });
+      await store.save(one.version, two);
+      await store.ensurePaymentAttempt({ bookingId: second, provider: 'sadad', amountFils: 125000, now: Date.now() });
+
+      const paid = (id: string, reference: string, channel: 'callback' | 'webhook' = 'webhook'): PaymentSettlementInput => ({
+        channel, bookingId: id, eventKey: `${channel}:${reference}:paid`, reference,
+        outcome: 'paid', attempt: 'paid', amountFils: 125000, now: Date.now(),
+      });
+      const won = await store.settlePayment(paid(first, 'txn-first'));
+      expect(won.ok && won.settled).toBe(true);
+      const lost = await store.settlePayment(paid(second, 'txn-second'));
+      expect(lost.ok).toBe(true);
+      if (!lost.ok) return;
+      expect(lost.settled).toBe(false);
+      expect(lost.flagged).toBe('manual_refund');
+      expect(lost.receipt.payment).toBe('Payment received');
+      expect(lost.receipt.confirmed).toBeUndefined();
+      const repeat = await store.settlePayment(paid(second, 'txn-second'));
+      expect(repeat.ok && repeat.receipt.payment).toBe('Payment received');
+      const callback = await store.settlePayment(paid(second, 'txn-second', 'callback'));
+      expect(callback.ok && callback.receipt.payment).toBe('Payment received');
+
+      const saved = await store.load();
+      const ops = saved.state.operations!;
+      expect(saved.state.bookings.find((row) => row.id === first)?.status).toBe('Confirmed');
+      const loser = saved.state.bookings.find((row) => row.id === second);
+      expect(loser?.status).toBe('Requested');
+      expect(loser?.payment).toBe('Payment received');
+      expect(ops.reservations.filter((row) => row.bookingId === second && row.phase !== 'released')).toEqual([]);
+      const events = await store.listPaymentEvents(second);
+      expect(events).toHaveLength(2);
+      expect(events.filter((row) => row.flag === 'manual_refund')).toHaveLength(1);
+      const invoice = ops.invoices.filter((row) => row.bookingId === second).at(-1)!;
+      expect(unrefundedCardPayments(invoice.entries)).toEqual([expect.objectContaining({ remaining: 125000 })]);
+      expect(ops.activity.filter((row) => row.bookingId === second && row.text.startsWith('Payment received but the stock'))).toHaveLength(1);
     } finally {
       store.close();
     }
