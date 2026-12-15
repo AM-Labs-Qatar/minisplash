@@ -352,12 +352,13 @@ export function createDocumentStore(driver: SqlDriver, catalogInventory = false)
       const paid = Boolean(current.state.operations?.invoices.some((invoice) =>
         invoice.bookingId === bookingId && invoice.entries.some((row) => row.type === 'payment' && row.method === 'Card online'),
       ));
+      const held = saved.payment === 'Payment received';
       return {
         ok: true,
         version: current.version,
         confirm: typeof saved.confirmToken === 'string' ? saved.confirmToken : confirm,
-        receipt: receiptFor(saved, paid || saved.payment === 'Payment received' ? (paid ? 'Card online' : 'Payment received') : (saved.payment ?? 'Pending')),
-        settled: paid,
+        receipt: receiptFor(saved, held ? 'Payment received' : paid ? 'Card online' : (saved.payment ?? 'Pending')),
+        settled: paid && !held,
         duplicate: true,
         flagged: null,
       };

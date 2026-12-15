@@ -2,15 +2,17 @@ import { createHash } from 'node:crypto';
 import { bookingDaySchedule } from '../operations/customer-stock';
 import { buildReservation } from '../operations/fulfillment';
 import { appendEntry, issueInvoice } from '../operations/billing';
-import { emptyOperations, invoiceBalance, type Invoice } from '../operations/model';
+import { emptyOperations, invoiceBalance, type Invoice, type Reservation } from '../operations/model';
 import { demand } from '../operations/stock';
-import type { BookingReceipt, ClubBooking, ClubState, PaymentAttemptRecord, PaymentAttemptStatus, PaymentSettlementInput } from '../infrastructure/store/types';
+import { StoreError, type BookingReceipt, type ClubBooking, type ClubState, type PaymentAttemptRecord, type PaymentAttemptStatus, type PaymentSettlementInput } from '../infrastructure/store/types';
 import { filsFromQuoteQar } from './sadad/sadad';
 import { captureAmount } from './gateway';
 
 const CARD_ONLINE = 'Card online';
 const AMOUNT_FLAG = 'Payment amount does not match this booking. Review it before recording a sale.';
 const CANCELLED_FLAG = 'Payment received on a cancelled booking. Refund in the Sadad portal, then mark refunded.';
+const STOCK_FLAG = 'Payment received but the stock is no longer free for this booking. Free the stock and confirm, or refund in the Sadad portal, then mark refunded.';
+const RECEIVED = 'Payment received';
 
 export type PaymentFact = {
   bookingId: string;
@@ -102,7 +104,8 @@ export function applyVerifiedPayment(state: ClubState, fact: PaymentFact, attemp
     return flag(state, booking, fact, forwardAttemptStatus(attempt.status, 'paid'), 'manual_refund', CANCELLED_FLAG, 'Payment received');
   }
   if (attempt.status === 'paid' || hasCardPayment(state, booking.id)) {
-    return { ...hold, settled: true, recordEvent: true, customerPayment: CARD_ONLINE, nextStatus: 'paid' };
+    const held = booking.payment === RECEIVED;
+    return { ...hold, settled: !held, recordEvent: true, customerPayment: held ? RECEIVED : CARD_ONLINE, nextStatus: 'paid' };
   }
 
   const next = structuredClone(state);
@@ -124,8 +127,12 @@ export function applyVerifiedPayment(state: ClubState, fact: PaymentFact, attemp
       }, invoice.issued);
     }
   }
-  if (ops.workbookUsage) reservePaidStock(next, live, fact.now);
-  else note(ops, live.id, `${live.id}:card`, 'Card payment received', fact.now);
+  if (ops.workbookUsage && !reservePaidStock(next, live, fact.now)) {
+    live.payment = RECEIVED;
+    note(ops, live.id, `${live.id}:stock_unavailable`, STOCK_FLAG, fact.now);
+    return { state: next, changed: true, settled: false, flagged: 'manual_refund', customerPayment: RECEIVED, nextStatus: 'paid', recordEvent: true };
+  }
+  if (!ops.workbookUsage) note(ops, live.id, `${live.id}:card`, 'Card payment received', fact.now);
   return {
     state: next,
     changed: true,
@@ -192,24 +199,32 @@ function hasCardPayment(state: ClubState, bookingId: string): boolean {
   ));
 }
 
-function reservePaidStock(state: ClubState, booking: ClubBooking, now: number) {
+/** False when the stock is no longer free. The customer has already paid, so the caller flags it for staff. */
+function reservePaidStock(state: ClubState, booking: ClubBooking, now: number): boolean {
   const ops = state.operations;
-  if (!ops?.workbookUsage || booking.status === 'Cancelled') return;
+  if (!ops?.workbookUsage || booking.status === 'Cancelled') return true;
   const held = ops.reservations.some((row) => row.bookingId === booking.id && row.phase !== 'released');
   if (!held) {
-    const hold = buildReservation(
-      state,
-      ops,
-      booking,
-      bookingDaySchedule(booking.date, booking.eventTime),
-      demand(booking, ops),
-      now,
-    );
+    let hold: Reservation;
+    try {
+      hold = buildReservation(
+        state,
+        ops,
+        booking,
+        bookingDaySchedule(booking.date, booking.eventTime),
+        demand(booking, ops),
+        now,
+      );
+    } catch (error) {
+      if (error instanceof StoreError) return false;
+      throw error;
+    }
     ops.reservations.push(hold);
   }
   booking.stockTracked = true;
   booking.status = 'Confirmed';
   note(ops, booking.id, `${booking.id}:reserved`, 'Card payment received and stock reserved', now);
+  return true;
 }
 
 function entryId(value: string): string {
