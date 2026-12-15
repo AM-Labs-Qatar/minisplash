@@ -40,7 +40,7 @@ Dahneem sets the real Turso database and the staff values on the Vercel project.
 
 ## Staff accounts and event teams
 
-Sign in with the existing Management account, then open **Users** (`/staff/users`) to create individual accounts. Each account has a name, unique username, password (12–200 characters), role and active/disabled status. Management can edit accounts, reset passwords and disable access. Account changes invalidate that user's existing sessions while keeping past assignments and records.
+Sign in with the existing Management account, then open **Users** (`/staff/users`) to create individual accounts. Each account has a name, unique username, password (at least 6 characters, the same rule the form and the server apply), role and active/disabled status. Management can edit accounts, reset passwords and disable access. Account changes invalidate that user's existing sessions while keeping past assignments and records.
 
 | Role | Workspace access | Booking responsibilities |
 | --- | --- | --- |
