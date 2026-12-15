@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { availability, bookingQuote, today, type AppState } from '../domain/booking';
 import { qatarLocalToUtcIso } from '../domain/qatar-time';
+import { assertDemoAllowed } from '../infrastructure/env-guard';
 import { daySnapshot } from '../infrastructure/store/commands';
 import {
   StaleVersionError,
@@ -261,6 +262,7 @@ export function patchCustom(custom: CustomMenu, edit: CustomEdit): CustomMenu {
 }
 
 export async function ensureDemoRequest(store: ClubStore): Promise<void> {
+  assertDemoAllowed();
   let snapshot = await store.load();
   const have = new Set(snapshot.state.bookings.map((booking) => booking.id));
   if (DEMO_SEED_IDS.every((id) => have.has(id))) return;
