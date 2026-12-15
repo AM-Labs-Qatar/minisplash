@@ -2258,7 +2258,6 @@ html.is-smooth-scrolling .booking-guide li.package-arrived,
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -2311,7 +2310,6 @@ html.is-smooth-scrolling .booking-guide li.package-arrived,
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: #5a6b63;
   background: #eef3ef;
   border-bottom: 1px solid var(--line);

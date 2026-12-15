@@ -78,7 +78,6 @@ img {
   font-size: var(--text-xs);
   letter-spacing: 0.15em;
   font-weight: var(--text-eyebrow-weight);
-  text-transform: uppercase;
 }
 .eyebrow {
   display: flex;
@@ -286,7 +285,6 @@ img {
   font-weight: 900;
   font-size: 0.69rem;
   letter-spacing: 0.09em;
-  text-transform: uppercase;
   border: 1px dashed #405b58;
   outline: 5px solid #f8db6d;
   line-height: 1.25;
@@ -370,7 +368,6 @@ img {
   display: inline-block;
   font-size: 0.66rem;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
   font-weight: 900;
   background: #fffdf2;
   padding: 0.35rem 0.57rem;
@@ -803,7 +800,6 @@ select.filter {
 .table th {
   color: var(--muted);
   font-size: 0.73rem;
-  text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 .table details {

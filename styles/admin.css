@@ -184,7 +184,6 @@
   font-size: 0.7rem;
   font-weight: var(--text-label-weight);
   letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 .booking-detail .ops-grid > .panel {
   border-color: #dce7e1;

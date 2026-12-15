@@ -1,9 +1,22 @@
+import { randomBytes } from 'node:crypto';
 import { hashStaffPassword } from './accounts';
 import { ensureDemoRequest } from './desk';
 import { loadRequestClub, sharedClubStore } from '../infrastructure/store/load-public';
 import type { ClubStore } from '../infrastructure/store/types';
 
 const ready = new WeakMap<ClubStore, Promise<void>>();
+let generatedPassword: string | undefined;
+
+/** MINISPLASH_DEMO_PASSWORD, or a password generated once per process and printed once. */
+export function localDemoPassword(): string {
+  const configured = process.env.MINISPLASH_DEMO_PASSWORD?.trim();
+  if (configured) return configured;
+  if (!generatedPassword) {
+    generatedPassword = randomBytes(12).toString('base64url');
+    console.warn(`Mini Splash local demo crew password (this process only): ${generatedPassword}`);
+  }
+  return generatedPassword;
+}
 
 export function ensureLocalStaffDemo(): Promise<void> {
   if (process.env.NODE_ENV !== 'development' || process.env.TURSO_DATABASE_URL?.trim()) return Promise.resolve();
@@ -15,7 +28,7 @@ export function ensureLocalStaffDemo(): Promise<void> {
       await ensureDemoRequest(store);
       const snapshot = await store.load();
       const state = structuredClone(snapshot.state);
-      const passwordHash = await hashStaffPassword('minisplash-demo');
+      const passwordHash = await hashStaffPassword(localDemoPassword());
       state.staffUsers ??= [];
       let changed = false;
       for (const [id, username, name, role] of [

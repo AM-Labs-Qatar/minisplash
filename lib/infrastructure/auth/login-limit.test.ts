@@ -10,8 +10,11 @@ import {
   USERNAME_FAILURE_LIMIT,
 } from './login-limit';
 import type { StaffEnv } from './staff';
+import { testPassword } from '../../testing/credentials';
 
-const env: StaffEnv = { STAFF_USERNAME: 'ada', STAFF_PASSWORD: 'secret' };
+const PASSWORD = testPassword();
+
+const env: StaffEnv = { STAFF_USERNAME: 'ada', STAFF_PASSWORD: PASSWORD };
 const start = 1_700_000_000_000;
 
 function openers(): Array<[string, () => ClubStore]> {
@@ -30,8 +33,8 @@ for (const [name, open] of openers()) {
           expect(await judgeStaffSignIn(store, 'ada', 'nope', '', env, start)).toEqual({ ok: false, status: 401 });
         }
         expect(await judgeStaffSignIn(store, 'ada', 'nope', '', env, start)).toEqual({ ok: false, status: 429 });
-        expect(await judgeStaffSignIn(store, 'ada', 'secret', '', env, start)).toEqual({ ok: false, status: 429 });
-        const later = await judgeStaffSignIn(store, 'ada', 'secret', '', env, start + LOGIN_WINDOW_MS);
+        expect(await judgeStaffSignIn(store, 'ada', PASSWORD, '', env, start)).toEqual({ ok: false, status: 429 });
+        const later = await judgeStaffSignIn(store, 'ada', PASSWORD, '', env, start + LOGIN_WINDOW_MS);
         expect(later.ok).toBe(true);
       } finally {
         store.close();
@@ -42,7 +45,7 @@ for (const [name, open] of openers()) {
       const store = open();
       try {
         for (let attempt = 0; attempt < USERNAME_FAILURE_LIMIT; attempt += 1) {
-          expect(await judgeStaffSignIn(store, 'ada', 'secret', '203.0.113.8', {}, start)).toEqual({ ok: false, status: 503 });
+          expect(await judgeStaffSignIn(store, 'ada', PASSWORD, '203.0.113.8', {}, start)).toEqual({ ok: false, status: 503 });
         }
         expect(await judgeStaffSignIn(store, 'ada', 'nope', '203.0.113.8', env, start)).toEqual({ ok: false, status: 401 });
       } finally {
@@ -60,8 +63,8 @@ describe('staff login lockout', () => {
         expect(await judgeStaffSignIn(store, `user${attempt}`, 'nope', '203.0.113.9', env, start)).toEqual({ ok: false, status: 401 });
       }
       expect(await judgeStaffSignIn(store, 'last', 'nope', '203.0.113.9', env, start)).toEqual({ ok: false, status: 429 });
-      expect(await judgeStaffSignIn(store, 'ada', 'secret', '203.0.113.9', env, start)).toEqual({ ok: false, status: 429 });
-      const otherAddress = await judgeStaffSignIn(store, 'ada', 'secret', '198.51.100.10', env, start);
+      expect(await judgeStaffSignIn(store, 'ada', PASSWORD, '203.0.113.9', env, start)).toEqual({ ok: false, status: 429 });
+      const otherAddress = await judgeStaffSignIn(store, 'ada', PASSWORD, '198.51.100.10', env, start);
       expect(otherAddress.ok).toBe(true);
       for (let attempt = 0; attempt < USERNAME_FAILURE_LIMIT - 1; attempt += 1) {
         expect(await judgeStaffSignIn(store, 'ada', 'nope', '198.51.100.10', env, start)).toEqual({ ok: false, status: 401 });

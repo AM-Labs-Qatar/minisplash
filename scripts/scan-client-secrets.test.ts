@@ -20,3 +20,13 @@ it('flags a real assignment without repeating the value', () => {
   expect(findings).toEqual([`fixture.ts assigns ${name}`]);
   expect(findings.join('\n')).not.toContain(secret);
 });
+
+it('flags a written-out password and leaves generated ones and short rejection inputs', () => {
+  const pw = ['pass', 'word'].join('');
+  expect(secretAssignmentFindings('a.test.ts', `const env = { STAFF_${pw.toUpperCase()}: 'hunter22' };`)).toHaveLength(1);
+  expect(secretAssignmentFindings('a.test.ts', `let ${pw} = 'letmein1';`)).toHaveLength(1);
+  expect(secretAssignmentFindings('a.test.ts', `await hashStaff${'P'}assword('letmein1');`)).toHaveLength(1);
+  expect(secretAssignmentFindings('a.test.ts', `await login${'S'}taff('ada', 'letmein1', env);`)).toHaveLength(1);
+  expect(secretAssignmentFindings('a.test.ts', `const ${pw} = testPassword(); hashStaff${'P'}assword('short');`)).toEqual([]);
+  expect(secretAssignmentFindings('a.tsx', `{user ? 'New ${pw}' : 'Pass'}<input name="${pw}" type="${pw}" />`)).toEqual([]);
+});
