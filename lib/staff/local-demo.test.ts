@@ -25,3 +25,16 @@ it('seeds local crew logins and assigned bookings once, with real role identitie
     expect(before.state.bookings.filter(booking => assignedTo(booking, identity!))).toHaveLength(2);
   }
 });
+
+it('refuses to seed demo logins without MINISPLASH_DEMO_PASSWORD and never logs a password', async () => {
+  vi.stubEnv('NODE_ENV', 'development');
+  vi.stubEnv('TURSO_DATABASE_URL', '');
+  vi.stubEnv('MINISPLASH_DEMO_PASSWORD', '');
+  const logged = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'log'), vi.spyOn(console, 'info'), vi.spyOn(console, 'error')];
+  try {
+    expect(() => localDemoPassword()).toThrow('Set MINISPLASH_DEMO_PASSWORD');
+    for (const spy of logged) expect(spy).not.toHaveBeenCalled();
+  } finally {
+    for (const spy of logged) spy.mockRestore();
+  }
+});

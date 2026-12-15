@@ -1,21 +1,14 @@
-import { randomBytes } from 'node:crypto';
 import { hashStaffPassword } from './accounts';
 import { ensureDemoRequest } from './desk';
 import { loadRequestClub, sharedClubStore } from '../infrastructure/store/load-public';
 import type { ClubStore } from '../infrastructure/store/types';
 
 const ready = new WeakMap<ClubStore, Promise<void>>();
-let generatedPassword: string | undefined;
-
-/** MINISPLASH_DEMO_PASSWORD, or a password generated once per process and printed once. */
+/** The local demo crew password. It comes only from MINISPLASH_DEMO_PASSWORD and is never logged. */
 export function localDemoPassword(): string {
   const configured = process.env.MINISPLASH_DEMO_PASSWORD?.trim();
   if (configured) return configured;
-  if (!generatedPassword) {
-    generatedPassword = randomBytes(12).toString('base64url');
-    console.warn(`Mini Splash local demo crew password (this process only): ${generatedPassword}`);
-  }
-  return generatedPassword;
+  throw new Error('Set MINISPLASH_DEMO_PASSWORD in .env.local to sign in to the local staff demo, then restart npm run dev.');
 }
 
 export function ensureLocalStaffDemo(): Promise<void> {
