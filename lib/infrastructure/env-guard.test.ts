@@ -73,14 +73,14 @@ it('refuses a remote database with no marker row', () => {
   expectCode(() => assertAppDatabase({ appEnv: 'prod', databaseUrl: remote, marker: null }), 'ENV_MARKER_MISSING');
 });
 
-it('allows a dev file database with no marker row and does not insert one', async () => {
+it('allows a dev file database with no marker table and leaves its schema unchanged', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'minisplash-marker-'));
   const url = `file:${join(dir, 'club.db')}`;
   try {
     await enforceAppDatabase({ ...process.env, APP_ENV: 'dev', TURSO_DATABASE_URL: url, TURSO_AUTH_TOKEN: '' });
     const client = createClient({ url });
     try {
-      const result = await client.execute('SELECT environment FROM env_marker WHERE id = 1');
+      const result = await client.execute("SELECT name FROM sqlite_master WHERE name = 'env_marker'");
       expect(result.rows).toHaveLength(0);
     } finally {
       client.close();

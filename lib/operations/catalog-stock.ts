@@ -1,3 +1,4 @@
+import { assertDemoAllowed } from '../infrastructure/guard-error';
 import { ADDONS, CATALOG, CUSTOM, chairOptionQuantity } from '../domain/catalog';
 import type { ClubState } from '../infrastructure/store/types';
 import { emptyOperations, type Operations, type Quantity, type StockKind } from './model';
@@ -39,6 +40,7 @@ const catalogNames = new Set([
 
 /** Local memory demo only: give seeded SKUs enough on-hand stock for the customer calendar. */
 export function applyDemoStockHeadroom(state: ClubState): boolean {
+  assertDemoAllowed();
   const stock = state.operations?.stock;
   if (!stock?.length) return false;
   let changed = false;

@@ -2,15 +2,17 @@ import { createHash } from 'node:crypto';
 import { bookingDaySchedule } from '../operations/customer-stock';
 import { buildReservation } from '../operations/fulfillment';
 import { appendEntry, issueInvoice } from '../operations/billing';
-import { emptyOperations, invoiceBalance, type Invoice } from '../operations/model';
+import { emptyOperations, invoiceBalance, type Invoice, type Reservation } from '../operations/model';
 import { demand } from '../operations/stock';
-import type { BookingReceipt, ClubBooking, ClubState, PaymentAttemptRecord, PaymentAttemptStatus, PaymentSettlementInput } from '../infrastructure/store/types';
+import { StoreError, type BookingReceipt, type ClubBooking, type ClubState, type PaymentAttemptRecord, type PaymentAttemptStatus, type PaymentSettlementInput } from '../infrastructure/store/types';
 import { filsFromQuoteQar } from './sadad/sadad';
 import { captureAmount } from './gateway';
 
 const CARD_ONLINE = 'Card online';
 const AMOUNT_FLAG = 'Payment amount does not match this booking. Review it before recording a sale.';
 const CANCELLED_FLAG = 'Payment received on a cancelled booking. Refund in the Sadad portal, then mark refunded.';
+const STOCK_FLAG = 'Payment received but the stock is no longer free for this booking. Free the stock and confirm, or refund in the Sadad portal, then mark refunded.';
+const RECEIVED = 'Payment received';
 
 export type PaymentFact = {
   bookingId: string;
@@ -96,36 +98,23 @@ export function applyVerifiedPayment(state: ClubState, fact: PaymentFact, attemp
     };
   }
   if (fact.amountFils !== attempt.amountFils) {
-    return flag(state, booking, fact, attempt.status, 'amount_mismatch', AMOUNT_FLAG, payment);
+    return flagAmount(state, booking, fact, attempt.status, payment);
   }
-  if (booking.status === 'Cancelled') {
-    return flag(state, booking, fact, forwardAttemptStatus(attempt.status, 'paid'), 'manual_refund', CANCELLED_FLAG, 'Payment received');
-  }
-  if (attempt.status === 'paid' || hasCardPayment(state, booking.id)) {
-    return { ...hold, settled: true, recordEvent: true, customerPayment: CARD_ONLINE, nextStatus: 'paid' };
+  const cancelled = booking.status === 'Cancelled';
+  if (!cancelled && (attempt.status === 'paid' || hasCardPayment(state, booking.id))) {
+    const held = booking.payment === RECEIVED;
+    return { ...hold, settled: !held, recordEvent: true, customerPayment: held ? RECEIVED : CARD_ONLINE, nextStatus: 'paid' };
   }
 
   const next = structuredClone(state);
   const ops = next.operations ??= emptyOperations();
   const live = next.bookings.find((row) => row.id === booking.id)!;
-  const invoice = openInvoice(ops, live, fact.now);
-  if (!invoice.entries.some((row) => row.type === 'payment' && row.method === CARD_ONLINE)) {
-    const balance = invoiceBalance(invoice, invoice.issued).balance;
-    const amount = Math.min(fact.amountFils, balance);
-    if (amount > 0) {
-      appendEntry(ops, invoice, {
-        id: entryId(`card:${live.id}`),
-        type: 'payment',
-        amount,
-        method: CARD_ONLINE,
-        reference: `card:${live.id}`,
-        actor: 'Website',
-        at: new Date(fact.now).toISOString(),
-      }, invoice.issued);
-    }
+  const posted = postCardPayment(next, live, fact.amountFils, fact.now);
+  if (cancelled) return holdForRefund(state, next, live, posted, 'manual_refund', CANCELLED_FLAG, fact.now);
+  if (ops.workbookUsage && !reservePaidStock(next, live, fact.now)) {
+    return holdForRefund(state, next, live, posted, 'stock_unavailable', STOCK_FLAG, fact.now);
   }
-  if (ops.workbookUsage) reservePaidStock(next, live, fact.now);
-  else note(ops, live.id, `${live.id}:card`, 'Card payment received', fact.now);
+  if (!ops.workbookUsage) note(ops, live.id, `${live.id}:card`, 'Card payment received', fact.now);
   return {
     state: next,
     changed: true,
@@ -148,30 +137,68 @@ export function receiptFor(booking: ClubBooking, payment: string): BookingReceip
   };
 }
 
-function flag(
+function flagAmount(
   state: ClubState,
   booking: ClubBooking,
   fact: PaymentFact,
   nextStatus: PaymentAttemptStatus,
-  flagged: 'amount_mismatch' | 'manual_refund',
-  text: string,
   customerPayment: string,
 ): PaymentDecision {
   const next = structuredClone(state);
   const ops = next.operations ??= emptyOperations();
-  const live = next.bookings.find((row) => row.id === booking.id)!;
-  const paymentChanged = flagged === 'manual_refund' && live.payment !== 'Payment received';
-  if (paymentChanged) live.payment = 'Payment received';
-  const changed = note(ops, live.id, `${live.id}:${flagged}`, text, fact.now) || paymentChanged;
+  const changed = note(ops, booking.id, `${booking.id}:amount_mismatch`, AMOUNT_FLAG, fact.now);
   return {
     state: changed ? next : state,
     changed,
     settled: false,
-    flagged,
+    flagged: 'amount_mismatch',
     customerPayment,
     nextStatus,
     recordEvent: true,
   };
+}
+
+/** The customer paid but the booking cannot go ahead: keep the ledger entry and flag it for a staff refund. */
+function holdForRefund(
+  state: ClubState,
+  next: ClubState,
+  live: ClubBooking,
+  posted: boolean,
+  reason: 'manual_refund' | 'stock_unavailable',
+  text: string,
+  now: number,
+): PaymentDecision {
+  const paymentChanged = live.payment !== RECEIVED;
+  live.payment = RECEIVED;
+  const changed = note(next.operations!, live.id, `${live.id}:${reason}`, text, now) || paymentChanged || posted;
+  return {
+    state: changed ? next : state,
+    changed,
+    settled: false,
+    flagged: 'manual_refund',
+    customerPayment: RECEIVED,
+    nextStatus: 'paid',
+    recordEvent: true,
+  };
+}
+
+/** Posts the captured amount as Card online once per booking. Returns true when it added the entry. */
+function postCardPayment(state: ClubState, booking: ClubBooking, amountFils: number, now: number): boolean {
+  if (hasCardPayment(state, booking.id)) return false;
+  const ops = state.operations ??= emptyOperations();
+  const invoice = openInvoice(ops, booking, now);
+  const amount = Math.min(amountFils, invoiceBalance(invoice, invoice.issued).balance);
+  if (amount <= 0) return false;
+  appendEntry(ops, invoice, {
+    id: entryId(`card:${booking.id}`),
+    type: 'payment',
+    amount,
+    method: CARD_ONLINE,
+    reference: `card:${booking.id}`,
+    actor: 'Website',
+    at: new Date(now).toISOString(),
+  }, invoice.issued);
+  return true;
 }
 
 function note(ops: ReturnType<typeof emptyOperations>, bookingId: string, id: string, text: string, now: number): boolean {
@@ -183,7 +210,10 @@ function note(ops: ReturnType<typeof emptyOperations>, bookingId: string, id: st
 function openInvoice(ops: ReturnType<typeof emptyOperations>, booking: ClubBooking, now: number): Invoice {
   const existing = ops.invoices.filter((row) => row.bookingId === booking.id).at(-1);
   if (existing && !invoiceBalance(existing, existing.issued).voided) return existing;
-  return issueInvoice(ops, booking, booking.date, now);
+  // Staff cannot invoice a cancelled booking, but a payment captured while it was
+  // being cancelled still needs an invoice so the refund control can record it.
+  const invoiceable = booking.status === 'Cancelled' ? { ...booking, status: 'Requested' as const } : booking;
+  return issueInvoice(ops, invoiceable, booking.date, now);
 }
 
 function hasCardPayment(state: ClubState, bookingId: string): boolean {
@@ -192,24 +222,32 @@ function hasCardPayment(state: ClubState, bookingId: string): boolean {
   ));
 }
 
-function reservePaidStock(state: ClubState, booking: ClubBooking, now: number) {
+/** False when the stock is no longer free. The customer has already paid, so the caller flags it for staff. */
+function reservePaidStock(state: ClubState, booking: ClubBooking, now: number): boolean {
   const ops = state.operations;
-  if (!ops?.workbookUsage || booking.status === 'Cancelled') return;
+  if (!ops?.workbookUsage || booking.status === 'Cancelled') return true;
   const held = ops.reservations.some((row) => row.bookingId === booking.id && row.phase !== 'released');
   if (!held) {
-    const hold = buildReservation(
-      state,
-      ops,
-      booking,
-      bookingDaySchedule(booking.date, booking.eventTime),
-      demand(booking, ops),
-      now,
-    );
+    let hold: Reservation;
+    try {
+      hold = buildReservation(
+        state,
+        ops,
+        booking,
+        bookingDaySchedule(booking.date, booking.eventTime),
+        demand(booking, ops),
+        now,
+      );
+    } catch (error) {
+      if (error instanceof StoreError) return false;
+      throw error;
+    }
     ops.reservations.push(hold);
   }
   booking.stockTracked = true;
   booking.status = 'Confirmed';
   note(ops, booking.id, `${booking.id}:reserved`, 'Card payment received and stock reserved', now);
+  return true;
 }
 
 function entryId(value: string): string {

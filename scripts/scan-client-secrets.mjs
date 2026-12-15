@@ -7,10 +7,19 @@ const root = process.cwd();
 const secretNames = ['SADAD_SECRET_KEY', 'SADAD_MERCHANT_ID', 'SADAD_WEBHOOK_SECRET'];
 const textFile = /\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|yml|yaml|sql|css|html|txt|example|env)$/;
 
+// Written-out passwords, tests included. Tests use testPassword() (lib/testing/credentials.ts).
+// Values under 6 characters are below the staff minimum, so they can only be rejection inputs.
+const passwordLiterals = [
+  /\b\w*pass(?:word|wd)\w*['"]?(?::|\s*=)\s*(['"`])[^'"`\s$]{6,}\1/i,
+  /\bhashStaffPassword\(\s*(['"`])[^'"`]{6,}\1/,
+  /\bloginStaff\([^,()]*,\s*(['"`])[^'"`]{6,}\1/,
+];
+
 export function secretAssignmentFindings(file, text) {
   const findings = [];
   for (const line of text.split(/\r?\n/)) {
     if (isComment(line)) continue;
+    if (passwordLiterals.some((pattern) => pattern.test(line))) findings.push(`${file} writes out a password`);
     for (const name of secretNames) {
       const value = assignedValue(line, name);
       if (value === null || isPlaceholder(value)) continue;

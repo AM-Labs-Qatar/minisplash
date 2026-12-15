@@ -40,7 +40,7 @@ Dahneem sets the real Turso database and the staff values on the Vercel project.
 
 ## Staff accounts and event teams
 
-Sign in with the existing Management account, then open **Users** (`/staff/users`) to create individual accounts. Each account has a name, unique username, password (12–200 characters), role and active/disabled status. Management can edit accounts, reset passwords and disable access. Account changes invalidate that user's existing sessions while keeping past assignments and records.
+Sign in with the existing Management account, then open **Users** (`/staff/users`) to create individual accounts. Each account has a name, unique username, password (at least 6 characters, the same rule the form and the server apply), role and active/disabled status. Management can edit accounts, reset passwords and disable access. Account changes invalidate that user's existing sessions while keeping past assignments and records.
 
 | Role | Workspace access | Booking responsibilities |
 | --- | --- | --- |
@@ -56,4 +56,4 @@ Accounts and assignments persist in the configured Turso database. The local in-
 
 Validation: `npm run typecheck`, `npm test`, and `npm run build`. Staff tests cover persisted accounts/assignments, login/session revocation, role restrictions, unassigned-booking privacy and the complete crew handoff.
 
-Local development demo accounts (in-memory only): `setup` / `minisplash-demo` and `supervisor` / `minisplash-demo`. Each has two assigned sample bookings. Crew use the same booking detail workspace as management, with actions limited by role. Collection includes an equipment checklist; remarks may identify a specific item.
+Local development demo accounts (in-memory only): `setup` and `supervisor`. Their password is `MINISPLASH_DEMO_PASSWORD`, which you set in `.env.local`; staff sign-in stops with a clear error until it is set, and the password is never logged. No password is written out in this repository, tests included: tests use `testPassword()` (`lib/testing/credentials.ts`) and `scripts/scan-client-secrets.mjs` fails on a written-out one. `npm test` fails on all-caps UI text (`lib/copy-rules.test.ts`). Each has two assigned sample bookings. Crew use the same booking detail workspace as management, with actions limited by role. Collection includes an equipment checklist; remarks may identify a specific item.

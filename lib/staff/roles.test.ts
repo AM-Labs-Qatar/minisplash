@@ -11,6 +11,10 @@ import type { Operation } from '../operations/commands';
 import { readOperation } from '../operations/form';
 import { editStaffAccount, hashStaffPassword } from './accounts';
 import { assignedTo, assertBookingAccess, canOperate, type StaffIdentity } from './roles';
+import { testPassword } from '../testing/credentials';
+
+const PASSWORD = testPassword();
+const REPLACEMENT = testPassword();
 
 const manager: StaffIdentity = { id: 'legacy-management', name: 'Management', username: 'owner', role: 'management' };
 const bookingId = 'MS-AAAA000001';
@@ -24,7 +28,7 @@ async function fixture(run: (store: ClubStore, supervisor: StaffIdentity, setup:
   const store = createTursoStore({ TURSO_DATABASE_URL: url });
   try {
     const loaded = await store.load();
-    const passwordHash = await hashStaffPassword('Test-password-123');
+    const passwordHash = await hashStaffPassword(PASSWORD);
     let state = editStaffAccount(loaded.state, { name: 'Supervisor', username: 'supervisor', role: 'event-supervisor', enabled: true, passwordHash }, manager);
     state = editStaffAccount(state, { name: 'Setup', username: 'setup', role: 'setup-team', enabled: true, passwordHash }, manager);
     state.bookings = [
@@ -54,11 +58,11 @@ describe('individual staff access', () => {
     try {
       const { state } = await reopened.load();
       expect(state.bookings[0]!.crew).toEqual({ supervisors: [supervisor.id], setup: [setup.id] });
-      const signedIn = await loginStaff(' SUPERVISOR ', 'Test-password-123', {}, reopened);
+      const signedIn = await loginStaff(' SUPERVISOR ', PASSWORD, {}, reopened);
       expect(signedIn.ok).toBe(true);
       if (!signedIn.ok) throw new Error('Login failed');
       expect(await staffSessionIdentity(signedIn.token, {}, reopened)).toMatchObject({ id: supervisor.id, role: 'event-supervisor' });
-      expect(await loginStaff('setup', 'incorrect-password', {}, reopened)).toEqual({ ok: false, status: 401 });
+      expect(await loginStaff('setup', testPassword(), {}, reopened)).toEqual({ ok: false, status: 401 });
       const publicView = JSON.stringify(publicState(state));
       expect(publicView).not.toContain('scrypt:');
       expect(publicView).not.toContain('staffUsers');
@@ -93,8 +97,8 @@ describe('individual staff access', () => {
   }));
 
   it('revokes sessions after password resets, role changes and disabling accounts', () => fixture(async (store, supervisor) => {
-    let password = 'Test-password-123';
-    for (const change of [{ passwordHash: await hashStaffPassword('Replacement-pass-123') }, { role: 'setup-team' }, { enabled: false }]) {
+    let password = PASSWORD;
+    for (const change of [{ passwordHash: await hashStaffPassword(REPLACEMENT) }, { role: 'setup-team' }, { enabled: false }]) {
       const before = await store.load();
       const user = before.state.staffUsers!.find(row => row.id === supervisor.id)!;
       const login = await loginStaff(user.username, password, {}, store);
@@ -103,9 +107,9 @@ describe('individual staff access', () => {
       const next = editStaffAccount(before.state, { ...user, ...change }, manager);
       await store.save(before.version, next);
       expect(await staffSessionIdentity(login.token, {}, store)).toBeNull();
-      if ('passwordHash' in change) password = 'Replacement-pass-123';
+      if ('passwordHash' in change) password = REPLACEMENT;
     }
-    expect(await loginStaff('supervisor', 'Replacement-pass-123', {}, store)).toEqual({ ok: false, status: 401 });
+    expect(await loginStaff('supervisor', REPLACEMENT, {}, store)).toEqual({ ok: false, status: 401 });
   }));
 
   it('enforces role permissions on the server and rejects stale accounts and removed assignments', () => fixture(async (store, supervisor, setup) => {
@@ -188,7 +192,7 @@ describe('individual staff access', () => {
     expect(() => editStaffAccount(state, { ...user, username: 'owner' }, manager, 'owner')).toThrow('already in use');
     expect(() => editStaffAccount(state, { ...user }, { ...supervisor, role: 'management' })).toThrow('account changed');
     await expect(hashStaffPassword('short')).rejects.toThrow('6');
-    await expect(hashStaffPassword('123456')).resolves.toMatch(/^scrypt:/);
+    await expect(hashStaffPassword(testPassword().slice(0, 6))).resolves.toMatch(/^scrypt:/);
     await expect(operate(store, manager, { type: 'assign-crew', bookingId, supervisors: [state.staffUsers![1]!.id], setup: [] })).rejects.toThrow('matching role');
   }));
 });

@@ -1,28 +1,10 @@
 import { databaseHost, databaseKind, type DatabaseKind } from './database-url';
+import { EnvironmentGuardError } from './guard-error';
 import { readEnvMarker } from './store/turso-store';
 
 export type AppEnv = 'dev' | 'prod';
 
-export const GUARD_CODES = [
-  'APP_ENV_MISSING',
-  'APP_ENV_INVALID',
-  'DATABASE_KIND_MISMATCH',
-  'ENV_MARKER_MISSING',
-  'ENV_MARKER_MISMATCH',
-  'ENV_MARKER_UNREADABLE',
-] as const;
-
-export type GuardCode = (typeof GUARD_CODES)[number];
-
-export class EnvironmentGuardError extends Error {
-  readonly code: GuardCode;
-
-  constructor(code: GuardCode, message: string) {
-    super(message);
-    this.name = 'EnvironmentGuardError';
-    this.code = code;
-  }
-}
+export { EnvironmentGuardError, GUARD_CODES, assertDemoAllowed, type GuardCode } from './guard-error';
 
 export type AssertAppDatabaseInput = {
   appEnv: string | undefined;
