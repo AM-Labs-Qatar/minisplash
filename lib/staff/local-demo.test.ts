@@ -38,3 +38,18 @@ it('refuses to seed demo logins without MINISPLASH_DEMO_PASSWORD and never logs 
     for (const spy of logged) spy.mockRestore();
   }
 });
+
+it('keeps demo logins working when a reload brings a new MINISPLASH_DEMO_PASSWORD', async () => {
+  vi.stubEnv('NODE_ENV', 'development');
+  vi.stubEnv('TURSO_DATABASE_URL', '');
+  vi.stubEnv('MINISPLASH_DEMO_PASSWORD', testPassword());
+  await ensureLocalStaffDemo();
+  const changed = testPassword();
+  vi.stubEnv('MINISPLASH_DEMO_PASSWORD', changed);
+  vi.resetModules();
+  const reloaded = await import('./local-demo');
+  await reloaded.ensureLocalStaffDemo();
+  for (const username of ['setup', 'supervisor']) {
+    expect((await loginStaff(username, changed, {}, sharedClubStore())).ok).toBe(true);
+  }
+});
