@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { clearTimeout, setTimeout as startTimer } from 'node:timers';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createClient, type Client, type Transaction } from '@libsql/client';
@@ -66,10 +64,8 @@ export async function readEnvMarker(url: string, authToken?: string): Promise<Ma
 }
 
 async function selectMarker(client: Client): Promise<string | null> {
-  const schema = readFileSync(join(process.cwd(), 'lib/infrastructure/store/schema.sql'), 'utf8');
-  const statement = schema.match(/CREATE TABLE IF NOT EXISTS env_marker \([^;]*\);/);
-  if (!statement) throw new Error('env_marker statement missing');
-  await client.execute(statement[0].replace(/;\s*$/, ''));
+  const table = await client.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'env_marker'");
+  if (table.rows.length === 0) return null;
   const result = await client.execute('SELECT environment FROM env_marker WHERE id = 1');
   const value = result.rows[0]?.environment;
   return value == null ? null : String(value);
