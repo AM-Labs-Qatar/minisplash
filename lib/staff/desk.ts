@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { availability, bookingQuote, today, type AppState } from '../domain/booking';
 import { qatarLocalToUtcIso } from '../domain/qatar-time';
-import { assertDemoAllowed } from '../infrastructure/env-guard';
+import { assertDemoAllowed } from '../infrastructure/guard-error';
 import { daySnapshot } from '../infrastructure/store/commands';
 import {
   StaleVersionError,

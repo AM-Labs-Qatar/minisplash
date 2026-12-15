@@ -1,29 +1,10 @@
 import { databaseHost, databaseKind, type DatabaseKind } from './database-url';
+import { EnvironmentGuardError } from './guard-error';
 import { readEnvMarker } from './store/turso-store';
 
 export type AppEnv = 'dev' | 'prod';
 
-export const GUARD_CODES = [
-  'APP_ENV_MISSING',
-  'APP_ENV_INVALID',
-  'DATABASE_KIND_MISMATCH',
-  'ENV_MARKER_MISSING',
-  'ENV_MARKER_MISMATCH',
-  'ENV_MARKER_UNREADABLE',
-  'DEMO_IN_PROD',
-] as const;
-
-export type GuardCode = (typeof GUARD_CODES)[number];
-
-export class EnvironmentGuardError extends Error {
-  readonly code: GuardCode;
-
-  constructor(code: GuardCode, message: string) {
-    super(message);
-    this.name = 'EnvironmentGuardError';
-    this.code = code;
-  }
-}
+export { EnvironmentGuardError, GUARD_CODES, assertDemoAllowed, type GuardCode } from './guard-error';
 
 export type AssertAppDatabaseInput = {
   appEnv: string | undefined;
@@ -68,13 +49,6 @@ export async function enforceAppDatabase(env: NodeJS.ProcessEnv = process.env): 
     throw new EnvironmentGuardError('ENV_MARKER_UNREADABLE', `Could not read the environment marker at ${read.host}.`);
   }
   assertAppDatabase({ appEnv: env.APP_ENV, databaseUrl: env.TURSO_DATABASE_URL, marker: read.marker });
-}
-
-/** Demo data and the demo gateway exist for APP_ENV dev only. Prod fails loudly instead of falling back. */
-export function assertDemoAllowed(env: NodeJS.ProcessEnv = process.env): void {
-  if (env.APP_ENV?.trim() === 'prod') {
-    throw new EnvironmentGuardError('DEMO_IN_PROD', 'APP_ENV prod refuses demo data and the demo gateway.');
-  }
 }
 
 function parseAppEnv(value: string | undefined): AppEnv {

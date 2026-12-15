@@ -1,4 +1,4 @@
-import { assertDemoAllowed } from '../infrastructure/env-guard';
+import { assertDemoAllowed } from '../infrastructure/guard-error';
 import { ADDONS, CATALOG, CUSTOM, chairOptionQuantity } from '../domain/catalog';
 import type { ClubState } from '../infrastructure/store/types';
 import { emptyOperations, type Operations, type Quantity, type StockKind } from './model';

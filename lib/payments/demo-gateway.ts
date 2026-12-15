@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { assertDemoAllowed } from '../infrastructure/env-guard';
+import { assertDemoAllowed } from '../infrastructure/guard-error';
 import type { CheckoutSession, GatewayPaymentEvent, MoneyCapture, PaymentGateway, RefundRequest } from './gateway';
 
 const sessions = new Map<string, CheckoutSession & { paymentRef: string }>();
