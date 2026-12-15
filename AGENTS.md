@@ -10,13 +10,19 @@ Never touch the production database.
 
 The dev deployment reads its own `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
 
-A person runs this statement on the dev database.
+The startup check only reads `env_marker`. It never creates the table. The schema in `lib/infrastructure/store/schema.sql` creates it.
+
+A person runs these statements on the dev database.
 
 ```sql
+CREATE TABLE IF NOT EXISTS env_marker (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  environment TEXT NOT NULL CHECK (environment IN ('dev', 'prod'))
+);
 INSERT INTO env_marker (id, environment) VALUES (1, 'dev');
 ```
 
-Do not run that statement against a remote database.
+Do not run those statements against a remote database.
 
 ## Secrets
 
