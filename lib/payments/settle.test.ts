@@ -11,6 +11,7 @@ import { invoiceBalance } from '../operations/model';
 import { CHECKOUT_ATTEMPT_LIMIT } from './checkout-limit';
 import { captureAmount } from './gateway';
 import { unrefundedCardPayments } from './refund-mark';
+import { refundCardPayment } from './settle';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -342,7 +343,7 @@ describe('payment settle', () => {
     }
   });
 
-  it('flags a cancelled booking for a manual refund and tells the customer the payment was received', async () => {
+  it('records a paid notice on a cancelled booking in the ledger so staff can refund it', async () => {
     const store = createMemoryStore();
     try {
       useSadad();
@@ -351,8 +352,15 @@ describe('payment settle', () => {
       const result = await store.settlePayment(notice('webhook', 'txn-cancel', 'paid', 'paid', 125000));
       expect(result.ok && result.flagged).toBe('manual_refund');
       expect(result.ok && result.receipt.payment).toBe('Payment received');
-      expect(await cardPayments(store)).toHaveLength(0);
+      await store.settlePayment(notice('callback', 'txn-cancel', 'paid', 'paid', 125000));
+      const cards = await cardPayments(store);
+      expect(cards).toEqual([expect.objectContaining({ amount: 125000 })]);
+      const invoice = (await store.load()).state.operations!.invoices.at(-1)!;
+      expect(unrefundedCardPayments(invoice.entries)).toHaveLength(1);
+      const refund = await refundCardPayment(store, { bookingId, paymentId: cards[0]!.id, amount: 125000, reason: 'Booking cancelled' });
+      expect(refund.ok).toBe(true);
       const saved = await store.load();
+      expect(unrefundedCardPayments(saved.state.operations!.invoices.at(-1)!.entries)).toEqual([]);
       expect(saved.state.bookings[0]?.status).toBe('Cancelled');
       expect(saved.state.bookings[0]?.payment).toBe('Payment received');
       expect(saved.state.operations?.activity.some((row) => row.text === 'Payment received on a cancelled booking. Refund in the Sadad portal, then mark refunded.')).toBe(true);
