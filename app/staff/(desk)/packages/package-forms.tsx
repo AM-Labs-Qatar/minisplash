@@ -38,6 +38,9 @@ export function PackageForm({
   const existingItems = [...pkg.fixed, ...pkg.groups.flatMap(group => group.options)];
   const menuOptions = [...new Set([...stockOptions, ...existingItems])].filter(name => !archivedNames.includes(name)).sort((a, b) => a.localeCompare(b));
 
+  const visibleAddons = ADDONS.filter((item) => !/^\d+ kids$/i.test(item.name) &&
+    (!archivedNames.includes(item.name) || recommended.includes(item.name)) && matchesItem(item.label || item.name, addonQuery));
+
   function toggleRecommended(name: string) {
     setRecommended((current) => {
       if (current.includes(name)) return current.filter((item) => item !== name);
@@ -47,7 +50,7 @@ export function PackageForm({
   }
 
   return (
-    <form action={action} className="panel admin-form pkg-form">
+    <form onReset={event => event.preventDefault()} action={action} className="panel admin-form pkg-form">
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="id" value={pkg.id} />
       {creating && <input type="hidden" name="creating" value="yes" />}
@@ -142,7 +145,9 @@ export function PackageForm({
           <section className="pkg-section" key={group.id}>
             <div className="pkg-section-head">
               <h3>Choice group</h3>
-              <button type="button" className="button small light" onClick={() => setGroups(current => current.filter(item => item.id !== group.id))}>Remove</button>
+              <button type="button" className="button small danger-action" onClick={() => {
+                if (window.confirm('Remove this choice group and all its options from the draft? Save the package to apply the change.')) setGroups(current => current.filter(item => item.id !== group.id));
+              }}>Remove</button>
             </div>
             <input type="hidden" name="choiceGroupId" value={group.id} />
             <div className="pkg-money-row pkg-choice-meta">
@@ -170,10 +175,11 @@ export function PackageForm({
             <h3>Recommended add-ons</h3>
             <small>{recommended.length}/4</small>
           </div>
-          <p className="muted pkg-hint">Shown on the booking site as optional extras — not part of the package itself.</p>
+          <p className="muted pkg-hint">{recommended.length >= 4 ? 'Four selected. Deselect one to recommend another.' : 'Choose up to four optional extras.'}</p>
           <ItemSearch value={addonQuery} onChange={setAddonQuery} label="Search add-ons" />
           <div className="pkg-recommend">
-            {ADDONS.filter((item) => !/^\d+ kids$/i.test(item.name) && (!archivedNames.includes(item.name) || recommended.includes(item.name)) && matchesItem(item.label || item.name, addonQuery)).map((item) => {
+            {!visibleAddons.length && <p role="status">{addonQuery ? 'No matches. Try another name.' : 'There are no active add-ons.'}</p>}
+            {visibleAddons.map((item) => {
               const on = recommended.includes(item.name);
               const locked = !on && recommended.length >= 4;
               return (
@@ -194,6 +200,7 @@ export function PackageForm({
       </div>
 
       <div className="pkg-actions">
+        {section === 'contents' && groups.length >= 30 && <small>30 groups selected. Remove one to add another.</small>}
         {section === 'contents' ? (
           <button type="button" className="button small light" disabled={groups.length >= 30} onClick={() => setGroups(current => [
             ...current, { id: `choice-${crypto.randomUUID()}`, item: '', name: '', min: 0, max: 1, options: [] },
@@ -211,7 +218,7 @@ export function CustomForm({ custom, version, stockOptions }: { custom: CustomMe
   const [state, action, pending] = useActionState(saveCustomAction, null satisfies DeskFormState);
   useActionToast(state);
   return (
-    <form action={action} className="panel admin-form pkg-form">
+    <form onReset={event => event.preventDefault()} action={action} className="panel admin-form pkg-form">
       <input type="hidden" name="version" value={version} />
       <section className="pkg-section">
         <h2>Custom pricing</h2>
@@ -264,7 +271,8 @@ function CustomChoiceEditor({ group, stockOptions }: {
           <label className="field">{item.name} (QAR)
             <input type="number" name={`${group.id}-${index}`} min={0} max={100000} required defaultValue={item.price} />
           </label>
-          <button type="button" className="button small light" aria-label={`Remove ${item.name}`} onClick={() => {
+          <button type="button" className="button small danger-action" aria-label={`Remove ${item.name}`} onClick={() => {
+            if (!window.confirm('Remove ' + item.name + ' from custom pricing? Save to apply the change.')) return;
             setItems(current => current.filter(row => row.name !== item.name));
             setMax(current => Math.min(current, items.length - 1));
             setMin(current => Math.min(current, items.length - 1));
@@ -274,6 +282,7 @@ function CustomChoiceEditor({ group, stockOptions }: {
       <div className="pkg-line-add">
         <ItemSelect value={draft} onChange={setDraft} label="Add item"
           options={choices.map(name => ({ value: name, label: name }))} />
+        {!choices.includes(draft) && <small>{choices.length ? 'Choose an item before adding.' : 'All available items are included.'}</small>}
         <button type="button" className="button small light" disabled={!choices.includes(draft)} onClick={() => {
           setItems(current => [...current, { name: draft, price: 0 }]);
           if (max === items.length && max < 20) setMax(max + 1);

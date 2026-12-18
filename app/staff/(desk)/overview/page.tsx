@@ -33,8 +33,7 @@ export default async function StaffOverview() {
       const left = a.schedule?.delivery ?? `${a.date}T99:99`;
       const right = b.schedule?.delivery ?? `${b.date}T99:99`;
       return left.localeCompare(right);
-    })
-    .slice(0, 8);
+    });
 
   const returns = state.bookings.filter((booking) =>
     ops.reservations.some(
@@ -81,6 +80,12 @@ export default async function StaffOverview() {
         </div>
       </div>
 
+      <nav className="overview-links" aria-label="Booking shortcuts">
+        <a href="/staff/bookings?status=Requested"><strong>{requested.length}</strong>Requests</a>
+        <a href="/staff/bookings?view=deliveries"><strong>{deliveries.length}</strong>Deliveries</a>
+        <a href="/staff/bookings?view=returns"><strong>{returns.length}</strong>Returns</a>
+        <a href="/staff/invoices?view=overdue"><strong>{overdueCount}</strong>Overdue</a>
+      </nav>
       <section className="panel overview-panel attention-panel" aria-labelledby="booking-tasks">
         <div className="overview-panel-head">
           <h2 id="booking-tasks">Needs attention <span className="attention-count">{tasks.length}</span></h2>
@@ -169,9 +174,9 @@ export default async function StaffOverview() {
                   </tr>
                 </thead>
                 <tbody>
-                  {deliveries.map((booking) => {
+                  {deliveries.slice(0, 8).map((booking) => {
                     const hold = ops.reservations.find((row) => row.bookingId === booking.id && row.phase !== 'released');
-                    const when = booking.schedule?.delivery?.replace('T', ' ') ?? staffDate(booking.date);
+                    const when = booking.schedule?.delivery ? formatQatarDateTime(booking.schedule.delivery) : staffDate(booking.date);
                     return (
                       <tr key={booking.id}>
                         <td>

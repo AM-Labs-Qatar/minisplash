@@ -747,3 +747,138 @@ body:has(.booking-photo-viewer[open]){overflow:hidden}
 .return-badges [data-condition=ready] {background:#e6f3e9;color:#245c38}
 .return-evidence p {margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .booking-detail .booking-amendment {background:#fff;border:1px solid #dce7df;border-radius:10px;padding:10px 14px}
+
+/* Shared desk controls and readable operational density. */
+.admin-shell.staff-workspace, .staff-login {
+  --cms-label:.82rem;
+  --cms-text:.9rem;
+  --cms-page:1.45rem;
+  --cms-title:1.05rem;
+  --cms-control:40px;
+  --bd-text:.9rem;
+  --bd-control:40px;
+}
+.staff-workspace .staff-page-title { align-items:center; margin-block:0 16px }
+.staff-workspace .staff-page-title h1 { letter-spacing:-.035em; line-height:1.2; font-weight:650 }
+.staff-workspace .staff-page-title p { margin-block-start:4px; color:var(--muted); line-height:1.45 }
+.staff-workspace .staff-quick { display:flex;align-items:center;gap:6px;margin-inline-start:auto;color:var(--selected-edge);font-weight:600;text-decoration:none;min-height:44px }
+.staff-quick .ui-icon,.booking-mobile-head .ui-icon,.booking-visit .ui-icon,.team-calendar .calendar-head .ui-icon { width:18px; height:18px; margin:0; flex:none }
+.staff-workspace .staff-menu-links a[aria-current] { box-shadow:inset 3px 0 var(--selected-edge) }
+.staff-workspace .field, .staff-login .field { font-weight:600; font-size:var(--cms-label); gap:5px; line-height:1.4 }
+.staff-workspace .field small { font-size:.8rem; font-weight:400; line-height:1.35 }
+.staff-workspace .field :is(input,textarea,select):not([type=checkbox],[type=radio]), .staff-login .field input {
+  border-color:#a9bcb5; background:white; min-height:var(--cms-control); border-radius:var(--control-radius); font-weight:400; line-height:1.25
+}
+.staff-workspace .field-error, .staff-workspace .danger-section > summary { color:var(--destructive) }
+.staff-workspace :is(input[type=checkbox],input[type=radio]) { accent-color:var(--selected-edge); width:18px; height:18px; flex:none }
+.staff-workspace .button, .staff-workspace .button.small, .staff-login .button {
+  font-size:.87rem; border-radius:var(--control-radius); box-shadow:none; white-space:normal; text-align:center; line-height:1.3; transform:none
+}
+.staff-workspace .button:hover { box-shadow:none; transform:none }
+.staff-workspace .button:disabled { opacity:1; color:#526159; border-color:#c8d5cf; background:#edf1ef }
+.staff-workspace .text-reset { background:none; border:none; color:var(--selected-edge); text-decoration:underline; font:inherit; font-weight:600; padding:5px; cursor:pointer }
+.staff-workspace .empty { padding-block:24px; color:var(--muted); line-height:1.45 }
+.staff-workspace .empty p { margin:0 auto 12px }
+.staff-workspace .ops-submit,.staff-workspace .pkg-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:flex-end; grid-column:1/-1; min-width:0 }
+.staff-workspace .ops-submit small { font-size:.83rem; color:var(--muted); flex:1 1 165px }
+.staff-workspace .pkg-actions .button { margin:0 }
+.staff-workspace .danger-section { border-top:1px solid #dbb7bc; margin-block:26px; padding-block:8px }
+.staff-workspace .danger-section > summary { font-weight:600 }
+.staff-workspace .button.danger-action, .staff-workspace .photo-gallery .button[aria-label^="Remove"] {
+  border:1px solid #c47d88; background:#fffafa; color:var(--destructive)
+}
+.confirm-action { padding:22px; border:0; border-radius:var(--surface-radius); color:var(--ink); width:min(420px,calc(100% - 28px)); box-shadow:0 12px 48px #102b3940 }
+.confirm-action::backdrop { background:#102c3980 }
+.confirm-action p { margin-block:12px 22px }
+.confirm-action > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px }
+.staff-workspace .confirm-action .danger-action { background:var(--destructive); color:white }
+.staff-workspace .overview-links { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; background:#164839; color:#fff; border-radius:14px; margin-bottom:14px; padding-block:14px }
+.overview-links a { padding:2px 6px; text-align:center; text-decoration:none; font-size:.85rem; font-weight:500 }
+.overview-links a+a { border-inline-start:1px solid #ffffff42 }
+.overview-links a:hover { text-decoration:underline }
+.overview-links strong { display:block; font-size:1.55rem; line-height:1.3; font-variant-numeric:tabular-nums }
+.staff-workspace .attention-list a { min-height:44px; align-items:center; padding:9px; gap:10px }
+.staff-workspace .attention-list span { font-size:.83rem; line-height:1.35 }
+.staff-workspace .booking-mobile-head>a, .booking-visit strong { display:inline-flex; align-items:center; gap:5px }
+.staff-workspace .booking-mobile-head>a { font-size:1rem; color:var(--selected-edge); min-height:44px }
+.staff-workspace .booking-mobile-list>li { padding-block:10px 16px }
+.staff-workspace .booking-mobile-facts { gap:10px 12px; margin:0 }
+.staff-workspace .booking-mobile-facts dt { font-size:.8rem; color:#486355 }
+.staff-workspace .booking-mobile-facts dd { font-size:.9rem }
+.staff-workspace .booking-mobile-facts > div:first-child dd { font-weight:650 }
+.staff-workspace .booking-filters-more summary[data-active=true], .team-upcoming button[aria-pressed=true],
+.staff-workspace .team-check:has(input:checked), .staff-workspace .packing-item:has(input:checked),
+.staff-workspace :is(.pkg-pick,.pkg-cover-tile,.stock-tabs button)[aria-pressed=true] {
+  background:var(--selected-surface); box-shadow:inset 0 0 0 1.5px var(--selected-edge); color:var(--selected-edge); border-radius:var(--control-radius)
+}
+.staff-workspace .team-check { padding:8px; min-height:44px }
+.staff-workspace .team-check[hidden] { display:none }
+.staff-workspace .pkg-pick[aria-pressed=true]::before,.staff-workspace .pkg-cover-tile[aria-pressed=true]::before,
+.staff-workspace .booking-filters-more summary[data-active=true]::before {
+  content:""; display:inline-block; width:10px; height:6px; border:solid currentColor; border-width:0 0 2px 2px; transform:translateY(-2px) rotate(-45deg); margin-inline-end:6px
+}
+.staff-workspace .packing-checklist progress { width:100%; accent-color:var(--selected-edge); height:8px; margin-block:4px 12px }
+.staff-workspace .packing-items .packing-item { min-height:52px; padding:9px; font-size:.89rem; line-height:1.35 }
+.staff-workspace .ops-inspection[data-condition=issue] { border-color:#b27621; background:#fff8e5 }
+.staff-workspace .ops-inspection[data-condition=invalid] { border-color:var(--destructive); color:var(--destructive) }
+.staff-workspace .team-calendar .calendar-head button, .staff-workspace .staff-modal-close, .staff-workspace .stock-remove { min-height:44px; min-width:44px }
+.staff-workspace .booking-visit [data-done=true] strong { color:var(--selected-edge) }
+.staff-workspace .booking-visit li { padding-block:12px }
+.staff-workspace .booking-visit li[data-done=false]:first-of-type,
+.staff-workspace .booking-visit [data-done=true] + [data-done=false] { border-inline-start:3px solid #d49313; padding-inline-start:10px }
+.staff-workspace .pkg-mapping-qty { display:grid; gap:3px; font-size:.8rem }
+.staff-workspace .availability-save small { flex-basis:100%; font-size:.82rem; color:var(--muted) }
+.staff-workspace :is(.pkg-pick,.desk-tab,.inventory-tabs a,.pkg-domain-tabs button,.package-editor-tabs button) { line-height:1.35; overflow-wrap:anywhere }
+@media(max-width:1023px) {
+  .admin-shell.staff-workspace,.staff-login { --cms-control:44px; --bd-control:44px }
+  .staff-workspace .staff-topbar { position:sticky; top:0; z-index:20 }
+  html:has(.staff-workspace) { scroll-padding-top:calc(70px + env(safe-area-inset-top)); scroll-padding-bottom:84px }
+  .staff-workspace :is(.desk-tab,.pkg-pick,.inventory-tabs a,.pkg-domain-tabs button,.package-editor-tabs button,.stock-tabs button,.text-reset,.availability-calendar-toggle,.overview-panel-head a,.booking-record-nav a,summary) { min-height:44px; align-content:center }
+  .staff-workspace .button.small,.staff-workspace .button,.staff-login .button { min-height:44px }
+  .staff-workspace .inventory-records .inventory-counts tbody th .button { min-height:44px; font-size:.86rem }
+  .staff-workspace .inventory-records .inventory-counts td { font-size:.8rem; line-height:1.35 }
+  .staff-workspace .inventory-records .inventory-counts .cell-secondary { font-size:.75rem }
+  .staff-workspace .staff-calendar .calendar-grid .staff-day,.staff-workspace .team-calendar-grid button { min-height:44px }
+  .staff-workspace .staff-modal .ops-submit, .staff-workspace .pkg-actions,
+  .staff-workspace .ops-form:is([data-operation=return],[data-operation=fulfil]) .ops-submit {
+    position:sticky; z-index:2; bottom:0; background:var(--white); border-top:1px solid var(--line); padding:10px 0 calc(10px + env(safe-area-inset-bottom))
+  }
+  .staff-workspace :is(.pkg-lines-search,.team-picker-search,.field input,.field select,.field textarea) { font-size:16px }
+  .staff-workspace .ops-submit .button,.staff-workspace .team-account-form > .button { width:100% }
+  .staff-workspace .ops-submit small { text-align:center }
+}
+@container staff-content (max-width:800px) {
+  .team-schedule-layout .team-calendar-column { display:contents }
+  .team-schedule-layout .team-calendar { grid-row:1 }
+  .team-schedule-layout .team-day-events { grid-row:2 }
+  .staff-workspace .team-calendar .calendar-head h2 { font-size:1rem }
+}
+@media(max-width:600px) {
+  .staff-workspace .overview-links a { font-size:.78rem }
+  .staff-workspace .overview-panel .bookings-table tbody tr { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:12px 0 }
+  .staff-workspace .overview-panel .bookings-table tbody td { font-size:.85rem; padding:2px 0; border:none; line-height:1.4 }
+  .staff-workspace .overview-panel .bookings-table tbody td:nth-child(even) { text-align:end }
+  .staff-workspace .staff-bookings .booking-filters-more { grid-column:1/-1; width:100% }
+  .staff-workspace .staff-bookings .booking-filters-more > summary { padding-inline:10px; min-height:44px; border-radius:9px; background-color:#eef6f1 }
+  .staff-workspace .staff-bookings .compact-filters .booking-date-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .staff-workspace .staff-bookings .booking-date-filters .text-reset { grid-column:1/-1 }
+  .staff-workspace .inspection-items { grid-template-columns:minmax(0,1fr) }
+  .staff-workspace .inventory-stock-heading { flex-wrap:wrap; gap:6px }
+}
+@media(max-width:385px) {
+  .staff-workspace .staff-topbar .staff-brand span { display:none }
+  .staff-workspace .overview-links a { font-size:.72rem; padding-inline:2px }
+  .staff-workspace .packing-items { grid-template-columns:minmax(0,1fr) }
+}
+.staff-workspace .booking-filters-more > summary { width:100%; justify-content:space-between; max-width:22rem; margin:0 }
+.staff-workspace .booking-filters-more[open] > summary { margin-bottom:8px }
+.staff-workspace .booking-filters-more > summary::after { content:""; width:8px; height:8px; border-right:2px solid; border-bottom:2px solid; transform:rotate(45deg); margin-inline-end:4px }
+.staff-workspace .booking-filters-more[open] > summary::after { transform:rotate(225deg) }
+.staff-workspace .booking-mobile-facts dd small { font-weight:500 }
+.staff-workspace .booking-filters-grid > .field-error { grid-column:1/-1 }
+@media(max-width:600px) {
+  .staff-workspace .team-account-form .field-grid { grid-template-columns:1fr }
+  .staff-workspace .inventory-desk .inventory-section-tabs { flex-wrap:wrap; overflow:visible }
+  .staff-workspace .booking-record-nav .crumb { margin:0; align-items:center }
+  .staff-workspace .booking-record-nav { align-items:center }
+}

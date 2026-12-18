@@ -38,14 +38,14 @@ export function MappingFields({ stock, quantities }: { stock: StockItem[]; quant
         </span>
       ))}
       {stock.filter((item) => !item.archived).length > 8 ? (
-        <input
+        <label className="field">Filter warehouse items<input
           className="pkg-lines-search"
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Filter SKUs…"
           aria-label="Filter warehouse SKUs"
-        />
+        /></label>
       ) : null}
       <div className="pkg-recommend" role="group" aria-label="Warehouse SKUs">
         {visible.map((item) => {
@@ -58,9 +58,9 @@ export function MappingFields({ stock, quantities }: { stock: StockItem[]; quant
               </button>
               {on ? (
                 <label className="pkg-mapping-qty">
-                  <span className="visually-hidden">Quantity for {item.name}</span>
+                  <span>Qty</span>
                   <input
-                    type="number"
+                    type="number" aria-label={`Quantity for ${item.name}`}
                     min={1}
                     step={1}
                     value={qty}
@@ -71,7 +71,7 @@ export function MappingFields({ stock, quantities }: { stock: StockItem[]; quant
             </span>
           );
         })}
-        {!visible.length ? <p className="muted pkg-hint">No matches.</p> : null}
+        {!visible.length ? <p className="muted pkg-hint">No matches. Clear the search to see all options.</p> : null}
       </div>
       {!rows.length ? <p className="muted pkg-hint">Nothing selected — this line won’t reserve stock.</p> : null}
     </div>

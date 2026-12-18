@@ -73,7 +73,10 @@ export function StockEditor({
           </button>
         </form>
         {open && (
-          <OperationForm key={item?.sku ?? 'add'} operation="stock-details" version={version} label={archived && !item?.archived ? 'Remove item' : item ? 'Save changes' : 'Add item'}>
+          <OperationForm confirmation={archived && !item?.archived
+            ? 'Archive ' + title + '? It will leave active inventory. Restore it from Archived items.'
+            : undefined} key={item?.sku ?? 'add'} operation="stock-details" version={version} label={archived && !item?.archived ? 'Archive item' : item ? 'Save changes' : 'Add item'}>
+            {archived && !item?.archived && <p className="notice warn">This item will be archived when you confirm. Choose Restore item to keep it active.</p>}
             {item && <input type="hidden" name="originalSku" value={item.sku} />}
             <input type="hidden" name="inventorySettings" value="yes" />
             <input type="hidden" name="kind" value={item?.kind ?? 'equipment'} />
@@ -92,7 +95,7 @@ export function StockEditor({
                     const input = event.currentTarget;
                     const sku = input.value.trim().toUpperCase();
                     const duplicate = sku !== item?.sku.toUpperCase() && existingSkus.includes(sku);
-                    const message = duplicate ? 'This SKU is already in use.' : '';
+                    const message = duplicate ? 'Choose another item code. This one is already in use.' : '';
                     input.setCustomValidity(message);
                     setSkuError(message);
                   }}
@@ -129,6 +132,7 @@ export function StockEditor({
               )}
             </section>
             <section className="field-grid stock-editor-fields" hidden={tab !== 'Purchase'} onInvalidCapture={() => setTab('Purchase')}>
+              <p className="full muted">Purchase and storage details are optional.</p>
               <label className="field">Place of purchase<input name="purchasePlace" maxLength={200} defaultValue={item?.purchasePlace} /></label>
               <label className="field">Purchase price (QAR)<input name="purchasePrice" type="number" min={0} max={100000000} step="0.01" defaultValue={item?.purchasePrice} /></label>
               <label className="field">Date of purchase<input name="purchaseDate" type="date" defaultValue={item?.purchaseDate} /></label>

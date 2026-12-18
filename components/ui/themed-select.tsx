@@ -151,6 +151,7 @@ export function ThemedSelect({
         type="button"
         className={`select-trigger${empty ? ' is-placeholder' : ''}${invalid ? ' is-invalid' : ''}`}
         data-field={name}
+        aria-label={title + (value ? " · " + labelText(trigger) : "")}
         aria-haspopup="dialog"
         aria-controls={id}
         aria-invalid={invalid || undefined}
@@ -187,7 +188,7 @@ export function ThemedSelect({
           </button>
         </div>
         {searchable ? (
-          <div className="select-search">
+          <label className="select-search"><span>{searchLabel}</span>
             <input
               ref={searchRef}
               type="text"
@@ -209,7 +210,7 @@ export function ThemedSelect({
                 }
               }}
             />
-          </div>
+          </label>
         ) : null}
         <div className="select-options">
           {visible.map((item, index) => (

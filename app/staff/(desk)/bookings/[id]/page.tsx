@@ -1,3 +1,4 @@
+import { Icon } from '../../../../../components/ui/icons';
 import { requireOperationsStaff } from '../../../../../lib/operations/access';
 import { assignedTo } from '../../../../../lib/staff/roles';
 import { BookingAssignment } from '../../assignment-fields';
@@ -186,24 +187,26 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       schedule={
       <section className="panel"><h2>Schedule</h2>
         {schedule && <dl className="ops-totals">{([['Event', schedule.eventTime], ['Delivery', schedule.delivery], ['Collection', schedule.collection]]).map(([label, time]) => <div className="booking-time-row" key={label}><dt>{label}</dt><dd>{time ? formatQatarDateTime(time) : '—'}</dd></div>)}</dl>}
+        {awaitingPayment && management && <p className="muted">Settle the invoice before confirming this booking.</p>}
         {canEdit && <>
           <OperationForm key={version} id={randomUUID()} version={version} bookingId={id} operation="schedule" label="Save schedule">
             <ScheduleFields date={booking.date} eventTime={booking.eventTime} schedule={schedule} />
           </OperationForm>
           {booking.status === 'Requested' && schedule && !awaitingPayment && <OperationForm version={version} id={randomUUID()} bookingId={id} operation="confirm" label="Confirm and reserve stock" />}
         </>}
-        {management && ['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details><summary>Cancel booking</summary><OperationForm id={randomUUID()} version={version} bookingId={id} operation="cancel" label="Cancel and release stock" /></details>}
+
 
       </section>
       }
       delivery={
       <section className="panel"><h2>Delivery &amp; collection</h2>
-        {!hold && <p className="muted">Confirm the booking to reserve stock here.</p>}
+        {!hold && <p className="muted">{booking.status === 'Cancelled' ? 'This booking was cancelled. No equipment is reserved.' : management ? 'Confirm the booking to reserve stock here.' : 'Packing will be available once management reserves stock.'}</p>}
+        {hold && <p className="muted">{Object.keys(onsiteLabels).filter(key => visit[key as keyof typeof visit]).length} of {Object.keys(onsiteLabels).length} visits and event steps recorded</p>}
         {hold && <ol className="booking-visit">
           {Object.entries(onsiteLabels).map(([key, label]) => {
             const evidence = visit[key as keyof typeof visit];
             return <li key={key} data-done={Boolean(evidence)}>
-              <strong>{label}</strong>
+              <strong>{evidence && <Icon name="check" />}{label}</strong>
               <span>{evidence ? <time dateTime={evidence.at}>{timestamp(evidence.at)} Qatar</time> : 'Pending'}</span>
               {evidence && gallery(evidence, `${label} photos`)}
               {evidence?.remark && <p className="booking-photo-remark">{evidence.remark}</p>}
@@ -312,6 +315,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
           <label className="field">Note<textarea name="remark" rows={3} maxLength={1500} placeholder="Describe what happened or which item was damaged" /></label>
           <PhotoField multiple label="Attach photos (optional)" />
         </OperationForm>
+        {!booking.remarks?.length && <p className="muted">No remarks yet. Add a note or photo above for the team.</p>}
         <ul className="ops-list">{booking.remarks?.slice().reverse().map(remark => <li key={remark.id}>
           {remark.text && <p className="booking-remark-text">{remark.text}</p>}
           <small>{remark.actor} · {timestamp(remark.at)} Qatar</small>
@@ -326,5 +330,6 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       </section>
       }
     />
+    {management && ['Requested', 'Confirmed'].includes(booking.status) && (!hold || ['reserved', 'packed'].includes(hold.phase)) && <details className="danger-section"><summary>Cancel booking</summary><p>Cancellation releases reserved stock. Handle any refund separately.</p><OperationForm id={randomUUID()} version={version} bookingId={id} operation="cancel" confirmation={`Cancel ${id} and release its equipment? This cannot be undone here. Payments are not refunded automatically.`} label="Cancel and release stock" /></details>}
   </div>;
 }

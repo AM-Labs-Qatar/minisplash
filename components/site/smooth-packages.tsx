@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-const DURATION_MS = 900;
+const DURATION_MS = 320;
 const SCROLLING = 'is-smooth-scrolling';
 
 let frame = 0;
@@ -55,15 +55,6 @@ function scrollToId(id: string) {
 
 export function SmoothPackages() {
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    if (hash === 'packages' || hash === 'how') {
-      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-      if (!nav || nav.type === 'reload') {
-        history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-        window.scrollTo(0, 0);
-      }
-    }
-
     function onClick(event: MouseEvent) {
       const link = (event.target as Element | null)?.closest?.('a[href="#packages"], a[href="#how"]');
       if (!(link instanceof HTMLAnchorElement)) return;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useListPosition } from '../list-position';
 import { StatusChip } from '../bookings/status-chip';
 
 export type InvoiceDeskRow = {
@@ -35,8 +36,8 @@ function viewHref(view: ViewId, q: string) {
   return '/staff/invoices' + (query ? `?${query}` : '');
 }
 
-function invoiceDetailHref(number: string, view: ViewId) {
-  return `/staff/invoices/${number}${view === 'unpaid' || view === 'overdue' ? `?view=${view}` : ''}`;
+function invoiceDetailHref(number: string, view: ViewId, search: string) {
+  return viewHref(view, search).replace('/staff/invoices', '/staff/invoices/' + encodeURIComponent(number));
 }
 
 export function InvoicesDesk({
@@ -68,6 +69,8 @@ export function InvoicesDesk({
     window.history.replaceState(null, '', viewHref(nextView, nextQuery));
   }
 
+  const rememberPosition = useListPosition('invoices');
+
   return (
     <>
       <div className="staff-page-title bookings-head">
@@ -78,7 +81,7 @@ export function InvoicesDesk({
         <a className="button small light" href="/staff/invoices/export" download>Export orders &amp; invoices</a>
       </div>
 
-      <section className="panel staff-bookings staff-invoices">
+      <section onClickCapture={rememberPosition} className="panel staff-bookings staff-invoices">
         <nav className="desk-tabs" aria-label="Invoice views">
           {views.map((tab) => (
             <a
@@ -114,7 +117,12 @@ export function InvoicesDesk({
         </div>
 
         {visible.length === 0 ? (
-          <p className="empty">No invoices match this filter.</p>
+          <div className="empty" role="status">
+            {!rows.length ? <p>Invoices will appear here when issued from a booking.</p> : <>
+              <p>{search ? 'No matching invoices. Try a booking ID or customer name.' : view === 'overdue' ? 'No overdue invoices.' : 'All invoices are settled.'}</p>
+              <a className="button small light" href="/staff/invoices">Show all invoices</a>
+            </>}
+          </div>
         ) : (
           <>
             <div className="table-wrap invoice-table-desktop">
@@ -138,7 +146,7 @@ export function InvoicesDesk({
                           <a className="cell-ref" href={`/staff/bookings/${row.bookingId}`}>
                             {row.bookingId}
                           </a>
-                          <a className="cell-secondary" href={invoiceDetailHref(row.number, view)}>
+                          <a className="cell-secondary" href={invoiceDetailHref(row.number, view, search)}>
                             {row.number}
                           </a>
                         </div>
@@ -173,13 +181,13 @@ export function InvoicesDesk({
                   </div>
                   <dl className="booking-mobile-facts">
                     <div><dt>Customer</dt><dd>{row.customerName || '—'}</dd></div>
-                    <div><dt>Invoice</dt><dd><a href={invoiceDetailHref(row.number, view)}>{row.number}</a></dd></div>
+                    <div><dt>Invoice</dt><dd><a href={invoiceDetailHref(row.number, view, search)}>{row.number}</a></dd></div>
                     <div><dt>Due date</dt><dd><time dateTime={row.due}>{row.dueLabel}</time></dd></div>
                     <div><dt>Total</dt><dd>{row.totalLabel}</dd></div>
                     <div><dt>Paid</dt><dd>{row.paidLabel}</dd></div>
                     <div><dt>Balance</dt><dd><strong>{row.balanceLabel}</strong></dd></div>
                   </dl>
-                  <a className="button small light invoice-card-pdf" href={invoiceDetailHref(row.number, view)}>View invoice</a>
+                  <a className="button small light invoice-card-pdf" href={invoiceDetailHref(row.number, view, search)}>View invoice</a>
                 </li>
               ))}
             </ul>

@@ -39,14 +39,14 @@ export function CoverPicker({ pkg, options }: { pkg: PartyPackage; options: Cove
         <details className="pkg-cover-library">
           <summary>Choose from Inventory</summary>
           {options.length > 6 && (
-            <input
+            <label className="field">Filter cover photos<input
               className="pkg-lines-search"
               type="search"
               value={query}
               onChange={event => setQuery(event.target.value)}
               placeholder="Filter photos…"
               aria-label="Filter cover photos"
-            />
+            /></label>
           )}
           <div className="pkg-cover-grid">
             {visible.map(option => (
@@ -61,7 +61,7 @@ export function CoverPicker({ pkg, options }: { pkg: PartyPackage; options: Cove
                 <span>{option.name}</span>
               </button>
             ))}
-            {!visible.length && <p className="muted pkg-hint">No matches.</p>}
+            {!visible.length && <p className="muted pkg-hint">No matches. Clear the search to see all options.</p>}
           </div>
         </details>
       )}
