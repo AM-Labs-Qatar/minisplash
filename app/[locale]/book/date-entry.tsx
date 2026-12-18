@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { PackagePrice } from '../../../components/booking/package-price';
 import { MonthCalendar } from '../../../components/booking/wizard';
 import { Progress } from '../../../components/booking/progress';
+import { BookingDock } from '../../../components/booking/booking-dock';
 import { Icon } from '../../../components/ui/icons';
 import { monthOf, formatPartyDate } from '../../../lib/booking/wizard';
 import { availability, bookingQuote, parseIsoDate, type AppState } from '../../../lib/domain/booking';
@@ -70,10 +71,10 @@ export function DateEntry({ state, locale }: { state: AppState; locale: AppLocal
       <button type="button" className="button light" onClick={() => select(date, false)}>{wizard.changeDate}</button>
     </section> : <section className="panel wizard-panel">
       <MonthCalendar state={state} month={month} selected={date} locale={locale} onMonth={setMonth} onSelect={day => select(day, false)} />
-      <div className="booking-dock"><div className="booking-dock-inner entry-actions">
+      <BookingDock><div className="booking-dock-inner entry-actions">
         <span role="status" id="date-hint">{date ? formatPartyDate(date, locale) : wizard.pickDate}</span>
         <button className="button dark" aria-describedby="date-hint" disabled={!date} onClick={() => date && select(date, true)}>{dateEntry.seePackages}<Icon name="arrow" /></button>
-      </div></div>
+      </div></BookingDock>
     </section>}
   </main>;
 }

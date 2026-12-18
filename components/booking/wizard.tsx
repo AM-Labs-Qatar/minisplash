@@ -2,6 +2,7 @@
 
 import { warehouseItemArchived } from '../../lib/operations/booking-stock';
 import { Progress } from './progress';
+import { BookingDock } from './booking-dock';
 import { PackagePrice } from './package-price';
 import {ThemedSelect} from '../ui/themed-select';
 import {POLICY_VERSION,englishDigits,qatarPhone} from '../../lib/domain/customer-policy';
@@ -336,7 +337,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
             ) : null}
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{displayWizardMessage(locale, message)}</p> : null}
           </section>
-          <div className="booking-dock">
+          <BookingDock>
             {step === 'checkout' && single(draft, 'termsAccepted') !== 'yes' &&
               <a className="policy-reminder" href="#booking-policy">{wizard.errors.acceptPolicy}</a>}
             {step === 'date' && !date && <p id="date-hint" role="status">{wizard.pickDate}</p>}
@@ -359,7 +360,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
                 </button>
               </div>
             </div>
-          </div>
+          </BookingDock>
         </form>
       </div>
     </main>
