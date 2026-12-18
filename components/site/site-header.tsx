@@ -25,7 +25,7 @@ export function SiteHeader({ locale, pathname }: { locale: AppLocale; pathname: 
             <Suspense fallback={<span className="locale-switcher" aria-hidden="true" />}>
               <LocaleSwitcher locale={locale} pathname={pathname} />
             </Suspense>
-            <a className="button small dark" href={withLocale('/book', locale)}>{copy.nav.planParty} <Icon name="arrow" /></a>
+            {onHome && <a className="button small dark" href={withLocale('/book', locale)}>{copy.nav.planParty} <Icon name="arrow" /></a>}
           </nav>
         </div>
       </header>

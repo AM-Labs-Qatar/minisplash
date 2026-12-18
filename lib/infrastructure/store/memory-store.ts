@@ -1,4 +1,3 @@
-/// <reference path="./node-sqlite.d.ts" />
 import { DatabaseSync } from 'node:sqlite';
 import { createDocumentStore, type SqlDriver, type SqlTx, type SqlValue } from './document-store';
 import type { ClubStore } from './types';

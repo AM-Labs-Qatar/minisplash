@@ -25,3 +25,25 @@ body.locale-ar .site-footer .footer-contact-link .ui-icon{direction:ltr;unicode-
 body:not(:has(.staff-workspace,.staff-login)){
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
+
+:where(summary, [tabindex]):focus-visible, .field:has(:focus-visible) .select-trigger {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+:where(summary, label:has([type=checkbox],[type=radio])) { cursor: pointer }
+:where(p) { max-inline-size: var(--measure); line-height: 1.5 }
+:where(input,select,textarea,button,summary,a) { touch-action: manipulation }
+:where(.field,fieldset,form,section) { min-inline-size: 0 }
+.field { gap: var(--field-gap) }
+.field :is(input,select,textarea) { border-radius: var(--control-radius) }
+.field :is(input,textarea,select):user-invalid { border-color: var(--destructive) }
+:where(h1,h2,h3,p,dd,.field) { overflow-wrap: anywhere }
+:where(button,a,input,select,textarea,summary,[tabindex]) { scroll-margin-block: 12px }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

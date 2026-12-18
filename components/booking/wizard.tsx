@@ -1,6 +1,7 @@
 'use client';
 
 import { warehouseItemArchived } from '../../lib/operations/booking-stock';
+import { Progress } from './progress';
 import { PackagePrice } from './package-price';
 import {ThemedSelect} from '../ui/themed-select';
 import {POLICY_VERSION,englishDigits,qatarPhone} from '../../lib/domain/customer-policy';
@@ -69,6 +70,9 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
   const router = useRouter();
   const idRef = useRef<string | null>(null);
   const busy = useRef(false);
+  const scroll = useRef<Partial<Record<WizardStep, number>>>({});
+  const restoreY = useRef(0);
+  const [triedItems, setTriedItems] = useState(false);
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState<WizardStep>(initialDate?'items':'date');
   const [date, setDate] = useState<string | null>(initialDate);
@@ -86,17 +90,19 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
 
   useEffect(() => {
     const saved = loadWizardSession(initialPkg.id);
-    if (saved) {
+    if (saved && (!initialDate || saved.date === initialDate)) {
       const matched = state.packages.find((item) => item.id === saved.packageId && !item.hidden) ?? initialPkg;
       setPkg(matched);
-      setStep(saved.step);
-      setDate(saved.date);
-      if (saved.date) setMonth(monthOf(saved.date));
+      const available = saved.date && availability(state, saved.date) === 'Available' ? saved.date : null;
+      setStep(available ? saved.step : 'date');
+      setDate(available);
+      if (available) setMonth(monthOf(available));
       setDraft(saved.draft);
-      setGateway(saved.gateway);
+      // Reload at review so the amount is explicitly confirmed again.
+      setGateway(false);
     }
     setReady(true);
-  }, [initialPkg, state.packages]);
+  }, [initialPkg, state, initialDate]);
 
   useEffect(() => {
     if (!ready) return;
@@ -106,13 +112,16 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
   function patchDraft(next: WizardDraft, cleared?: DetailField | DetailField[]) {
     setDraft(next);
     if (!cleared) return;
+    const remaining = detailFieldErrors(dataView(next));
+    if (!Object.keys(remaining).length) setMessage('');
     const keys = Array.isArray(cleared) ? cleared : [cleared];
     setFieldErrors((current) => {
       let changed = false;
       const copy = { ...current };
       for (const key of keys) {
         if (copy[key]) {
-          delete copy[key];
+          if (remaining[key]) copy[key] = remaining[key];
+          else delete copy[key];
           changed = true;
         }
       }
@@ -124,56 +133,52 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
     window.requestAnimationFrame(() => {
       const target = document.querySelector<HTMLElement>(`[data-field="${field}"]`);
       target?.focus();
-      target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      target?.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
   }
 
   useEffect(() => {
-    document.getElementById('wizard-heading')?.focus();
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.getElementById('wizard-heading')?.focus({ preventScroll: true });
+    window.scrollTo({ top: restoreY.current, behavior: 'instant' });
+    restoreY.current = 0;
   }, [step, gateway]);
 
   useEffect(() => {
-    if (!message) return;
+    if (!message || (step === 'details' && Object.keys(fieldErrors).length)) return;
+    const missing = document.querySelector<HTMLElement>('.choices[data-missing=true]');
+    if (missing) { missing.focus(); return; }
     document.getElementById('booking-error')?.focus();
-  }, [message]);
+  }, [message, step, fieldErrors]);
 
   function switchPackage(next:PartyPackage){
     packageDrafts.current[pkg.id]=draft;
-    setDraft({...packageDrafts.current[next.id],termsAccepted:[]});setPkg(next);setMessage('');setFieldErrors({});idRef.current=null;
+    const contact = Object.fromEntries(Object.entries(draft).filter(([key]) =>
+      ['name','tel','email','area','house','zone','location','pin','notes'].includes(key)));
+    setDraft({...packageDrafts.current[next.id], ...contact, termsAccepted:[]});setPkg(next);setMessage('');setFieldErrors({});idRef.current=null;
     window.history.replaceState(null,'',`${withLocale(`/book/${next.id}`, locale)}${date?'?date='+date:''}`);
   }
-  function goToStep(next:WizardStep){
-    const currentIndex=WIZARD_STEPS.indexOf(step),nextIndex=WIZARD_STEPS.indexOf(next);
-    if(nextIndex<=currentIndex){if(nextIndex<currentIndex)setDraft(current=>({...current,termsAccepted:[]}));setStep(next);setMessage('');setFieldErrors({});return;}
-    for(let index=currentIndex;index<nextIndex;index++){
-      const result=advanceWizard({step:WIZARD_STEPS[index]!,date,draft,pkg,state});
-      if(!result.ok){
-        if(WIZARD_STEPS[index]==='details'){
-          const fields=detailFieldErrors(dataView(draft));
-          setFieldErrors(fields);
-          const first=(['name','tel','email','area','house','zone','location','pin'] as const).find((key)=>fields[key]);
-          setMessage(first ? messages('en').wizard.errors.fixHighlighted : result.message);
-          if(first)focusDetailField(first);
-        }else{setFieldErrors({});setMessage(result.message);}
-        return;
-      }
-    }
-    setStep(next);setMessage('');setFieldErrors({});
-  }
-  function back() {
+  function goToStep(next: WizardStep) {
+    if (WIZARD_STEPS.indexOf(next) >= WIZARD_STEPS.indexOf(step)) return;
+    restoreY.current = scroll.current[next] ?? 0;
+    setDraft(current => ({ ...current, termsAccepted: [] }));
+    setStep(next);
     setMessage('');
     setFieldErrors({});
+    setTriedItems(false);
+  }
+
+  function back() {
     if (gateway) {
+      restoreY.current = scroll.current.checkout ?? 0;
+      setMessage('');
       setGateway(false);
-      return;
-    }
-    const index = WIZARD_STEPS.indexOf(step);
-    if (index > 0) {setDraft(current=>({...current,termsAccepted:[]}));setStep(WIZARD_STEPS[index - 1] ?? 'date');}
+    } else goToStep(WIZARD_STEPS[WIZARD_STEPS.indexOf(step) - 1] ?? 'date');
   }
 
   function continueWizard(event: FormEvent) {
     event.preventDefault();
+    scroll.current[step] = window.scrollY;
+    setTriedItems(step === 'items' || step === 'addons');
     const result = advanceWizard({ step, date, draft, pkg, state });
     if (!result.ok) {
       if (step === 'details') {
@@ -188,6 +193,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
       setMessage(result.message);
       return;
     }
+    setTriedItems(false);
     setFieldErrors({});
     setMessage('');
     if (step === 'items' && date) {
@@ -263,7 +269,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
             <p className="muted">{wizard.gatewayNote}</p>
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{displayWizardMessage(locale, message)}</p> : null}
             <button className="button dark wide" type="button" onClick={approve} disabled={pending}>
-              {t(wizard.payAmount, { amount: formatQar(lockedTotal) })}
+              {pending ? wizard.working : t(wizard.payAmount, { amount: formatQar(lockedTotal) })}
             </button>
             <div className="gateway-actions">
               <button className="link-button" type="button" onClick={back}>{wizard.backToCheckout}</button>
@@ -282,20 +288,9 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
           <h1 id="wizard-heading" tabIndex={-1}>{wizard.headings[step]}</h1>
           {date && step !== 'date' ? <p>{formatPartyDate(date, locale)}</p> : null}
         </div>
-        <ol className="wizard-progress" aria-label={wizard.bookingSteps}>
-          {WIZARD_STEPS.map((id, index) => {
-            const label = wizard.steps[id];
-            const current = id === step;
-            const complete = index < WIZARD_STEPS.indexOf(step);
-            return (
-              <li key={id} aria-current={current ? 'step' : undefined} className={complete ? 'complete' : undefined}>
-                <button type="button" onClick={()=>goToStep(id)}><span>{index + 1}</span>{label}</button>
-              </li>
-            );
-          })}
-        </ol>
+        <Progress step={step} locale={locale} onBack={goToStep} />
         <form id="booking-form" className="booking-grid" noValidate onSubmit={continueWizard}>
-          <section className="panel wizard-panel">
+          <section className="panel wizard-panel" data-attempted={triedItems} onChange={() => setMessage('')}>
             {step === 'date' ? (
               <MonthCalendar
                 state={state}
@@ -305,11 +300,33 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
                 onMonth={setMonth}
                 onSelect={(next) => {
                   setDate(next);
+                  const url = new URL(location.href);
+                  url.searchParams.set('date', next);
+                  history.replaceState(null, '', url);
                   setMessage('');
                 }}
               />
             ) : null}
-            {step==='items'&&date?<><div className="package-picker" aria-label={wizard.choosePackage}>{state.packages.filter(item=>!item.hidden).map(item=><button type="button" key={item.id} className="package-choice" aria-pressed={pkg.id===item.id} disabled={bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date'))} onClick={()=>switchPackage(item)}><img src={packageCoverFor(item, state.itemImages)} alt=""/><small>{packageKindLabel(locale, item)}</small><b>{catalogLabel(locale, item.name)}</b><PackagePrice packageInfo={item} locale={locale} />{bookingQuote(item,state,{},date).errors.some(error=>error.includes('unavailable for your date')) && <span className="booking-stock-badge">{wizard.unavailableDate}</span>}</button>)}</div><h2>{catalogLabel(locale, pkg.name)}</h2>{pkg.age?<p className="package-age">{t(wizard.ages, { age: pkg.age })}</p>:null}<ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} locale={locale}/></>:null}
+            {step === 'items' && date && <>
+              <div className="package-picker" role="group" aria-label={wizard.choosePackage}>
+                {state.packages.filter(item => !item.hidden).map(item => {
+                  const selected = pkg.id === item.id;
+                  const unavailable = bookingQuote(item, state, {}, date).errors.some(error => error.includes('unavailable for your date'));
+                  return <button type="button" key={item.id} className="package-choice" aria-pressed={selected}
+                    disabled={unavailable} onClick={() => !selected && switchPackage(item)}>
+                    {selected && <span className="choice-mark"><Icon name="check" /></span>}
+                    <img src={packageCoverFor(item, state.itemImages)} alt="" />
+                    <small>{packageKindLabel(locale, item)}</small>
+                    <b>{catalogLabel(locale, item.name)}</b>
+                    <PackagePrice packageInfo={item} locale={locale} />
+                    {unavailable && <span className="booking-stock-badge">{wizard.unavailableDate}</span>}
+                  </button>;
+                })}
+              </div>
+              <h2>{catalogLabel(locale, pkg.name)}</h2>
+              {pkg.age && <p className="package-age">{t(wizard.ages, { age: pkg.age })}</p>}
+              <ItemsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} locale={locale} />
+            </>}
             {step === 'addons' && date ? <AddonsStep pkg={pkg} state={state} date={date} draft={draft} onDraft={setDraft} locale={locale} /> : null}
             {step === 'details' ? (
               <DetailsStep draft={draft} settings={state.custom} errors={fieldErrors} onDraft={patchDraft} locale={locale} />
@@ -320,6 +337,9 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
             {message ? <p id="booking-error" className="error" role="alert" tabIndex={-1}>{displayWizardMessage(locale, message)}</p> : null}
           </section>
           <div className="booking-dock">
+            {step === 'checkout' && single(draft, 'termsAccepted') !== 'yes' &&
+              <a className="policy-reminder" href="#booking-policy">{wizard.errors.acceptPolicy}</a>}
+            {step === 'date' && !date && <p id="date-hint" role="status">{wizard.pickDate}</p>}
             <div className="booking-dock-inner">
               <div className="booking-running-total" role="status" aria-live="polite" aria-atomic="true">
                 <span>{wizard.estimatedTotal}</span>
@@ -331,7 +351,8 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
                     <Icon name="back" /><span>{wizard.back}</span>
                   </button>
                 )}
-                <button className="button dark booking-dock-next" type="submit" aria-label={wizard.actions[step]} disabled={step === 'date' && !date}>
+                <button className="button dark booking-dock-next" type="submit" aria-label={wizard.actions[step]} aria-describedby={step === 'date' && !date ? 'date-hint' : step === 'checkout' && single(draft, 'termsAccepted') !== 'yes' ? 'policy-hint' : undefined}
+                  disabled={(step === 'date' && !date) || (step === 'checkout' && single(draft, 'termsAccepted') !== 'yes')}>
                   <span className="booking-action-full">{wizard.actions[step]}</span>
                   <span className="booking-action-compact">{step === 'checkout' ? wizard.compactPay : step === 'details' ? wizard.compactReview : wizard.compactContinue}</span>
                   <Icon name="arrow" />
@@ -372,7 +393,7 @@ export function MonthCalendar({
         <button type="button" aria-label={wizard.previousMonth} disabled={visibleKey <= currentKey} onClick={() => onMonth(shiftMonth(month, -1))}>
           <Icon name="previous" />
         </button>
-        <strong>{title}</strong>
+        <strong aria-live="polite">{title}</strong>
         <button type="button" aria-label={wizard.nextMonth} onClick={() => onMonth(shiftMonth(month, 1))}>
           <Icon name="next" />
         </button>
@@ -397,7 +418,7 @@ export function MonthCalendar({
               onClick={() => onSelect(value)}
             >
               {day}
-              {open ? <i className="day-dot" aria-hidden="true" /> : null}
+              {value === selected ? <Icon name="check" /> : open ? <i className="day-dot" aria-hidden="true" /> : null}
             </button>
           );
         })}
@@ -530,6 +551,7 @@ export function AddonsStep({
           /> : null}
           <label className="field addon-field">
             {t(wizard.extraChairs, { price: formatQar(state.custom.chair) })}
+            {!itemOpenOn(state, date, 'Chair Only') && <span>{wizard.unavailableDate}</span>}
             <input
               type="number"
               name="chairs"
@@ -593,6 +615,7 @@ export function DetailsStep({
   const show = (message: string) => displayWizardMessage(locale, message);
   return (
     <div className="details-sections">
+      <p className="muted">{wizard.requiredHint}</p>
       <section className="detail-block" aria-labelledby="customer-details-heading">
         <h3 id="customer-details-heading">{wizard.customerDetails}</h3>
         <div className="field-grid detail-fields">
@@ -600,7 +623,7 @@ export function DetailsStep({
             {wizard.fullName}
             <input
               name="name"
-              data-field="name"
+              required data-field="name"
               maxLength={100}
               autoComplete="name"
               aria-invalid={errors.name ? true : undefined}
@@ -619,7 +642,7 @@ export function DetailsStep({
               </span>
               <input
                 name="tel"
-                data-field="tel"
+                required data-field="tel"
                 type="tel"
                 inputMode="numeric"
                 maxLength={8}
@@ -687,7 +710,7 @@ export function DetailsStep({
                   <span lang="ar" dir="rtl">{arabic}</span>
                   <input
                     name={key}
-                    data-field={key}
+                    required data-field={key}
                     inputMode="numeric"
                     maxLength={6}
                     placeholder="0"
@@ -701,7 +724,7 @@ export function DetailsStep({
               ))}
             </div>
           </fieldset>
-          <div className={errors.pin ? 'is-invalid' : undefined}>
+          <div className="full" aria-describedby={errors.pin ? 'error-pin' : undefined}>
             <DeliveryPin locale={locale} value={single(draft, 'pin')} onChange={(value) => onDraft(withSingle(draft, 'pin', value), 'pin')} />
             {errors.pin ? <span id="error-pin" className="field-error" role="alert">{show(errors.pin)}</span> : null}
           </div>
@@ -736,8 +759,10 @@ function ChoiceGroup({
   const full = Number.isFinite(group.max) && selected.length >= group.max;
   const hint = choiceHint(wizard, group);
   return (
-    <fieldset className="choices">
+    <fieldset className="choices" data-missing={selected.length < group.min} tabIndex={-1}>
       <legend>{group.item ? `${group.item}: ` : ''}{catalogLabel(locale, group.name)} <small>{hint}</small></legend>
+      {full && group.max > 1 && <p className="muted" role="status">{wizard.swapChoice}</p>}
+      {selected.length < group.min && <p className="choice-error">{hint} · {selected.length}/{group.min}</p>}
       <div className="choice-grid">
         {group.min === 0 && group.max === 1 ? (
           <label className="choice">
@@ -833,7 +858,7 @@ function AddonCard({ item, draft, onDraft, images, locale }: { item: Addon; draf
     <div className={`added-addon-row${stepped ? ' is-stepped' : ''}`}>
       {src ? <img className="addon-thumb" src={src} alt="" /> : <span className="addon-fallback addon-thumb"><Icon name="drop" /></span>}
       <div className="addon-row-main">
-        <div className="addon-row-top">
+        <div className="addon-row-top"><Icon name="check" />
           <b>{label}</b>
           <button type="button" className="remove-addon" aria-label={t(wizard.removeNamed, { name: label })} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>{wizard.remove}</button>
         </div>
@@ -907,7 +932,7 @@ export function CheckoutStep({
       </div>
       <QuoteLines lines={lines} total={total} locale={locale} />
       {chosen.length ? <div className="selected-addon-list">{chosen.map((item) => <AddonCard key={item.name} images={state.itemImages} item={item} draft={draft} onDraft={onDraft} locale={locale} />)}</div> : null}
-      <div className="last-extras">
+      {offers.length > 0 && <div className="last-extras">
         <h3>{wizard.optionalAddons}</h3>
         <div className="quick-extras">
           {offers.map((item) => {
@@ -924,7 +949,7 @@ export function CheckoutStep({
             );
           })}
         </div>
-      </div>
+      </div>}
       <details className="review-customer">
         <summary>{wizard.customerDelivery}</summary>
         <dl className="review-customer-list">
@@ -934,7 +959,9 @@ export function CheckoutStep({
           <div><dt>{wizard.deliveryDate}</dt><dd>{formatPartyDate(date, locale)}</dd></div>
         </dl>
       </details>
-      <div className="booking-terms"><label><input type="checkbox" checked={single(draft, 'termsAccepted') === 'yes'} onChange={(event) => onDraft({ ...draft, termsAccepted: [event.target.checked ? 'yes' : ''], policyVersion: [POLICY_VERSION] })} /><span>{wizard.termsBefore}<a href={withLocale('/policy', locale)} target="_blank" rel="noopener noreferrer">{wizard.termsLink}</a>{wizard.termsAfter}</span></label></div>
+      <div className="booking-terms"><label><input id="booking-policy" type="checkbox" checked={single(draft, 'termsAccepted') === 'yes'} onChange={(event) => onDraft({ ...draft, termsAccepted: [event.target.checked ? 'yes' : ''], policyVersion: [POLICY_VERSION] })} /><span>{wizard.termsBefore}<a href={withLocale('/policy', locale)} target="_blank" rel="noopener noreferrer">{wizard.termsLink}</a>{wizard.termsAfter}</span></label>
+        {single(draft, 'termsAccepted') !== 'yes' && <p id="policy-hint" role="status">{wizard.errors.acceptPolicy}</p>}
+      </div>
     </>
   );
 }

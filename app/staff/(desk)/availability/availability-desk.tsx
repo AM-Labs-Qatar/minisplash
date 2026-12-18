@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useState } from 'react';
 import { useActionToast } from '../../../../components/ui/toast';
-import { availability, dayStock, itemKey, packageAvailabilityDetails, sellableItems, type AppState } from '../../../../lib/domain/booking';
+import { parseIsoDate, availability, dayStock, itemKey, packageAvailabilityDetails, sellableItems, type AppState } from '../../../../lib/domain/booking';
 import { daySnapshot, staffDate, staffMonthTitle, stageHolds, toggleHold } from '../../../../lib/staff/desk';
 import type { AvailabilityRequest } from '../../../../lib/infrastructure/store/types';
 import { saveAvailabilityAction, type DeskFormState } from '../actions';
@@ -52,6 +52,13 @@ export function AvailabilityDesk({
   useActionToast(stateNote);
 
   useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const day = params.get('day');
+    if (day && parseIsoDate(day)) {
+      setSelected(day);
+      setCursor({ year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) - 1 });
+    }
+    setQuery(params.get('find') ?? '');
     const apply = () => setTab(tabFromHash(window.location.hash));
     apply();
     window.addEventListener('hashchange', apply);
@@ -85,6 +92,13 @@ export function AvailabilityDesk({
   const first = new Date(Date.UTC(cursor.year, cursor.month, 1));
   const days = new Date(Date.UTC(cursor.year, cursor.month + 1, 0)).getUTCDate();
   const lead = first.getUTCDay();
+
+  function remember(key: string, value: string) {
+    const url = new URL(location.href);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    history.replaceState(null, '', url);
+  }
 
   function selectTab(id: TabId) {
     const meta = TABS.find((row) => row.id === id)!;
@@ -168,7 +182,7 @@ export function AvailabilityDesk({
                         data-edited={pendingDates.has(date) || undefined}
                         aria-label={`${staffDate(date)}${pastDay ? ' · Past date' : ''} · ${label} · ${count} ${count === 1 ? 'booking' : 'bookings'}`}
                         aria-pressed={date === selected}
-                        onClick={() => setSelected(date)}
+                        onClick={() => { setSelected(date); remember('day', date); }}
                       >
                         <b>{index + 1}</b>
                         {count > 0 && <small className="staff-day-count" aria-hidden="true">{count}</small>}
@@ -207,10 +221,11 @@ export function AvailabilityDesk({
           <form className="availability-save" action={submit}>
             <input type="hidden" name="version" value={version} />
             <input type="hidden" name="changes" value={JSON.stringify(changes)} />
-            <button className="button small dark" type="submit" disabled={pending || changes.length === 0}>
+            {!changes.length && <small id="availability-help">Block or allow a date, package or item to enable saving.</small>}
+            <button aria-describedby={!changes.length ? 'availability-help' : undefined} className="button small dark" type="submit" disabled={pending || changes.length === 0}>
               Save availability{changes.length ? ` (${changes.length})` : ''}
             </button>
-            {changes.length ? <button className="button small light" type="button" onClick={() => setChanges([])}>Discard</button> : null}
+            {changes.length ? <button className="button small light" type="button" onClick={() => { if (window.confirm("Discard all unsaved availability changes?")) setChanges([]); }}>Discard</button> : null}
             {changes.length ? <p className="notice warn">Changes pending</p> : null}
           </form>
         </div>
@@ -228,6 +243,16 @@ export function AvailabilityDesk({
                   aria-selected={tab === row.id}
                   aria-controls={`availability-panel-${row.id}`}
                   tabIndex={tab === row.id ? 0 : -1}
+                  onKeyDown={event => {
+                    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+                    event.preventDefault();
+                    const delta = event.key === 'ArrowRight' ? 1 : -1;
+                    const index = event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 :
+                      (TABS.indexOf(row) + delta + TABS.length) % TABS.length;
+                    const next = TABS[index]!.id;
+                    selectTab(next);
+                    document.getElementById('availability-tab-' + next)?.focus();
+                  }}
                   onClick={() => selectTab(row.id)}
                 >
                   {row.label}
@@ -351,8 +376,9 @@ export function AvailabilityDesk({
               <p className="avail-hint">Block an item so it cannot be booked on this date. Reserved means an existing booking already holds it.</p>
               <label className="field stock-search">
                 Find an item
-                <input id="staff-item-search" type="search" placeholder="e.g. Candy Pool" value={query} onChange={(event) => setQuery(event.target.value)} />
+                <input id="staff-item-search" type="search" placeholder="e.g. Candy Pool" value={query} onChange={(event) => { setQuery(event.target.value); remember('find', event.target.value); }} />
               </label>
+              {!items.length && <p role="status">No items match. <button className="text-reset" type="button" onClick={() => { setQuery(''); remember('find', ''); }}>Clear search</button></p>}
               <div className="stock-list">
                 {items.map((item) => {
                   const overridden = stock.items.includes(item.id);

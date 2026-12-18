@@ -18,7 +18,7 @@ export function TeamPicker({ label, field, options, assigned, unavailable }: {
     <fieldset>
       <legend>{label} <span className="team-picker-count">{selected.length} selected</span></legend>
       {options.length > 5 && (
-        <input className="team-picker-search" type="search" aria-label={`Find ${label.toLowerCase()}`} placeholder="Search by name" value={search} onChange={event => setSearch(event.target.value)} />
+        <label className="field">Find staff<input className="team-picker-search" type="search" aria-label={`Find ${label.toLowerCase()}`} placeholder="Search by name" value={search} onChange={event => setSearch(event.target.value)} /></label>
       )}
       <div className="team-picker-options">
         {options.map(user => (
@@ -36,7 +36,7 @@ export function TeamPicker({ label, field, options, assigned, unavailable }: {
             <span><strong>{user.name}</strong><small>{user.username}</small></span>
           </label>
         ))}
-        {!matches.length && <p className="muted">{options.length ? 'No matching staff.' : 'No active staff for this role.'}</p>}
+        {!matches.length && <p className="muted">{options.length ? 'No matches. Try a name or username.' : 'No active staff for this role. Enable an account in Users.'}</p>}
       </div>
       {unavailable.length > 0 && <p className="notice warn">Unavailable staff will be removed when you save: {unavailable.join(', ')}.</p>}
     </fieldset>

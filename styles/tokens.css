@@ -104,3 +104,14 @@
   --cms-metric: 1.35rem;
   --cms-control: 36px;
 }
+
+:root {
+  --tap-size: 44px;
+  --control-radius: 10px;
+  --surface-radius: 16px;
+  --selected-surface: #e3f6ef;
+  --selected-edge: #146656;
+  --destructive: #9c2638;
+  --measure: 66ch;
+  --field-gap: 6px;
+}

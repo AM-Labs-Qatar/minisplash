@@ -47,14 +47,14 @@ export function LineList({
       </div>
       <input type="hidden" name={name} value={joined} aria-required={required || undefined} />
       {options.length > 8 ? (
-        <input
+        <label className="field">Filter items<input
           className="pkg-lines-search"
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Filter items…"
           aria-label={`Filter ${label.toLowerCase()}`}
-        />
+        /></label>
       ) : null}
       <div className="pkg-recommend" role="group" aria-label={label}>
         {visible.map((option) => {
@@ -71,7 +71,7 @@ export function LineList({
             </button>
           );
         })}
-        {!visible.length ? <p className="muted pkg-hint">No matches.</p> : null}
+        {!visible.length ? <p className="muted pkg-hint">No matches. Clear the search to see all options.</p> : null}
       </div>
     </div>
   );

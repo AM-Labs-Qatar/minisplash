@@ -9,7 +9,7 @@ import { stripLocalePrefix, switchLocalePath } from '../../lib/i18n/path';
 export function LocaleSwitcher({ locale, pathname }: { locale: AppLocale; pathname?: string }) {
   const pathFromRouter = usePathname();
   const searchParams = useSearchParams();
-  const bare = stripLocalePrefix(pathname ?? pathFromRouter ?? '/');
+  const bare = stripLocalePrefix(pathFromRouter ?? pathname ?? '/');
   const query = searchParams?.toString();
   const suffix = query ? `?${query}` : '';
   const copy = messages(locale).languageSwitcher;

@@ -56,6 +56,7 @@ export function PackageEditor({
   })();
   const [selected, setSelected] = useState(tabForSource(initialSource, packages, custom) ?? packages[0]?.id ?? 'pricing');
   const [section, setSection] = useState<PackageDomainSection>(initialSource ? 'stock' : 'listing');
+  const [visited, setVisited] = useState(() => new Set([selected]));
   const [catalogSection, setCatalogSection] = useState<PackageCatalogSection>('listing');
 
   const tabs = useMemo(
@@ -102,6 +103,7 @@ export function PackageEditor({
   }, [selected, packages]);
 
   function selectPackage(id: string) {
+    setVisited(current => new Set(current).add(id));
     setSelected(id);
     if (id === 'create' && section === 'stock') setSection('listing');
   }
@@ -116,7 +118,7 @@ export function PackageEditor({
       <div className="staff-page-title bookings-head">
         <div>
           <h1>Packages</h1>
-          <p>Catalog listing, contents, add-ons, and stock — one domain at a time.</p>
+          <p>Choose a package to edit its details, extras or stock.</p>
         </div>
       </div>
       <div
@@ -156,7 +158,7 @@ export function PackageEditor({
       </div>
       {packages.map((pkg) => (
         <section role="tabpanel" id={`editor-${pkg.id}`} aria-labelledby={`tab-${pkg.id}`} hidden={selected !== pkg.id} key={pkg.id}>
-          {selected === pkg.id ? (
+          {visited.has(pkg.id) ? (
             <>
               <DomainSectionTabs
                 packageId={pkg.id}
@@ -175,7 +177,7 @@ export function PackageEditor({
                   section={catalogSection}
                 />
               </div>
-              {section === 'stock' ? (
+              {selected === pkg.id && section === 'stock' ? (
                 <StockMappings
                   stock={stock}
                   recipes={recipes}
@@ -190,8 +192,8 @@ export function PackageEditor({
           ) : null}
         </section>
       ))}
-      {selected === 'create' && (
-        <section role="tabpanel" id="editor-create" aria-labelledby="tab-create">
+      {visited.has('create') && (
+        <section role="tabpanel" id="editor-create" hidden={selected !== "create"} aria-labelledby="tab-create">
           <DomainSectionTabs
             packageId="create"
             sections={CATALOG_SECTIONS}
