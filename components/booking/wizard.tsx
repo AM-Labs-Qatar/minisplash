@@ -281,7 +281,7 @@ export function BookingWizard({ pkg:initialPkg, state, initialDate=null, locale=
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="booking">
+    <main id="main-content" tabIndex={-1} className="booking" data-step={step}>
       <div className="wrap">
         <a className="crumb" href={`${withLocale('/', locale)}#packages`}><Icon name="back" /> {wizard.allPackages}</a>
         <div className="booking-title">
@@ -615,7 +615,6 @@ export function DetailsStep({
   const show = (message: string) => displayWizardMessage(locale, message);
   return (
     <div className="details-sections">
-      <p className="muted">{wizard.requiredHint}</p>
       <section className="detail-block" aria-labelledby="customer-details-heading">
         <h3 id="customer-details-heading">{wizard.customerDetails}</h3>
         <div className="field-grid detail-fields">
@@ -858,27 +857,23 @@ function AddonCard({ item, draft, onDraft, images, locale }: { item: Addon; draf
     <div className={`added-addon-row${stepped ? ' is-stepped' : ''}`}>
       {src ? <img className="addon-thumb" src={src} alt="" /> : <span className="addon-fallback addon-thumb"><Icon name="drop" /></span>}
       <div className="addon-row-main">
-        <div className="addon-row-top"><Icon name="check" />
+        <div className="addon-row-top">
+          <Icon name="check" />
           <b>{label}</b>
-          <button type="button" className="remove-addon" aria-label={t(wizard.removeNamed, { name: label })} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>{wizard.remove}</button>
         </div>
-        {stepped ? (
-          <div className="face-hours">
-            <button type="button" disabled={value <= 1} aria-label={lessLabel} onClick={() => onDraft(withSingle(draft, field, String(value - 1)))}>−</button>
-            <strong aria-live="polite">{countLabel}</strong>
-            <button type="button" disabled={value >= cap} aria-label={moreLabel} onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
-            <span className="addon-row-price-line">
-              <span className="addon-row-price">{formatQar(amount)}</span>
-              {!quoted && item.unit ? <small>{catalogLabel(locale, item.unit)}</small> : null}
-            </span>
-          </div>
-        ) : (
-          <div className="addon-row-price-line">
-            <span className="addon-row-price">{formatQar(item.price)}</span>
-            {item.unit ? <small>{catalogLabel(locale, item.unit)}</small> : null}
-          </div>
-        )}
+        <div className="addon-row-price-line">
+          <span className="addon-row-price">{formatQar(amount)}</span>
+          {!quoted && item.unit ? <small>{catalogLabel(locale, item.unit)}</small> : null}
+        </div>
       </div>
+      <button type="button" className="remove-addon" aria-label={t(wizard.removeNamed, { name: label })} onClick={() => onDraft({ ...withSingle(draft, field, ''), termsAccepted: [] })}>{wizard.remove}</button>
+      {stepped ? (
+        <div className="face-hours" role="group" aria-label={label}>
+          <button type="button" disabled={value <= 1} aria-label={lessLabel} onClick={() => onDraft(withSingle(draft, field, String(value - 1)))}>−</button>
+          <strong aria-live="polite">{countLabel}</strong>
+          <button type="button" disabled={value >= cap} aria-label={moreLabel} onClick={() => onDraft(withSingle(draft, field, String(value + 1)))}>+</button>
+        </div>
+      ) : null}
     </div>
   );
 }
