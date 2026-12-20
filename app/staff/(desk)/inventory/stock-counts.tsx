@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 const pageSize = 12;
 
@@ -8,6 +8,26 @@ export function StockCounts({ rows, low }: { rows: { searchText: string; sku: st
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(0);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setQuery(params.get('find') ?? '');
+    setCategory(params.get('category') ?? '');
+    const saved = Number(params.get('page'));
+    if (Number.isSafeInteger(saved) && saved > 0) setPage(saved - 1);
+  }, []);
+
+  function filter(nextQuery: string, nextCategory: string, nextPage = 0) {
+    setQuery(nextQuery);
+    setCategory(nextCategory);
+    setPage(nextPage);
+    const url = new URL(location.href);
+    for (const [key, value] of Object.entries({ find: nextQuery, category: nextCategory, page: nextPage ? String(nextPage + 1) : '' })) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(null, '', url);
+  }
+
   const categories = [...new Set(rows.flatMap(row => row.categories))].sort((a, b) => a.localeCompare(b));
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const matches = rows.filter(row => (!category || row.categories.includes(category)) &&
@@ -20,15 +40,16 @@ export function StockCounts({ rows, low }: { rows: { searchText: string; sku: st
   return <>
     <div className="inventory-filters">
       <label className="field">Find an item
-        <input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} placeholder="Search by name or SKU" />
+        <input type="search" value={query} onChange={event => filter(event.target.value, category)} placeholder="Name or SKU" />
       </label>
       <label className="field">Category
-        <select value={category} onChange={event => { setCategory(event.target.value); setPage(0); }}>
+        <select value={category} onChange={event => filter(query, event.target.value)}>
           <option value="">All categories</option>
           {categories.map(label => <option key={label}>{label}</option>)}
         </select>
       </label>
     </div>
+    {(query || category) && <button type="button" className="text-reset" onClick={() => filter('', '')}>Clear filters</button>}
     <div className="table-wrap inventory-counts-wrap inventory-records" hidden={!matches.length}>
       <table className="table inventory-counts" role="table">
         <colgroup><col /><col className="inventory-free-column" /><col className="inventory-count-column" /></colgroup>
@@ -42,9 +63,9 @@ export function StockCounts({ rows, low }: { rows: { searchText: string; sku: st
     </div>
     {matches.length > 0 && <nav className="inventory-pagination" aria-label="Stock pages">
       <span role="status">{start + 1}–{Math.min(start + pageSize, matches.length)} of {matches.length} items</span>
-      <button className="button small light" type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
-      <button className="button small light" type="button" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>Next</button>
+      <button className="button small light" type="button" disabled={currentPage === 0} onClick={() => filter(query, category, currentPage - 1)}>Previous</button>
+      <button className="button small light" type="button" disabled={currentPage === lastPage} onClick={() => filter(query, category, currentPage + 1)}>Next</button>
     </nav>}
-    {!matches.length && <p className="empty" role="status">{(terms.length || category) ? 'No matching items.' : low ? 'No supplies are running low.' : 'No stock items yet.'}</p>}
+    {!matches.length && <p className="empty" role="status">{(terms.length || category) ? 'No items match. Check the spelling or clear the category.' : low ? 'No supplies are running low.' : 'No stock items yet.'}</p>}
   </>;
 }

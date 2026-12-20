@@ -81,12 +81,13 @@ export function PhotoField({ label, multiple = false, required = false, buttonLa
       <button type="button" className="button small light" disabled={multiple && photos.length >= maxPhotos} onClick={() => busyInput.current?.click()}>{buttonLabel ?? (multiple ? 'Add photos' : 'Choose image')}</button>
         <input className="native-photo-input" aria-label="Select image file" ref={busyInput} aria-required={required || undefined} type="file" accept="image/*" multiple={multiple} disabled={multiple && photos.length >= maxPhotos} onChange={event => void addPhotos(event)} />
     </div>
+    {multiple && photos.length >= maxPhotos && <p role="status">Photo limit reached. Remove a photo to add another.</p>}
     {multiple && photos.length > 0 && <p className="muted photo-batch-help">Review your photos. They upload together when you save.</p>}
     {photos.length > 0 && <div className={multiple ? "photo-gallery photo-batch-gallery" : "photo-gallery"}>{photos.map((jpeg, index) => <div key={index}>
       <input type="hidden" name={fieldName} value={jpeg} />
       <img src={`data:image/jpeg;base64,${jpeg}`} alt={`Selected photo ${index + 1}`} />
       <button type="button" className="button small light" aria-label={`Remove photo ${index + 1}`}
-        onClick={() => { if (!preparing.current) setPhotos(current => current.filter((_, i) => i !== index)); }}>Remove</button>
+        onClick={() => { if (!preparing.current && window.confirm("Remove this photo from the draft? You’ll need to select it again to include it.")) setPhotos(current => current.filter((_, i) => i !== index)); }}>Remove</button>
     </div>)}</div>}
     <small role="status">{status || (multiple ? `${photos.length} of ${maxPhotos} photos` : '')}</small>
   </fieldset>;

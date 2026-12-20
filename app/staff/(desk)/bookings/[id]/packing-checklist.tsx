@@ -17,11 +17,13 @@ export function PackingChecklist({ bookingId, operationId, version, items, phase
   const count = items.filter(item => checked.has(item.sku)).length;
 
   return (
-    <OperationForm id={operationId} bookingId={bookingId} version={version} operation="fulfil" label={collecting ? "Mark collected" : "Mark packed"} submitDisabled={count !== items.length}>
+    <OperationForm id={operationId} bookingId={bookingId} version={version} operation="fulfil" label={collecting ? "Mark collected" : "Mark packed"} submitDisabled={count !== items.length}
+      disabledReason={`Check the remaining ${items.length - count} ${items.length - count === 1 ? 'item' : 'items'} to continue.`}>
       <input type="hidden" name="phase" value={phase} />
       <fieldset className="packing-checklist">
         <legend>{collecting ? "Collection checklist" : "Packing checklist"}</legend>
         <p className="muted" role="status">{count} of {items.length} checked</p>
+        <progress aria-label={collecting ? 'Collection progress' : 'Packing progress'} max={items.length || 1} value={count} />
         <div className="packing-items">
           {items.map(item => <label className="packing-item" key={item.sku}>
             <input type="checkbox" name={collecting ? "collectedSku" : "packedSku"} value={item.sku} checked={checked.has(item.sku)} onChange={event => {

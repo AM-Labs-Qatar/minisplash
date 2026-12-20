@@ -38,9 +38,10 @@ export function DoneView({ receipt, invoice, locale = 'en' }: {
         <p>
           <strong>{catalogLabel(locale, receipt.packageName)}</strong>, <time dateTime={receipt.date}>{formatPartyDate(receipt.date, locale)}</time>
         </p>
-        <p>
-          {done.reference} <strong>{receipt.id}</strong>, {formatQar(receipt.quote)}
-        </p>
+        <div className="receipt-reference">
+          <span>{done.reference} <strong><bdi>{receipt.id}</bdi></strong></span>
+          <strong><bdi>{formatQar(receipt.quote)}</bdi></strong>
+        </div>
         <p>{done.paymentLabel}: {displayPayment(locale, receipt.payment)}</p>
         <p className="muted">{done.confirmedBody} {done.receivedTail}</p>
         {invoice && <ConfirmationInvoice bookingId={receipt.id} number={invoice.number} token={invoice.token} locale={locale} />}

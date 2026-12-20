@@ -1,12 +1,11 @@
 import { redirect } from 'next/navigation';
 import { requireOperationsStaff } from '../../../../lib/operations/access';
 import { randomUUID } from 'node:crypto';
-import { chairOptionLabel, chairOptionQuantity } from '../../../../lib/domain/catalog';
+import { chairOptionLabel } from '../../../../lib/domain/catalog';
 import { formatQatarDateTime } from '../../../../lib/domain/qatar-time';
 import { emptyOperations } from '../../../../lib/operations/model';
 import { inventoryCategories } from '../../../../lib/operations/inventory-categories';
 import { availableStock } from '../../../../lib/operations/stock';
-import { loadStaffDesk } from '../actions';
 import { RecordDialog } from '../record-dialog';
 import { OperationForm } from '../operation-form';
 import { InventoryUsage } from './usage';
@@ -69,7 +68,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     {focusedStock && <p><a href={active === 'issues' ? '/staff/inventory?section=issues' : '/staff/inventory'}>Show all items</a> · {itemLabel(focusedStock.name)}</p>}
     {view === 'low' && active === 'stock'  && <a className="crumb" href="/staff/inventory">Show all stock</a>}
     {active === 'stock' && <section id="stock-items" className="panel inventory-section">
-      <div className="inventory-stock-heading"><h2>{view === 'archived' ? 'Archived items' : 'Stock counts'}</h2>{view === 'archived' && <a className="button small light" href="/staff/inventory">Active stock</a>}<StockEditor canEditCustomerPhoto={principal.role === "management"} version={version} existingSkus={stockSkus} packages={state.packages} title="Add stock" trigger="Add stock" /></div>
+      <div className="inventory-stock-heading"><h2>{view === 'archived' ? 'Archived items' : 'Stock counts'}</h2>{view === 'archived' ? <a className="text-reset" href="/staff/inventory">Active stock</a> : <a className="text-reset" href="/staff/inventory?view=archived">Archived</a>}<StockEditor canEditCustomerPhoto={principal.role === "management"} version={version} existingSkus={stockSkus} packages={state.packages} title="Add stock" trigger="Add stock" /></div>
       <StockCounts low={view === 'low'} rows={rows.map(item => {
         const name = itemLabel(item.name);
         const categories = inventoryCategories(item);
@@ -123,13 +122,13 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 <input type="hidden" name="sku" value={item.sku} />
                 {!!held && <p className="muted">{held} held for return reports.</p>}
                 <ConditionFields total={item.quantity} held={held} initial={counts} />
-                <label className="field">Condition remarks
+                <label className="field">Condition remarks (optional)
                   <textarea name="conditionRemark" rows={3} maxLength={1500} defaultValue={item.conditionRemark} />
                 </label>
               </OperationForm>
             </RecordDialog>
           )}
-          {conditionRows.length === 0 && <p className="empty">No stock under this condition.</p>}
+          {conditionRows.length === 0 && <p className="empty">No items match this condition. Clear the search or choose All.</p>}
         </div>
         {openIssues.map(issue => {
           const label = `${stockBySku.get(issue.sku) ?? issue.sku} × ${issue.quantity} · ${issue.kind}`;

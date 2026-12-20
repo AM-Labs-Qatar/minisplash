@@ -87,6 +87,7 @@ export function StaffNavigation({ signOut, staff }: { signOut: ReactNode; staff:
           <Icon name="menu" />
         </button>
         <StaffBrand staff={staff} />
+        <a className="staff-quick" href="/staff/bookings"><Icon name="people" />Bookings</a>
       </div>
     </header>
     <dialog id="staff-navigation" className="staff-menu" ref={dialog} aria-labelledby="staff-menu-title"

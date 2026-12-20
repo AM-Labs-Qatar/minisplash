@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { Icon } from '../../../../../components/ui/icons';
@@ -81,7 +80,7 @@ export function InvoicePdfViewer({ number, backHref, backLabel }: {
     <section className="staff-pdf-viewer" aria-label={`Invoice ${number} PDF viewer`}>
       <div className="staff-pdf-toolbar">
         <div className="staff-pdf-actions">
-          <Link href={backHref} className="button small light" aria-label={backLabel}><Icon name="back" /> Back</Link>
+          <a href={backHref} className="button small light" aria-label={backLabel}><Icon name="back" /> Back</a>
           <a className="button small light" href={pdf?.downloadUrl ?? endpoint} download={`${number}.pdf`}>
             <Icon name="down" /> Download
           </a>
@@ -89,6 +88,7 @@ export function InvoicePdfViewer({ number, backHref, backLabel }: {
             <Icon name="share" /> Share
           </button>
         </div>
+        {!pdf && !loadError && <small role="status">Share will be available when the PDF is ready.</small>}
         {shareMessage && <p className="muted" role="status">{shareMessage}</p>}
         {document && document.numPages > 1 && <nav className="staff-pdf-actions" aria-label="PDF pages">
           <button className="button small light" type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>

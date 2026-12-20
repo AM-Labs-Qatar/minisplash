@@ -82,6 +82,14 @@ type Messages = {
     compactPay: string;
     back: string;
     bookingSteps: string;
+    progress: string;
+    pickDate: string;
+    swapChoice: string;
+    requiredHint: string;
+    placeCentre: string;
+    changeDate: string;
+    noPackages: string;
+    working: string;
     allPackages: string;
     previousMonth: string;
     nextMonth: string;
@@ -326,7 +334,7 @@ const en = {
     deliveryTo: 'Delivery to {area}',
   },
   wizard: {
-    steps: { date: 'Date', items: 'Items', addons: 'Add-ons', details: 'Details', checkout: 'Checkout' },
+    steps: { date: 'Date', items: 'Package', addons: 'Add-ons', details: 'Details', checkout: 'Checkout' },
     headings: {
       date: 'Choose a date',
       items: 'Choose your items',
@@ -391,6 +399,14 @@ const en = {
     searchOrChoose: 'Search or choose an area',
     deliveryAddress: 'Delivery address',
     addressPlateHint: 'Use the numbers on your blue address plate.',
+    progress: 'Step {current} of {total}',
+    pickDate: 'Select an available date to continue.',
+    swapChoice: 'Deselect an item to choose another.',
+    requiredHint: 'All fields are required unless marked optional.',
+    placeCentre: 'Set pin at map centre',
+    changeDate: 'Change date',
+    noPackages: 'No packages are available. Try another date.',
+    working: 'Processing…',
     partyNotes: 'Party notes (optional)',
     deliveryDate: 'Delivery date',
     optionalAddons: 'Optional add-ons',
@@ -445,7 +461,7 @@ const en = {
       enterStreet: 'Enter the street number.',
       enterPin: 'Drop a delivery pin on the map in Qatar.',
       fixHighlighted: 'Please fix the highlighted fields.',
-      acceptPolicy: 'Check the following box to accept the customer policy.',
+      acceptPolicy: 'Accept the customer policy to continue.',
       paymentFailed: 'Payment could not be completed. Try again.',
       chooseDate: 'Choose another available date.',
       reviewOptions: 'Review the available options for {name}.',
@@ -590,7 +606,7 @@ const ar = {
     deliveryTo: 'التوصيل إلى {area}',
   },
   wizard: {
-    steps: { date: 'التاريخ', items: 'الأغراض', addons: 'الإضافات', details: 'البيانات', checkout: 'الدفع' },
+    steps: { date: 'التاريخ', items: 'الباقة', addons: 'الإضافات', details: 'البيانات', checkout: 'الدفع' },
     headings: {
       date: 'اختر التاريخ',
       items: 'اختر أغراضك',
@@ -655,6 +671,14 @@ const ar = {
     searchOrChoose: 'ابحث أو اختر منطقة',
     deliveryAddress: 'عنوان التوصيل',
     addressPlateHint: 'استخدم الأرقام الموجودة على لوحة العنوان الزرقاء.',
+    progress: 'الخطوة {current} من {total}',
+    pickDate: 'اختر تاريخاً متاحاً للمتابعة.',
+    swapChoice: 'ألغِ تحديد أحد العناصر لاختيار غيره.',
+    requiredHint: 'جميع الحقول مطلوبة ما لم يُذكر أنها اختيارية.',
+    placeCentre: 'تحديد الموقع في وسط الخريطة',
+    changeDate: 'تغيير التاريخ',
+    noPackages: 'لا توجد باقات متاحة. جرّب تاريخاً آخر.',
+    working: 'جارٍ التنفيذ…',
     partyNotes: 'ملاحظات الحفلة (اختياري)',
     deliveryDate: 'تاريخ التوصيل',
     optionalAddons: 'إضافات اختيارية',

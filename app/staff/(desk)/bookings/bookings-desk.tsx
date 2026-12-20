@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { Icon } from '../../../../components/ui/icons';
 import { BOOKING_STATUSES } from '../../../../lib/domain/booking';
 
 import { bookingFilters, bookingQuery, visibleBookings, type BookingFilters, type BookingRow } from './booking-list';
+import { useListPosition } from '../list-position';
 import { StatusChip } from './status-chip';
 
 function labelPhase(phase: string): string {
@@ -28,6 +30,7 @@ export function BookingsDesk({
   const [filters, setFilters] = useState(initialFilters);
   const { payment, view: fulfillment, status: filter, q: search, sort, package: packageFilter, from, to } = filters;
   const query = bookingQuery(filters);
+  const invalidRange = Boolean(from && to && from > to);
   const visible = visibleBookings(rows, filters);
   const packages = Array.from(new Set(rows.map((row) => row.packageName))).filter(Boolean);
   const defaults = bookingFilters({});
@@ -49,18 +52,20 @@ export function BookingsDesk({
     window.history.replaceState(null, '', '/staff/bookings' + bookingQuery(next));
   }
 
+  const rememberPosition = useListPosition('bookings');
+
   return (
     <>
       <div className="staff-page-title bookings-head">
         <div>
           <h1>Bookings</h1>
           <p>
-            {visible.length} shown, {requested} new, {confirmed} confirmed, {blocks} blocks
+            {visible.length} of {rows.length} · {requested} new · {confirmed} upcoming{management && blocks > 0 ? ' · ' + blocks + ' blocks' : ''}
           </p>
         </div>
       </div>
 
-      <section className="panel staff-bookings">
+      <section onClickCapture={rememberPosition} className="panel staff-bookings">
         <div className="booking-toolbar compact-filters">
           <label className="field search-field">
             <span>Search</span>
@@ -72,7 +77,7 @@ export function BookingsDesk({
             />
           </label>
           <details className="booking-filters-more">
-            <summary>
+            <summary data-active={activeFilterCount > 0}>
               Filters{activeFilterCount > 0 ? ` · ${activeFilterCount}` : ''}
             </summary>
             <div className="booking-filters-grid">
@@ -133,18 +138,24 @@ export function BookingsDesk({
                 </label>
                 <label className="field date-field">
                   <span>To</span>
-                  <input type="date" min={from} value={to} onChange={(e) => update({ to: e.target.value })} />
+                  <input type="date" min={from} aria-invalid={invalidRange} value={to} onChange={(e) => update({ to: e.target.value })} />
                 </label>
                 <button type="button" className="text-reset" onClick={() => update(bookingFilters({}))}>
                   Reset
                 </button>
               </div>
+              {invalidRange && <p role="alert" className="field-error">Choose an end date on or after the start date.</p>}
             </div>
           </details>
         </div>
 
         {visible.length === 0 ? (
-          <p className="empty">No booking requests match this filter.</p>
+          <div className="empty" role="status">
+            {rows.length ? <>
+              <p>{invalidRange ? 'Check the date range in Filters.' : 'No bookings match. Try another name, phone number or date.'}</p>
+              <button className="button light small" type="button" onClick={() => update(defaults)}>Clear search and filters</button>
+            </> : <p>{management ? 'New booking requests will appear here.' : 'No assignments yet. Check your schedule or contact your manager.'}</p>}
+          </div>
         ) : (
           <>
           <div className="table-wrap booking-table-desktop">
@@ -223,12 +234,12 @@ export function BookingsDesk({
             {visible.map(row => (
               <li key={row.id}>
                 <div className="booking-mobile-head">
-                  <a href={`/staff/bookings/${row.id}${query}`}><strong>{row.name || 'Open booking'}</strong></a>
+                  <a href={`/staff/bookings/${row.id}${query}`}><strong>{row.name || 'Open booking'}</strong><Icon name="next" /></a>
                   <StatusChip kind="booking" value={row.status} />
                 </div>
                 <dl className="booking-mobile-facts">
+                  <div><dt>Event date</dt><dd>{row.dateLabel}{row.timeLabel && <small>{row.timeLabel}</small>}</dd></div>
                   <div><dt>Submitted</dt><dd>{row.submittedLabel}</dd></div>
-                  <div><dt>Event date</dt><dd>{row.dateLabel}{row.timeLabel ? ' · ' + row.timeLabel : ''}</dd></div>
                   <div><dt>Booking ID</dt><dd><a href={`/staff/bookings/${row.id}${query}`}>{row.id}</a></dd></div>
                   <div><dt>Package</dt><dd>{row.packageName || row.packageLabel}</dd></div>
                   <div><dt>Total</dt><dd>{row.quote}</dd></div>

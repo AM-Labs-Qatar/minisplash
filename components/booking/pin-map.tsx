@@ -120,8 +120,15 @@ export function DeliveryPin({ value, onChange, locale = 'en' }: { value: string;
   return (
     <fieldset className="pin-fields full">
       <legend>{pin.legend}</legend>
-      <div className="pin-actions"><button type="button" className="button small light" data-field="pin" disabled={loading||locating} aria-expanded={open} onClick={()=>{if(!open){setOpen(true);if(!requestedLocation.current){requestedLocation.current=true;locate();}}else setOpen(false);}}><Icon name="pin"/>{loading?pin.loading:locating?pin.finding:open?pin.hide:parseLocationPin(value)?pin.change:pin.drop}</button></div>
+      <div className="pin-actions"><button type="button" className="button small light" data-field="pin" disabled={loading||locating} aria-expanded={open} onClick={()=>{if(!open){setOpen(true);if(!requestedLocation.current && !value){requestedLocation.current=true;locate();}}else setOpen(false);}}><Icon name="pin"/>{loading?pin.loading:locating?pin.finding:open?pin.hide:parseLocationPin(value)?pin.change:pin.drop}</button></div>
       <div ref={canvasRef} className="pin-map" hidden={!open} tabIndex={-1} aria-label={pin.mapAria}/>
+      {open && !loading && mapRef.current && <button type="button" className="button light small" onClick={() => {
+        const point = mapRef.current?.map.getCenter();
+        if (!point) return;
+        const coords = point.lat.toFixed(6) + ', ' + point.lng.toFixed(6);
+        if (parseLocationPin(coords)) onChange(coords);
+        else setStatus(pin.outsideQatarClick);
+      }}>{messages(locale).wizard.placeCentre}</button>}
       <p className="muted pin-status" role="status">{status}</p>
       <input type="hidden" name="pin" value={value}/>
     </fieldset>
