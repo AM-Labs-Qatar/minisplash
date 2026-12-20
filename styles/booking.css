@@ -1645,10 +1645,18 @@ html:has(.booking-dock) {
   .customer-shell .hero-actions { gap:10px }
   .customer-shell .hero-actions .button { min-height:48px }
   .customer-shell .navigation .button { padding-inline:12px }
-  .customer-shell .party-card .card-picture { height:148px }
-  .customer-shell .party-card h3 { font-size:1.24rem }
-  .customer-shell .party-card .card-content { padding:14px }
-  .customer-shell #packages .cards { grid-template-columns:1fr; gap:16px }
+  /* Keep all four party packages easy to compare on a phone. */
+  .customer-shell #packages .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .customer-shell #packages .section-head { margin-bottom:8px; padding-bottom:6px }
+  .customer-shell #packages .party-card .card-picture { height:84px }
+  .customer-shell #packages .party-card .card-content { padding:7px; gap:3px }
+  .customer-shell #packages .party-card h3 { font-size:1rem; line-height:1.25; margin-bottom:2px }
+  .customer-shell #packages .party-card :is(p,.feature) { font-size:.76rem; line-height:1.35 }
+  .customer-shell #packages .party-card .feature { margin:auto 0 4px; padding-top:4px }
+  .customer-shell #packages .party-card .card-price { padding-block:5px; line-height:1.25; font-size:1rem }
+  .customer-shell #packages .party-card .card-insurance { font-size:.7rem; line-height:1.3 }
+  .customer-shell #packages .party-card .button { font-size:.76rem; min-height:44px; padding-inline:6px }
+  .customer-shell #packages .party-card .button .ui-icon { width:14px;height:14px }
 }
 @media (max-width:365px) {
   .customer-shell .navigation .button .ui-icon { display:none }
