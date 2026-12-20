@@ -18,30 +18,30 @@ export function HeroStage({ locale }: { locale: AppLocale }) {
   const hero = messages(locale).hero;
   const [index, setIndex] = useState(0);
   const count = SLIDES.length;
-  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setPaused(motion.matches);
+    const update = () => setReducedMotion(motion.matches);
     update();
     motion.addEventListener('change', update);
     return () => motion.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    if (paused) return;
-    const timer = window.setTimeout(() => setIndex(current => (current + 1) % count), 6500);
+    if (reducedMotion || keyboardFocused) return;
+    const timer = window.setTimeout(() => setIndex(current => (current + 1) % count), 3000);
     return () => window.clearTimeout(timer);
-  }, [index, count, paused]);
+  }, [index, count, reducedMotion, keyboardFocused]);
 
   const touch=useRef<{x:number;y:number}|null>(null);
   const [burst,setBurst]=useState(0);
   const [notice,setNotice]=useState('');
   const step = (direction: number) => {
-    setPaused(true);
     setIndex((current) => (current + direction + count) % count);
   };
 
   return (
-    <div className="party-stage" onFocus={event => { if (event.target.matches(':focus-visible') && !event.target.closest('.stage-play')) setPaused(true); }} onTouchStart={event=>{if(event.touches.length!==1||(event.target as Element).closest('button,a')){touch.current=null;return;}const point=event.touches[0]!;touch.current={x:point.clientX,y:point.clientY};}} onTouchEnd={event=>{const start=touch.current;touch.current=null;const end=event.changedTouches[0];if(!start||!end)return;const dx=end.clientX-start.x,dy=end.clientY-start.y;if(Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.3)step((dx < 0) !== (locale === "ar") ? 1 : -1);}}>
+    <div className="party-stage" onFocus={event => { if (event.target.matches(':focus-visible')) setKeyboardFocused(true); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocused(false); }} onTouchStart={event=>{if(event.touches.length!==1||(event.target as Element).closest('button,a')){touch.current=null;return;}const point=event.touches[0]!;touch.current={x:point.clientX,y:point.clientY};}} onTouchEnd={event=>{const start=touch.current;touch.current=null;const end=event.changedTouches[0];if(!start||!end)return;const dx=end.clientX-start.x,dy=end.clientY-start.y;if(Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.3)step((dx < 0) !== (locale === "ar") ? 1 : -1);}}>
       <svg className="stage-sun" viewBox="0 0 200 200" aria-hidden="true">
         <path d="M100 6v26m0 136v26M6 100h26m136 0h26M34 34l19 19m94 94 19 19M34 166l19-19m94-94 19-19" stroke="currentColor" strokeWidth="8" strokeLinecap="round" />
         <circle cx="100" cy="100" r="57" fill="currentColor" />
@@ -59,7 +59,6 @@ export function HeroStage({ locale }: { locale: AppLocale }) {
       </div>
       <div className="stage-nav">
         <button type="button" onClick={() => step(-1)} aria-label={hero.previous}><Icon name="previous" /></button>
-        <button className="stage-play" type="button" onClick={() => setPaused(!paused)} aria-label={paused ? hero.play : hero.pause}><Icon name={paused ? 'play' : 'pause'} /></button>
         <span>{String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
         <button type="button" onClick={() => step(1)} aria-label={hero.next}><Icon name="next" /></button>
       </div>
