@@ -27,3 +27,7 @@ Do not run those statements against a remote database.
 ## Secrets
 
 Secrets stay in server environment variables. Do not put them in client code, the repository, logs, or fixtures.
+
+## Staff writes
+
+Staff write ownership lives in `docs/engineering/staff-contexts.md`.
